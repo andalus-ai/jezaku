@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:jejaku/features/home/models/anchor_memory.dart';
 
 class AnchorHealthChip extends StatelessWidget {
@@ -25,7 +25,7 @@ class AnchorHealthChip extends StatelessWidget {
       child: Padding(
         padding: EdgeInsets.symmetric(
           horizontal: compact ? 7 : 9,
-          vertical: compact ? 4 : 5,
+          vertical: compact ? JzSpacing.xs : 5,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

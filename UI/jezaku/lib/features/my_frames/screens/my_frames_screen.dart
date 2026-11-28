@@ -6,6 +6,7 @@ import 'package:jejaku/features/my_frames/models/my_frames_filter.dart';
 import 'package:jejaku/features/my_frames/states/my_frames_providers.dart';
 import 'package:jejaku/features/my_frames/widgets/my_frame_tile.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 /// Instagram-style grid of the viewer's own frames, viewable anywhere.
 ///
@@ -108,7 +109,7 @@ class _MyFramesHeader extends StatelessWidget {
             total == 1 ? '1 frame' : '$total frames',
             style: textTheme.titleMedium,
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: JzSpacing.xs),
           Text(
             'Only you see this list. Friends see a frame only at the place '
             'where you put it.',
@@ -116,14 +117,14 @@ class _MyFramesHeader extends StatelessWidget {
               color: colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: JzSpacing.md),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
                 for (final option in MyFramesFilter.values)
                   Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.only(right: JzSpacing.sm),
                     child: ChoiceChip(
                       key: ValueKey('my_frames_filter_${option.name}'),
                       label: Text(option.label),

@@ -4,6 +4,7 @@ import 'package:jejaku/features/home/states/viewer_location_provider.dart';
 import 'package:jejaku/features/virtual_wall/widgets/manage_linked_anchors_dialog.dart';
 import 'package:jejaku/features/virtual_wall/widgets/wall_route_authoring_widgets.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 class WallDraft {
   const WallDraft({
@@ -71,7 +72,7 @@ class _CreateWallDialogState extends ConsumerState<CreateWallDialog> {
                 }
               },
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             TextField(
               key: const ValueKey('wall_description_field'),
               controller: _descriptionController,
@@ -80,7 +81,7 @@ class _CreateWallDialogState extends ConsumerState<CreateWallDialog> {
                 labelText: 'Description',
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             SegmentedButton<bool>(
               showSelectedIcon: false,
               segments: const [
@@ -101,7 +102,7 @@ class _CreateWallDialogState extends ConsumerState<CreateWallDialog> {
               },
             ),
             if (widget.availableMemories.isNotEmpty) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: JzSpacing.lg),
               if (selectedMemories.isNotEmpty) ...[
                 LinkedAnchorRouteOrderEditor(
                   keyPrefix: 'create_wall',
@@ -121,7 +122,7 @@ class _CreateWallDialogState extends ConsumerState<CreateWallDialog> {
                   style: Theme.of(context).textTheme.labelLarge,
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: JzSpacing.sm),
               Align(
                 alignment: Alignment.centerLeft,
                 child: Wrap(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 import 'package:jejaku/features/ar_viewer/services/ar_debug_log.dart';
 
 /// Switch, copy and clear controls for the AR debug log.
@@ -45,7 +46,7 @@ class _ARDebugLogControlsState extends State<ARDebugLogControls> {
         ),
         if (location != null)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: JzSpacing.sm),
             child: SelectableText(
               location,
               key: const ValueKey('ar_debug_log_location'),
@@ -62,7 +63,7 @@ class _ARDebugLogControlsState extends State<ARDebugLogControls> {
                 label: const Text('Copy debug log'),
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: JzSpacing.sm),
             OutlinedButton(
               key: const ValueKey('ar_debug_log_clear_button'),
               onPressed: widget.onClear,

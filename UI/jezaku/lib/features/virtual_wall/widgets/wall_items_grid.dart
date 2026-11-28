@@ -1,6 +1,6 @@
 import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 
 class WallItemsGrid extends StatelessWidget {
   const WallItemsGrid({required this.items, super.key});
@@ -31,7 +31,7 @@ class WallItemsGrid extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(_iconForType(item.type), size: 30),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: JzSpacing.sm),
                   Text(
                     item.content,
                     textAlign: TextAlign.center,

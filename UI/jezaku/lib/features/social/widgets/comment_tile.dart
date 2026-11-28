@@ -1,5 +1,6 @@
 import 'package:jejaku/features/social/models/social_comment.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 /// One comment row: avatar, bold username followed by the text, and its age.
 class CommentTile extends StatelessWidget {
@@ -14,12 +15,12 @@ class CommentTile extends StatelessWidget {
         comment.username.isEmpty ? '?' : comment.username[0].toUpperCase();
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: JzSpacing.lg),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           CircleAvatar(child: Text(avatarLabel)),
-          const SizedBox(width: 12),
+          const SizedBox(width: JzSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -35,7 +36,7 @@ class CommentTile extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: JzSpacing.xs),
                 Text(
                   comment.isMine ? 'Just now' : formatCommentAge(comment),
                   style: TextStyle(

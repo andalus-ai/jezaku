@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 /// Text field plus send button pinned to the bottom of a comment thread.
 ///
@@ -66,7 +67,7 @@ class _CommentComposerState extends State<CommentComposer> {
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: JzSpacing.sm),
           IconButton.filled(
             tooltip: 'Post comment',
             onPressed: _controller.text.trim().isEmpty ? null : _submit,

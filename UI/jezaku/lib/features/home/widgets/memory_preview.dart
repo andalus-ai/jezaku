@@ -2,7 +2,7 @@ import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/home/services/anchor_media_resolver.dart';
 import 'package:jejaku/features/home/widgets/anchor_media_pill.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 
 /// The frame's photo at 4:3, or a typed placeholder when no preview bytes are
 /// available. Shared by the memory details and the photo page.
@@ -92,7 +92,7 @@ class MemoryPreviewFallback extends StatelessWidget {
               size: 72,
             ),
             if (attachment != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: JzSpacing.sm),
               Text(
                 attachment.detailLabel,
                 style: TextStyle(

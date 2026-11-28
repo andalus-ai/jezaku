@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/home/services/anchor_media_resolver.dart';
@@ -92,7 +92,7 @@ class _AnchorMediaAvailabilityBadge extends StatelessWidget {
           border: Border.all(color: colorScheme.surface, width: 1.5),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(4),
+          padding: const EdgeInsets.all(JzSpacing.xs),
           child: Icon(
             Icons.cloud_off_outlined,
             size: 14,

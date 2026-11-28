@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/features/sync/states/frame_outbox_controller.dart';
 import 'package:jejaku/features/sync/states/frame_outbox_providers.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 
 /// Tells the person that frames they deleted are not removed from the server
 /// yet (they were deleted offline, or the sign-in is gone) and lets them try
@@ -70,7 +70,7 @@ class _PendingDeletionsNoticeState
         label: '$title. $detail',
         child: Container(
           key: const ValueKey('pending_deletions_notice'),
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(JzSpacing.md),
           decoration: BoxDecoration(
             color: scheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(JzRadius.md),
@@ -92,7 +92,7 @@ class _PendingDeletionsNoticeState
                       size: 18,
                       color: scheme.onSurfaceVariant,
                     ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: JzSpacing.sm),
                   Expanded(
                     child: Text(
                       title,

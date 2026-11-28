@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/home/widgets/anchor_health_chip.dart';
 import 'package:jejaku/features/home/widgets/anchor_media_detail_sheet.dart';
@@ -23,12 +24,12 @@ class AnchorListTile extends StatelessWidget {
     final mediaAttachment = anchor.mediaAttachment;
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: JzSpacing.md),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(JzSpacing.md),
           child: Row(
             children: [
               SizedBox(
@@ -41,7 +42,7 @@ class AnchorListTile extends StatelessWidget {
                   iconSize: 32,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: JzSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,7 +58,7 @@ class AnchorListTile extends StatelessWidget {
                           ),
                         ),
                         if (anchor.isPrivate) ...[
-                          const SizedBox(width: 8),
+                          const SizedBox(width: JzSpacing.sm),
                           Icon(
                             Icons.lock,
                             color: colorScheme.tertiary,
@@ -68,7 +69,7 @@ class AnchorListTile extends StatelessWidget {
                         AnchorHealthChip(anchor: anchor, compact: true),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: JzSpacing.xs),
                     Text(
                       anchor.title,
                       maxLines: 1,
@@ -78,7 +79,7 @@ class AnchorListTile extends StatelessWidget {
                         fontSize: 15,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: JzSpacing.xs),
                     Text(
                       anchor.caption,
                       maxLines: 2,
@@ -89,7 +90,7 @@ class AnchorListTile extends StatelessWidget {
                       ),
                     ),
                     if (linkedWallLabel != null || mediaAttachment != null) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: JzSpacing.sm),
                       Wrap(
                         spacing: 8,
                         runSpacing: 6,
@@ -108,7 +109,7 @@ class AnchorListTile extends StatelessWidget {
                         ],
                       ),
                     ],
-                    const SizedBox(height: 8),
+                    const SizedBox(height: JzSpacing.sm),
                     Row(
                       children: [
                         Icon(
@@ -116,7 +117,7 @@ class AnchorListTile extends StatelessWidget {
                           color: colorScheme.outline,
                           size: 14,
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: JzSpacing.xs),
                         Expanded(
                           child: Text(
                             anchor.locationLabel,
@@ -163,7 +164,7 @@ class _LinkedWallPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: JzSpacing.sm, vertical: JzSpacing.xs),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -172,7 +173,7 @@ class _LinkedWallPill extends StatelessWidget {
               color: colorScheme.onSecondaryContainer,
               size: 14,
             ),
-            const SizedBox(width: 4),
+            const SizedBox(width: JzSpacing.xs),
             Flexible(
               child: Text(
                 label,

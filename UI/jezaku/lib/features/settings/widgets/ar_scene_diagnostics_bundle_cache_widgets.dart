@@ -4,6 +4,7 @@ import 'package:jejaku/features/ar_viewer/models/ar_scene_diagnostics_export_bun
 import 'package:jejaku/features/settings/services/settings_diagnostics_formatters.dart';
 import 'package:jejaku/features/settings/widgets/diagnostics_value_row.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 class ARSceneDiagnosticsBundleCacheSettingsTile extends StatelessWidget {
   const ARSceneDiagnosticsBundleCacheSettingsTile({
@@ -89,7 +90,7 @@ class ARSceneDiagnosticsBundleCacheSheet extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             DiagnosticsValueRow(
               label: 'Cached bundles',
               value: '${cache.length}',
@@ -139,7 +140,7 @@ class ARSceneDiagnosticsBundleCacheSheet extends StatelessWidget {
                   'No capture diagnostics',
             ),
             if (recentBundles.isNotEmpty) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: JzSpacing.md),
               Text(
                 'Recent bundles',
                 style: TextStyle(
@@ -148,14 +149,14 @@ class ARSceneDiagnosticsBundleCacheSheet extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: JzSpacing.xs),
               for (var index = 0; index < recentBundles.length; index++)
                 DiagnosticsValueRow(
                   label: recentBundleLabel(index),
                   value: bundleHistoryLabel(recentBundles[index]),
                 ),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: JzSpacing.lg),
             Row(
               children: [
                 Expanded(
@@ -198,7 +199,7 @@ class ARSceneDiagnosticsBundleCacheSheet extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             SelectableText(
               payload,
               key: const ValueKey('ar_diagnostics_bundle_cache_payload'),

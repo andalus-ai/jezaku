@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 import 'package:jezaku_ar/jezaku_ar.dart';
 
 /// HUD chip that tells the user whether memories are placed precisely
@@ -36,7 +37,7 @@ class ARPlacementQualityChip extends StatelessWidget {
             borderRadius: BorderRadius.circular(18),
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: JzSpacing.md, vertical: JzSpacing.sm),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [

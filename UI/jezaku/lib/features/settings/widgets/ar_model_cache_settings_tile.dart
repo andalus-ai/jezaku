@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/features/settings/services/settings_diagnostics_formatters.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 class ARModelCacheSettingsTile extends StatelessWidget {
   const ARModelCacheSettingsTile({
@@ -181,7 +182,7 @@ class ARModelCacheDetailsSheet extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: JzSpacing.sm),
           _ModelCacheDetailRow(
             label: 'Cached models',
             value: '${entries.length}',
@@ -204,7 +205,7 @@ class ARModelCacheDetailsSheet extends StatelessWidget {
               value: integrityReport!.summaryLabel,
             ),
           if (canRepairIntegrity || canRepairManifests) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             Align(
               alignment: Alignment.centerLeft,
               child: canRepairIntegrity
@@ -231,14 +232,14 @@ class ARModelCacheDetailsSheet extends StatelessWidget {
             _ModelCacheEntryTile(entry: entry),
           if (visibleEntries.length < entries.length)
             Padding(
-              padding: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.only(top: JzSpacing.sm),
               child: Text(
                 'Showing ${visibleEntries.length} of ${entries.length} '
                 'cached models',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
-          const SizedBox(height: 16),
+          const SizedBox(height: JzSpacing.lg),
           Row(
             children: [
               Expanded(
@@ -271,7 +272,7 @@ class ARModelCacheDetailsSheet extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: JzSpacing.sm),
           SelectableText(
             payload,
             key: const ValueKey('ar_model_cache_payload'),
@@ -358,7 +359,7 @@ class _ModelCacheDetailRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: JzSpacing.xs),
       child: Row(
         children: [
           Expanded(

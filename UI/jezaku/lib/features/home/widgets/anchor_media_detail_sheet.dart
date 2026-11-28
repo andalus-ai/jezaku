@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:jejaku/features/home/models/anchor_memory.dart';
@@ -117,7 +117,7 @@ class _MediaDetailBody extends StatelessWidget {
               foregroundColor: colorScheme.onPrimaryContainer,
               child: Icon(anchorMediaIconFor(attachment.type)),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: JzSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -141,7 +141,7 @@ class _MediaDetailBody extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: JzSpacing.lg),
         AspectRatio(
           aspectRatio: 16 / 9,
           child: ClipRRect(
@@ -163,7 +163,7 @@ class _MediaDetailBody extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: JzSpacing.lg),
         _DetailSection(
           title: 'Media',
           children: [
@@ -275,7 +275,7 @@ class _MediaDetailBody extends StatelessWidget {
           ],
         ),
         if (attachment.type == AnchorMediaType.arModel) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: JzSpacing.md),
           _DetailSection(
             title: '3D Object',
             children: [
@@ -364,7 +364,7 @@ class _MediaDetailBody extends StatelessWidget {
           ),
         ],
         if (arDiagnostics != null && arDiagnostics.isNotEmpty) ...[
-          const SizedBox(height: 12),
+          const SizedBox(height: JzSpacing.md),
           _DetailSection(
             title: 'AR Diagnostics',
             children: [
@@ -460,7 +460,7 @@ class _MediaDetailBody extends StatelessWidget {
             ],
           ),
         ],
-        const SizedBox(height: 12),
+        const SizedBox(height: JzSpacing.md),
         _DetailSection(
           title: 'Capture',
           children: [
@@ -542,7 +542,7 @@ class _MediaPreviewFallback extends StatelessWidget {
             color: colorScheme.onSurfaceVariant,
             size: 54,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: JzSpacing.sm),
           Text(
             attachment.type == AnchorMediaType.arRecording
                 ? 'Screen recording clip'
@@ -575,7 +575,7 @@ class _DetailSection extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.sm),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(JzSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -583,7 +583,7 @@ class _DetailSection extends StatelessWidget {
               title,
               style: const TextStyle(fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             ...children,
           ],
         ),
@@ -623,7 +623,7 @@ class _ArDiagnosticsPayloadPreview extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: Padding(
-                padding: const EdgeInsets.only(left: 28, bottom: 8),
+                padding: const EdgeInsets.only(left: 28, bottom: JzSpacing.sm),
                 child: SelectableText(
                   encoded,
                   key: const ValueKey(
@@ -678,7 +678,7 @@ class _DetailRow extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: JzSpacing.xxs),
                 Text(value),
               ],
             ),

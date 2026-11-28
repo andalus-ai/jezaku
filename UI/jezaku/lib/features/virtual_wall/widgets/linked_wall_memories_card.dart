@@ -7,6 +7,7 @@ import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
 import 'package:jejaku/features/virtual_wall/models/wall_trail_preview.dart';
 import 'package:jejaku/features/virtual_wall/widgets/wall_trail_preview_panel.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 class LinkedWallMemoriesCard extends ConsumerWidget {
   const LinkedWallMemoriesCard({
@@ -55,7 +56,7 @@ class LinkedWallMemoriesCard extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: JzSpacing.xs),
             Text(
               'Anchors around this wall context',
               style: TextStyle(color: colorScheme.onSurfaceVariant),
@@ -67,7 +68,7 @@ class LinkedWallMemoriesCard extends ConsumerWidget {
                 preview: trailPreview,
               ),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
@@ -92,7 +93,7 @@ class LinkedWallMemoriesCard extends ConsumerWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             for (final memory in memories)
               ListTile(
                 key: ValueKey('wall_anchor_${memory.id}'),

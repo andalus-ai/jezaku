@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/home/models/anchor_journey_step.dart';
@@ -67,17 +67,17 @@ class MemoryDetailScreen extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(JzSpacing.lg),
         children: [
           MemoryPreview(memory: memory, resolvedMedia: resolvedMedia),
-          const SizedBox(height: 16),
+          const SizedBox(height: JzSpacing.lg),
           Text(
             memory.title,
             style: Theme.of(context).textTheme.headlineSmall,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: JzSpacing.sm),
           Text(memory.caption),
-          const SizedBox(height: 16),
+          const SizedBox(height: JzSpacing.lg),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -131,7 +131,7 @@ class MemoryDetailScreen extends ConsumerWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: JzSpacing.lg),
           _MemoryAuditTimelineCard(
             memory: memory,
             onAcceptRecordingQualityReview:
@@ -143,14 +143,14 @@ class MemoryDetailScreen extends ConsumerWidget {
                         )
                     : null,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: JzSpacing.lg),
           if (memory.mediaAttachment != null) ...[
             _MediaAttachmentCard(
               memory: memory,
               attachment: memory.mediaAttachment!,
               resolvedMedia: resolvedMedia,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: JzSpacing.lg),
           ],
           _SpatialJourneyCard(
             step: journeyStep,
@@ -160,7 +160,7 @@ class MemoryDetailScreen extends ConsumerWidget {
               arguments: journeyMemory.id,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: JzSpacing.lg),
           if (linkedWalls.isNotEmpty) ...[
             _LinkedVirtualWallsCard(
               walls: linkedWalls,
@@ -196,7 +196,7 @@ class MemoryDetailScreen extends ConsumerWidget {
                 );
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: JzSpacing.lg),
           ],
           _PrecisionCard(memory: memory),
           const SizedBox(height: 20),
@@ -232,7 +232,7 @@ class MemoryDetailScreen extends ConsumerWidget {
         ],
       ),
       bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.all(16),
+        minimum: const EdgeInsets.all(JzSpacing.lg),
         child: Row(
           children: [
             Expanded(
@@ -246,7 +246,7 @@ class MemoryDetailScreen extends ConsumerWidget {
                 label: const Text('View in AR'),
               ),
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: JzSpacing.md),
             Expanded(
               child: FilledButton.icon(
                 onPressed: () {
@@ -459,14 +459,14 @@ class _SpatialJourneyCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: JzSpacing.xs),
             Text(
               '${journeyStep.spatialLabel} from your position',
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             _JourneyStopTile(
               label: 'Previous',
               emptyLabel: 'This is the first stop',
@@ -546,7 +546,7 @@ class _MemoryAuditTimelineCard extends StatelessWidget {
     return Card(
       key: const ValueKey('memory_audit_timeline_card'),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(JzSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -562,7 +562,7 @@ class _MemoryAuditTimelineCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             _TimelineEventTile(
               icon: Icons.schedule,
               label: 'Capture',
@@ -585,7 +585,7 @@ class _MemoryAuditTimelineCard extends StatelessWidget {
               ),
             if (recordingQualityEvent?.needsAttention == true &&
                 onAcceptRecordingQualityReview != null) ...[
-              const SizedBox(height: 2),
+              const SizedBox(height: JzSpacing.xxs),
               Align(
                 alignment: Alignment.centerLeft,
                 child: FilledButton.tonalIcon(
@@ -775,12 +775,12 @@ class _LinkedVirtualWallsCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: JzSpacing.xs),
             Text(
               'Collaborative walls using this anchor',
               style: TextStyle(color: colorScheme.onSurfaceVariant),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             for (final wall in walls)
               ListTile(
                 key: ValueKey('memory_wall_${wall.id}'),
@@ -844,14 +844,14 @@ class _NearbyAnchorsCard extends StatelessWidget {
               'Nearby anchors',
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: JzSpacing.xs),
             Text(
               'Spatial neighbors around this memory',
               style: TextStyle(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             for (final nearbyAnchor in nearbyAnchors)
               ListTile(
                 key: ValueKey('nearby_anchor_${nearbyAnchor.memory.id}'),
@@ -930,7 +930,7 @@ class _PrecisionCard extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(JzSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -949,10 +949,10 @@ class _PrecisionCard extends StatelessWidget {
               ],
             ),
             if (memory.needsCalibrationReview) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: JzSpacing.md),
               _PrecisionReviewBanner(metadata: metadata),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             _PrecisionRow(
               icon: Icons.gps_fixed,
               label: 'GPS accuracy',
@@ -983,11 +983,11 @@ class _PrecisionCard extends StatelessWidget {
             Row(
               children: [
                 Icon(Icons.hub_outlined, size: 18, color: colorScheme.primary),
-                const SizedBox(width: 8),
+                const SizedBox(width: JzSpacing.sm),
                 Expanded(child: Text(metadata.anchorType)),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             Row(
               children: [
                 Icon(
@@ -995,7 +995,7 @@ class _PrecisionCard extends StatelessWidget {
                   size: 18,
                   color: colorScheme.primary,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: JzSpacing.sm),
                 Expanded(child: Text(metadata.captureSource)),
               ],
             ),
@@ -1003,18 +1003,18 @@ class _PrecisionCard extends StatelessWidget {
             Row(
               children: [
                 Icon(Icons.open_with, size: 18, color: colorScheme.primary),
-                const SizedBox(width: 8),
+                const SizedBox(width: JzSpacing.sm),
                 Expanded(
                   child: Text(metadata.manualCorrectionOffsetLabel),
                 ),
               ],
             ),
             if (metadata.hasManualCorrection) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: JzSpacing.sm),
               Row(
                 children: [
                   Icon(Icons.history, size: 18, color: colorScheme.primary),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: JzSpacing.sm),
                   Expanded(child: Text(metadata.manualCorrectionSavedLabel)),
                 ],
               ),
@@ -1041,7 +1041,7 @@ class _PrecisionReviewBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.sm),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(JzSpacing.md),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1050,7 +1050,7 @@ class _PrecisionReviewBanner extends StatelessWidget {
               size: 18,
               color: colorScheme.onErrorContainer,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: JzSpacing.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1062,7 +1062,7 @@ class _PrecisionReviewBanner extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: JzSpacing.xs),
                   Text(
                     '${metadata.calibrationReasonLabel}. '
                     '${metadata.calibrationGuidanceLabel}',
@@ -1102,7 +1102,7 @@ class _MediaAttachmentCard extends StatelessWidget {
     return Card(
       key: const ValueKey('memory_media_attachment_card'),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(JzSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1121,15 +1121,15 @@ class _MediaAttachmentCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             Text(attachment.detailLabel),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             _MediaAttachmentMetadataRow(
               icon: _availabilityIcon(resolvedMedia),
               text: availabilityLabel,
             ),
             if (mediaId != null && mediaId.isNotEmpty) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: JzSpacing.sm),
               _MediaAttachmentMetadataRow(
                 icon: Icons.tag_outlined,
                 text: mediaId,
@@ -1150,7 +1150,7 @@ class _MediaAttachmentCard extends StatelessWidget {
               ),
             ],
             if (filePath != null && filePath.isNotEmpty) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: JzSpacing.sm),
               Text(
                 filePath,
                 maxLines: 1,
@@ -1158,7 +1158,7 @@ class _MediaAttachmentCard extends StatelessWidget {
                 style: TextStyle(color: colorScheme.onSurfaceVariant),
               ),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
@@ -1214,7 +1214,7 @@ class _MediaAttachmentMetadataRow extends StatelessWidget {
     return Row(
       children: [
         Icon(icon, size: 16, color: colorScheme.onSurfaceVariant),
-        const SizedBox(width: 8),
+        const SizedBox(width: JzSpacing.sm),
         Expanded(
           child: Text(
             text,
@@ -1255,11 +1255,11 @@ class _PrecisionRow extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: JzSpacing.sm),
       child: Row(
         children: [
           Icon(icon, size: 18, color: colorScheme.primary),
-          const SizedBox(width: 8),
+          const SizedBox(width: JzSpacing.sm),
           Expanded(child: Text(label)),
           Text(
             value,
@@ -1291,7 +1291,7 @@ class _InfoRow extends StatelessWidget {
       child: Row(
         children: [
           Icon(icon, color: colorScheme.primary),
-          const SizedBox(width: 12),
+          const SizedBox(width: JzSpacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -1303,7 +1303,7 @@ class _InfoRow extends StatelessWidget {
                     fontSize: 12,
                   ),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: JzSpacing.xxs),
                 Text(value),
               ],
             ),

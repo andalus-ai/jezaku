@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/home/models/anchor_journey_step.dart';
@@ -227,7 +227,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              SizedBox(height: 2),
+                              SizedBox(height: JzSpacing.xxs),
                               Text(
                                 'Places and moments around you',
                                 style: TextStyle(fontSize: 12),
@@ -242,7 +242,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   SizedBox(
                     height: 44,
                     child: ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: JzSpacing.lg),
                       scrollDirection: Axis.horizontal,
                       children: [
                         _FilterChip(
@@ -526,7 +526,7 @@ class _ContinueARTrailCard extends StatelessWidget {
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: JzSpacing.xxs),
                   Text(
                     progress.session.title,
                     key: const ValueKey('home_continue_ar_trail_title'),
@@ -538,7 +538,7 @@ class _ContinueARTrailCard extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: JzSpacing.xxs),
                   Text(
                     [
                       '${progress.currentStopLabel} - ${progress.progressLabel}',
@@ -559,7 +559,7 @@ class _ContinueARTrailCard extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: JzSpacing.sm),
             FilledButton.tonalIcon(
               key: const ValueKey('home_continue_ar_trail_resume_button'),
               onPressed: onResume,
@@ -656,7 +656,7 @@ class _TrailPulseCard extends StatelessWidget {
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: JzSpacing.xxs),
                   Text(
                     _trailPulseStatsLabel(
                       summary: summary,
@@ -671,7 +671,7 @@ class _TrailPulseCard extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: JzSpacing.xxs),
                   Text(
                     _trailPulseGoalLabel(
                       nextAchievement: nextAchievement,
@@ -704,7 +704,7 @@ class _TrailPulseCard extends StatelessWidget {
               ),
             ),
             if (goalAction != null) ...[
-              const SizedBox(width: 8),
+              const SizedBox(width: JzSpacing.sm),
               IconButton.filledTonal(
                 key: const ValueKey('home_trail_pulse_goal_button'),
                 tooltip: goalAction.tooltip,
@@ -713,7 +713,7 @@ class _TrailPulseCard extends StatelessWidget {
               ),
             ],
             if (replaySession != null && onReplayTrail != null) ...[
-              const SizedBox(width: 8),
+              const SizedBox(width: JzSpacing.sm),
               IconButton.filledTonal(
                 key: const ValueKey('home_trail_pulse_replay_button'),
                 tooltip: replayTooltip,
@@ -722,7 +722,7 @@ class _TrailPulseCard extends StatelessWidget {
               ),
             ],
             if (onOpenProfile != null) ...[
-              const SizedBox(width: 8),
+              const SizedBox(width: JzSpacing.sm),
               IconButton.filledTonal(
                 key: const ValueKey('home_trail_pulse_profile_button'),
                 tooltip: 'Open trail library',
@@ -938,7 +938,7 @@ class _MapContextPanel extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.md),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: JzSpacing.md, vertical: 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -951,7 +951,7 @@ class _MapContextPanel extends StatelessWidget {
                 fontSize: 12,
               ),
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: JzSpacing.xxs),
             Text(
               '$anchorCount $anchorLabel mapped',
               style: TextStyle(
@@ -960,7 +960,7 @@ class _MapContextPanel extends StatelessWidget {
               ),
             ),
             if (wallLinkedCount > 0) ...[
-              const SizedBox(height: 2),
+              const SizedBox(height: JzSpacing.xxs),
               Text(
                 '$wallLinkedCount with walls',
                 style: TextStyle(
@@ -970,7 +970,7 @@ class _MapContextPanel extends StatelessWidget {
               ),
             ],
             if (nearest != null) ...[
-              const SizedBox(height: 2),
+              const SizedBox(height: JzSpacing.xxs),
               Text(
                 'Nearest ${nearest.distanceLabel} ${nearest.directionLabel}',
                 style: TextStyle(
@@ -980,7 +980,7 @@ class _MapContextPanel extends StatelessWidget {
               ),
             ],
             if (trailStopCount > 1) ...[
-              const SizedBox(height: 2),
+              const SizedBox(height: JzSpacing.xxs),
               Text(
                 'Trail $trailStopCount stops',
                 style: TextStyle(
@@ -1078,7 +1078,7 @@ class _ViewerPositionDot extends StatelessWidget {
             ],
           ),
           child: const Padding(
-            padding: EdgeInsets.all(4),
+            padding: EdgeInsets.all(JzSpacing.xs),
             child: Icon(Icons.my_location, color: Colors.blue, size: 12),
           ),
         ),
@@ -1101,7 +1101,7 @@ class _FilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsets.only(right: JzSpacing.sm),
       child: ChoiceChip(
         label: Text(label),
         labelStyle: TextStyle(
@@ -1109,7 +1109,7 @@ class _FilterChip extends StatelessWidget {
         ),
         selected: selected,
         visualDensity: VisualDensity.compact,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: JzSpacing.sm, vertical: 6),
         onSelected: (_) => onSelected(),
       ),
     );
@@ -1126,7 +1126,7 @@ class _CountBadge extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: JzSpacing.md, vertical: 6),
       decoration: BoxDecoration(
         color: colorScheme.primaryContainer,
         borderRadius: BorderRadius.circular(JzRadius.lg),
@@ -1161,7 +1161,7 @@ class _StatusPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: JzSpacing.md, vertical: JzSpacing.sm),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1242,7 +1242,7 @@ class _MapPin extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 6,
-                      vertical: 2,
+                      vertical: JzSpacing.xxs,
                     ),
                     child: Text(
                       '${point.distanceLabel} ${point.directionLabel}',

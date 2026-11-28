@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
@@ -28,7 +28,7 @@ class _CalibrationReviewScreenState
       body: memories.isEmpty
           ? const _EmptyCalibrationState()
           : ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(JzSpacing.lg),
               children: [
                 _CalibrationQueueSummary(
                   memories: memories,
@@ -39,20 +39,20 @@ class _CalibrationReviewScreenState
                     filteredMemories,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: JzSpacing.md),
                 _CalibrationFilterBar(
                   memories: memories,
                   selectedFilter: _filter,
                   onSelected: (filter) => setState(() => _filter = filter),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: JzSpacing.md),
                 if (filteredMemories.isEmpty)
                   _FilteredCalibrationEmptyState(filter: _filter)
                 else
                   for (final memory in filteredMemories) ...[
                     _CalibrationReviewCard(memory: memory),
                     if (memory != filteredMemories.last)
-                      const SizedBox(height: 12),
+                      const SizedBox(height: JzSpacing.md),
                   ],
               ],
             ),
@@ -218,7 +218,7 @@ class _CalibrationQueueSummary extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.sm),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(JzSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -229,7 +229,7 @@ class _CalibrationQueueSummary extends StatelessWidget {
                   color: colorScheme.onPrimaryContainer,
                   size: 18,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: JzSpacing.sm),
                 Expanded(
                   child: Text(
                     'Review priority',
@@ -263,14 +263,14 @@ class _CalibrationQueueSummary extends StatelessWidget {
               'Most common: $_mostCommonIssueLabel',
               style: TextStyle(color: colorScheme.onPrimaryContainer),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: JzSpacing.xs),
             Text(
               'Highest priority: ${topMemory.title}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: colorScheme.onPrimaryContainer),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
@@ -375,7 +375,7 @@ class _CalibrationFilterBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.sm),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(JzSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -423,7 +423,7 @@ class _CalibrationReviewCard extends ConsumerWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(JzSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -449,18 +449,18 @@ class _CalibrationReviewCard extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             Text(
               memory.caption,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: colorScheme.onSurfaceVariant),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             _CalibrationReasonPanel(metadata: metadata),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             _SuggestedCorrectionPanel(suggestion: suggestion),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             Wrap(
               spacing: 10,
               runSpacing: 8,
@@ -487,7 +487,7 @@ class _CalibrationReviewCard extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             Wrap(
               spacing: 10,
               runSpacing: 8,
@@ -603,7 +603,7 @@ class _CalibrationReasonPanel extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.sm),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(JzSpacing.md),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -612,7 +612,7 @@ class _CalibrationReasonPanel extends StatelessWidget {
               color: colorScheme.onErrorContainer,
               size: 18,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: JzSpacing.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -624,7 +624,7 @@ class _CalibrationReasonPanel extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: JzSpacing.xs),
                   Text(
                     metadata.calibrationGuidanceLabel,
                     style: TextStyle(color: colorScheme.onErrorContainer),
@@ -654,7 +654,7 @@ class _SuggestedCorrectionPanel extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.sm),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(JzSpacing.md),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -663,7 +663,7 @@ class _SuggestedCorrectionPanel extends StatelessWidget {
               color: colorScheme.onSecondaryContainer,
               size: 18,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: JzSpacing.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -675,7 +675,7 @@ class _SuggestedCorrectionPanel extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: JzSpacing.xs),
                   Text(
                     suggestion.offsetLabel,
                     style: TextStyle(
@@ -683,7 +683,7 @@ class _SuggestedCorrectionPanel extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: JzSpacing.xxs),
                   Text(
                     suggestion.description,
                     style: TextStyle(color: colorScheme.onSecondaryContainer),
@@ -747,12 +747,12 @@ class _EmptyCalibrationState extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(JzSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.verified_outlined, color: colorScheme.primary, size: 56),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             Text(
               'No anchors need calibration',
               style: Theme.of(context).textTheme.titleMedium,
@@ -780,7 +780,7 @@ class _FilteredCalibrationEmptyState extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 16),
+      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: JzSpacing.lg),
       child: Column(
         children: [
           Icon(filter.icon, color: colorScheme.primary, size: 44),

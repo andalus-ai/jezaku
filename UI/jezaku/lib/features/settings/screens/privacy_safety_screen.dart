@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/features/settings/states/settings_providers.dart';
 
@@ -13,7 +14,7 @@ class PrivacySafetyScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Privacy and safety')),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: const EdgeInsets.only(bottom: JzSpacing.xl),
         children: [
           const _PrivacySectionHeader(title: 'Sharing'),
           SwitchListTile(

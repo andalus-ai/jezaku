@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
@@ -305,13 +306,13 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                       color: Colors.white70,
                       size: 72,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: JzSpacing.md),
                     const Text(
                       'AR Camera Preview',
                       style: TextStyle(color: Colors.white70, fontSize: 16),
                     ),
                     if (message != null) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: JzSpacing.sm),
                       ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 280),
                         child: Text(
@@ -362,19 +363,19 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
           },
         ),
         if (_isCockpitVisible) ...[
-          const SizedBox(width: 8),
+          const SizedBox(width: JzSpacing.sm),
           _RoundCameraButton(
             tooltip: 'Toggle grid',
             icon: _isGridVisible ? Icons.grid_on : Icons.grid_off,
             onPressed: () => setState(() => _isGridVisible = !_isGridVisible),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: JzSpacing.sm),
           _RoundCameraButton(
             tooltip: 'Toggle level',
             icon: _isLevelVisible ? Icons.explore : Icons.explore_off,
             onPressed: () => setState(() => _isLevelVisible = !_isLevelVisible),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: JzSpacing.sm),
           _RoundCameraButton(
             tooltip: 'Camera settings',
             icon: Icons.tune,
@@ -407,7 +408,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: JzSpacing.md),
           Align(
             alignment: Alignment.center,
             child: TextButton.icon(
@@ -420,7 +421,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
               label: Text('Anchor: ${captureSession.anchorPlanLabel}'),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: JzSpacing.sm),
         ],
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -616,12 +617,12 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                   'Import Photo',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: JzSpacing.xs),
                 Text(
                   'Choose a photo with location metadata to stage an AR anchor.',
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: JzSpacing.md),
                 Flexible(
                   child: ListView.separated(
                     shrinkWrap: true,
@@ -676,12 +677,12 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                       'Anchor Setup',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: JzSpacing.xs),
                     Text(
                       'Choose the radius before capturing this AR memory.',
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: JzSpacing.md),
                     Flexible(
                       child: ListView(
                         shrinkWrap: true,
@@ -704,7 +705,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: JzSpacing.md),
                     SizedBox(
                       width: double.infinity,
                       child: FilledButton.icon(

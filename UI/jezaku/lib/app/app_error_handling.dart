@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 /// One captured error, kept in memory for diagnostics and support reports.
 class AppErrorRecord {
@@ -88,12 +89,12 @@ class FriendlyErrorWidget extends StatelessWidget {
         color: Color(0xFFF5F5F5),
         child: Center(
           child: Padding(
-            padding: EdgeInsets.all(16),
+            padding: EdgeInsets.all(JzSpacing.lg),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(Icons.error_outline, color: Color(0xFF757575), size: 32),
-                SizedBox(height: 8),
+                SizedBox(height: JzSpacing.sm),
                 Text(
                   'Something went wrong here.',
                   textAlign: TextAlign.center,
@@ -127,17 +128,17 @@ class StartupFailureApp extends StatelessWidget {
         body: SafeArea(
           child: Center(
             child: Padding(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.all(JzSpacing.xl),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Icon(Icons.cloud_off_outlined, size: 48),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: JzSpacing.lg),
                   Text(
                     'Jejaku could not start',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: JzSpacing.sm),
                   const Text(
                     'Something on this device stopped the app from loading '
                     'its data. Your memories have not been deleted. Try '

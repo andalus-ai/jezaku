@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 import 'package:jejaku/features/home/models/anchor_memory.dart';
 
 IconData anchorMediaIconFor(AnchorMediaType type) {
@@ -68,8 +69,8 @@ class AnchorMediaPill extends StatelessWidget {
       ),
       child: Padding(
         padding: EdgeInsets.symmetric(
-          horizontal: compact ? 7 : 8,
-          vertical: compact ? 4 : 5,
+          horizontal: compact ? 7 : JzSpacing.sm,
+          vertical: compact ? JzSpacing.xs : 5,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

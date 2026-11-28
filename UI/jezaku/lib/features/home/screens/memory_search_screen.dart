@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/home/models/anchor_journey_step.dart';
@@ -94,12 +95,12 @@ class _MemorySearchScreenState extends ConsumerState<MemorySearchScreen> {
           SizedBox(
             height: 44,
             child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: JzSpacing.lg),
               scrollDirection: Axis.horizontal,
               children: [
                 for (final filter in _filters)
                   Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.only(right: JzSpacing.sm),
                     child: ChoiceChip(
                       label: Text(filter),
                       selected: _filter == filter,
@@ -265,7 +266,7 @@ class _EmptySearchState extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(JzSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -274,7 +275,7 @@ class _EmptySearchState extends StatelessWidget {
               color: colorScheme.outline,
               size: 56,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             Text(
               'No memories found',
               style: Theme.of(context).textTheme.titleMedium,

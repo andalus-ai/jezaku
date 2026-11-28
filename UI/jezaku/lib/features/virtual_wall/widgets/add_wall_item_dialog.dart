@@ -1,5 +1,6 @@
 import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 class WallItemDraft {
   const WallItemDraft({
@@ -53,7 +54,7 @@ class _AddWallItemDialogState extends State<AddWallItemDialog> {
               setState(() => _selectedType = value);
             },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: JzSpacing.md),
           TextField(
             key: const ValueKey('wall_item_content_field'),
             controller: _contentController,

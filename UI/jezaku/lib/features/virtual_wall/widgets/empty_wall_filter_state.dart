@@ -1,5 +1,6 @@
 import 'package:jejaku/features/virtual_wall/states/wall_providers.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 class EmptyWallFilterState extends StatelessWidget {
   const EmptyWallFilterState({
@@ -17,12 +18,12 @@ class EmptyWallFilterState extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(JzSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(Icons.grid_view, color: colorScheme.primary, size: 56),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             Text(
               query.isEmpty
                   ? 'No ${filter.label.toLowerCase()} walls'

@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:jejaku/features/trails/models/ar_trail_session.dart';
 
 class ActiveARTrailBanner extends StatelessWidget {
@@ -67,7 +67,7 @@ class ActiveARTrailBanner extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: JzSpacing.xxs),
                   Text(
                     '${progress.currentStopLabel} - ${progress.progressLabel}',
                     maxLines: 1,
@@ -79,7 +79,7 @@ class ActiveARTrailBanner extends StatelessWidget {
                     ),
                   ),
                   if (_hasText(remainingEffortLabel)) ...[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: JzSpacing.xxs),
                     Text(
                       remainingEffortLabel!.trim(),
                       key: const ValueKey('active_ar_trail_remaining_effort'),
@@ -93,7 +93,7 @@ class ActiveARTrailBanner extends StatelessWidget {
                     ),
                   ],
                   if (_hasText(missingStopLabel)) ...[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: JzSpacing.xxs),
                     Text(
                       missingStopLabel!.trim(),
                       key: const ValueKey('active_ar_trail_missing_stop'),
@@ -107,7 +107,7 @@ class ActiveARTrailBanner extends StatelessWidget {
                     ),
                   ],
                   if (stopContextLabel != null) ...[
-                    const SizedBox(height: 2),
+                    const SizedBox(height: JzSpacing.xxs),
                     Text(
                       stopContextLabel,
                       key: const ValueKey('active_ar_trail_stop_context'),
@@ -123,7 +123,7 @@ class ActiveARTrailBanner extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: JzSpacing.sm),
             if (_hasText(missingStopLabel) && onOpenMissingStop != null)
               IconButton(
                 key: const ValueKey('active_ar_trail_missing_stop_button'),

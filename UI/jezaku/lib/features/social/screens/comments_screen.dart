@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/features/ar_viewer/visibility/frame_visibility.dart';
 import 'package:jejaku/features/remote_frames/widgets/locked_frame_card.dart';
@@ -30,7 +31,7 @@ class CommentsScreen extends ConsumerWidget {
       return Scaffold(
         appBar: AppBar(title: const Text('Comments')),
         body: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(JzSpacing.lg),
           child: switch (access) {
             final FrameAccessLocked locked => LockedFrameCard(
                 access: locked,
@@ -69,7 +70,7 @@ class CommentsScreen extends ConsumerWidget {
             child: visibleComments.isEmpty
                 ? const Center(child: Text('No comments yet'))
                 : ListView.builder(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(JzSpacing.lg),
                     itemCount: visibleComments.length,
                     itemBuilder: (context, index) {
                       return CommentTile(comment: visibleComments[index]);

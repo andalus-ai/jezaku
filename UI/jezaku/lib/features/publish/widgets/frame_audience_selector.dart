@@ -1,5 +1,6 @@
 import 'package:jejaku/features/home/models/frame_audience.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 /// Chooses who a frame is shared with: everyone, friends, or only the author.
 /// Friends and everyone else still see it only on site, inside the physical
@@ -30,7 +31,7 @@ class FrameAudienceSelector extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Who can see this frame', style: textTheme.titleMedium),
-        const SizedBox(height: 8),
+        const SizedBox(height: JzSpacing.sm),
         SegmentedButton<FrameAudience>(
           segments: const [
             ButtonSegment(

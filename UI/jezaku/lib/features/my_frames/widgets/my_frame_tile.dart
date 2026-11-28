@@ -2,6 +2,7 @@ import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/home/models/frame_audience.dart';
 import 'package:jejaku/features/home/widgets/anchor_media_preview.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 /// One square tile of the own-frames grid: the photo, with small badges for
 /// private, video, 3D and not-yet-synced frames.
@@ -87,14 +88,14 @@ class _TileBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: 4),
+      padding: const EdgeInsets.only(left: JzSpacing.xs),
       child: DecoratedBox(
         decoration: const BoxDecoration(
           color: Color(0x99000000),
           shape: BoxShape.circle,
         ),
         child: Padding(
-          padding: const EdgeInsets.all(4),
+          padding: const EdgeInsets.all(JzSpacing.xs),
           child: Icon(icon, size: 14, color: Colors.white),
         ),
       ),

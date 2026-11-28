@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/ar_viewer/visibility/frame_visibility.dart';
@@ -194,7 +194,7 @@ class _NotificationSummary extends StatelessWidget {
             color: colorScheme.primary,
             size: 20,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: JzSpacing.sm),
           Expanded(
             child: Text(
               text,
@@ -353,7 +353,7 @@ class _EmptyNotificationState extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(JzSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -364,7 +364,7 @@ class _EmptyNotificationState extends StatelessWidget {
               color: colorScheme.outline,
               size: 56,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             Text(
               isUnread ? 'No unread notifications' : 'No notifications',
               style: Theme.of(context).textTheme.titleMedium,
@@ -378,7 +378,7 @@ class _EmptyNotificationState extends StatelessWidget {
               style: TextStyle(color: colorScheme.onSurfaceVariant),
             ),
             if (isUnread) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: JzSpacing.md),
               FilledButton.icon(
                 onPressed: onShowAll,
                 icon: const Icon(Icons.clear_all),

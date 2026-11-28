@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 
 /// Shown when there is no frame to show. With a radius it explains the
 /// physical range; with a null [radiusMeters] (demo rules, no radius) it only
@@ -42,7 +42,7 @@ class FrameRadiusEmptyHint extends StatelessWidget {
         color: Colors.black.withValues(alpha: 0.7),
         borderRadius: BorderRadius.circular(JzRadius.md),
         child: Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(JzSpacing.md),
           child: Row(
             children: [
               const Icon(Icons.directions_walk, color: Colors.white, size: 20),

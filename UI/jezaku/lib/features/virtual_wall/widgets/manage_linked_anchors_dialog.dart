@@ -6,6 +6,7 @@ import 'package:jejaku/features/virtual_wall/models/wall_trail_preview.dart';
 import 'package:jejaku/features/virtual_wall/states/wall_providers.dart';
 import 'package:jejaku/features/virtual_wall/widgets/wall_route_authoring_widgets.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 class ManageLinkedAnchorsDialog extends ConsumerStatefulWidget {
   const ManageLinkedAnchorsDialog({
@@ -62,7 +63,7 @@ class _ManageLinkedAnchorsDialogState
                     'Available anchors',
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: JzSpacing.sm),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
