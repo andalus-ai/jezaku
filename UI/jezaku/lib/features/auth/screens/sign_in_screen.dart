@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/features/auth/services/auth_gateway.dart';
 import 'package:jejaku/features/auth/states/auth_providers.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 /// What to tell the user about a failed sign-in. Never says which of the
 /// identifier or the password was wrong.
@@ -65,7 +66,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(JzSpacing.xl),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: AutofillGroup(
@@ -78,13 +79,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       size: 48,
                       color: theme.colorScheme.primary,
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: JzSpacing.lg),
                     Text(
                       'Sign in to Jezaku',
                       style: theme.textTheme.headlineSmall,
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: JzSpacing.xl),
                     TextField(
                       key: const ValueKey('sign_in_identifier'),
                       controller: _identifier,
@@ -98,7 +99,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                         border: OutlineInputBorder(),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: JzSpacing.lg),
                     TextField(
                       key: const ValueKey('sign_in_password'),
                       controller: _password,
@@ -127,7 +128,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       ),
                     ),
                     if (error != null) ...[
-                      const SizedBox(height: 12),
+                      const SizedBox(height: JzSpacing.md),
                       Semantics(
                         liveRegion: true,
                         child: Text(

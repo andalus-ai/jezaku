@@ -1,7 +1,7 @@
 import 'package:jejaku/features/frame_styles/models/frame_look.dart';
 import 'package:jejaku/features/frame_styles/widgets/frame_look_preview.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 
 /// The frame gallery: pick a look from the catalog, then optionally recolour
 /// it. Stateless; the owner keeps the selection.
@@ -30,14 +30,14 @@ class FrameStylePicker extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text('Frame style', style: textTheme.titleMedium),
-        const SizedBox(height: 12),
+        const SizedBox(height: JzSpacing.md),
         SizedBox(
           height: 136,
           child: ListView.separated(
             key: const ValueKey('frame_look_list'),
             scrollDirection: Axis.horizontal,
             itemCount: builtInFrameLooks.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 12),
+            separatorBuilder: (_, __) => const SizedBox(width: JzSpacing.md),
             itemBuilder: (context, index) {
               final look = builtInFrameLooks[index];
               final selected = look.id == selectedLook;
@@ -51,7 +51,7 @@ class FrameStylePicker extends StatelessWidget {
                   onTap: () => onLookChanged(look.id),
                   child: Container(
                     width: 92,
-                    padding: const EdgeInsets.all(8),
+                    padding: const EdgeInsets.all(JzSpacing.sm),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(JzRadius.md),
                       border: Border.all(
@@ -68,7 +68,7 @@ class FrameStylePicker extends StatelessWidget {
                           colorValue: colorValue,
                           size: 56,
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: JzSpacing.sm),
                         Text(
                           look.label,
                           maxLines: 2,
@@ -83,9 +83,9 @@ class FrameStylePicker extends StatelessWidget {
             },
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: JzSpacing.lg),
         Text('Colour', style: textTheme.titleMedium),
-        const SizedBox(height: 8),
+        const SizedBox(height: JzSpacing.sm),
         Wrap(
           spacing: 10,
           runSpacing: 10,

@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/home/models/anchor_map_point.dart';
@@ -132,12 +132,12 @@ class _GalleryScreenState extends ConsumerState<GalleryScreen> {
             SizedBox(
               height: 44,
               child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: JzSpacing.lg),
                 scrollDirection: Axis.horizontal,
                 children: [
                   for (final filter in _GalleryMediaFilter.values)
                     Padding(
-                      padding: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.only(right: JzSpacing.sm),
                       child: ChoiceChip(
                         label: Text(filter.label),
                         selected: _mediaFilter == filter,
@@ -386,7 +386,7 @@ class _GalleryTile extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(JzSpacing.md),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -396,7 +396,7 @@ class _GalleryTile extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: JzSpacing.xs),
                   Text(
                     anchor.capturedAgo,
                     style: TextStyle(
@@ -404,7 +404,7 @@ class _GalleryTile extends StatelessWidget {
                       fontSize: 12,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: JzSpacing.sm),
                   if (mediaAttachment != null) ...[
                     AnchorMediaPill(
                       attachment: mediaAttachment,
@@ -414,7 +414,7 @@ class _GalleryTile extends StatelessWidget {
                         memory: anchor,
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: JzSpacing.sm),
                   ],
                   Row(
                     children: [
@@ -423,7 +423,7 @@ class _GalleryTile extends StatelessWidget {
                         color: colorScheme.outline,
                         size: 14,
                       ),
-                      const SizedBox(width: 4),
+                      const SizedBox(width: JzSpacing.xs),
                       Text(
                         '${anchor.reactions} reactions',
                         overflow: TextOverflow.ellipsis,
@@ -466,7 +466,7 @@ class _GallerySpatialTrail extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.only(right: 16),
+            padding: const EdgeInsets.only(right: JzSpacing.lg),
             child: Row(
               children: [
                 const Expanded(
@@ -481,13 +481,13 @@ class _GallerySpatialTrail extends StatelessWidget {
                   icon: const Icon(Icons.explore_outlined, size: 18),
                   label: const Text('AR trail'),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: JzSpacing.xs),
                 Icon(
                   Icons.near_me_outlined,
                   color: colorScheme.primary,
                   size: 16,
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: JzSpacing.xs),
                 Text(
                   'Nearest first',
                   style: TextStyle(
@@ -496,7 +496,7 @@ class _GallerySpatialTrail extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: JzSpacing.sm),
                 Text(
                   '${points.length} stops',
                   style: TextStyle(
@@ -508,7 +508,7 @@ class _GallerySpatialTrail extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: JzSpacing.sm),
           SizedBox(
             height: 88,
             child: ListView.separated(
@@ -589,7 +589,7 @@ class _GalleryTrailChip extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: JzSpacing.xs),
                 Text(
                   memory.anchorHealthLabel,
                   maxLines: 1,
@@ -625,12 +625,12 @@ class _GalleryPill extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: JzSpacing.xs),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, color: Colors.white, size: 13),
-            const SizedBox(width: 4),
+            const SizedBox(width: JzSpacing.xs),
             Text(
               label,
               style: const TextStyle(
@@ -689,7 +689,7 @@ class _GalleryEmptyState extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(JzSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -698,7 +698,7 @@ class _GalleryEmptyState extends StatelessWidget {
               color: colorScheme.outline,
               size: 56,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             Text(
               'No $label memories',
               style: Theme.of(context).textTheme.titleMedium,
@@ -709,7 +709,7 @@ class _GalleryEmptyState extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(color: colorScheme.onSurfaceVariant),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             FilledButton.icon(
               onPressed: onShowAll,
               icon: const Icon(Icons.clear_all),

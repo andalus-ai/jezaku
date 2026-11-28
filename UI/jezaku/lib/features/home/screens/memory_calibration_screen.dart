@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
@@ -54,32 +54,32 @@ class _MemoryCalibrationScreenState
             memory.title,
             style: Theme.of(context).textTheme.headlineSmall,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: JzSpacing.sm),
           Text(
             'Nudge the AR frame until it lines up with the real capture point.',
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: JzSpacing.lg),
           if (memory.needsCalibrationReview) ...[
             _CalibrationIssueBanner(metadata: memory.captureMetadata),
-            const SizedBox(height: 16),
+            const SizedBox(height: JzSpacing.lg),
           ],
           _CalibrationSuggestionPanel(suggestion: suggestion),
-          const SizedBox(height: 8),
+          const SizedBox(height: JzSpacing.sm),
           OutlinedButton.icon(
             onPressed: () => _applySuggestedCorrection(suggestion),
             icon: const Icon(Icons.auto_fix_high),
             label: const Text('Apply Suggested Correction'),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: JzSpacing.lg),
           _CalibrationPreview(
             eastMeters: _eastMeters,
             northMeters: _northMeters,
             upMeters: _upMeters,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: JzSpacing.lg),
           _OffsetSlider(
             label: 'East / West',
             value: _eastMeters,
@@ -101,7 +101,7 @@ class _MemoryCalibrationScreenState
             positiveLabel: 'Up',
             onChanged: (value) => setState(() => _upMeters = value),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: JzSpacing.sm),
           OutlinedButton.icon(
             onPressed: _reset,
             icon: const Icon(Icons.restart_alt),
@@ -110,7 +110,7 @@ class _MemoryCalibrationScreenState
         ],
       ),
       bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.all(16),
+        minimum: const EdgeInsets.all(JzSpacing.lg),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -122,7 +122,7 @@ class _MemoryCalibrationScreenState
                 label: const Text('Save & Preview AR'),
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
@@ -202,7 +202,7 @@ class _CalibrationIssueBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.sm),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(JzSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -213,7 +213,7 @@ class _CalibrationIssueBanner extends StatelessWidget {
                   size: 18,
                   color: colorScheme.onErrorContainer,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: JzSpacing.sm),
                 Expanded(
                   child: Text(
                     'Placement needs calibration',
@@ -230,7 +230,7 @@ class _CalibrationIssueBanner extends StatelessWidget {
               metadata.calibrationReasonLabel,
               style: TextStyle(color: colorScheme.onErrorContainer),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: JzSpacing.xs),
             Text(
               metadata.calibrationGuidanceLabel,
               style: TextStyle(color: colorScheme.onErrorContainer),
@@ -257,7 +257,7 @@ class _CalibrationSuggestionPanel extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.sm),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(JzSpacing.md),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -266,7 +266,7 @@ class _CalibrationSuggestionPanel extends StatelessWidget {
               size: 18,
               color: colorScheme.primary,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: JzSpacing.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -275,12 +275,12 @@ class _CalibrationSuggestionPanel extends StatelessWidget {
                     suggestion.title,
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: JzSpacing.xs),
                   Text(
                     suggestion.description,
                     style: TextStyle(color: colorScheme.onSurfaceVariant),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: JzSpacing.xs),
                   Text(
                     suggestion.offsetLabel,
                     style: TextStyle(
@@ -315,16 +315,16 @@ class _CalibrationPreview extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(JzSpacing.lg),
         child: Column(
           children: [
             Icon(Icons.open_with, color: colorScheme.primary, size: 42),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             Text(
               'Manual Correction',
               style: Theme.of(context).textTheme.titleMedium,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -361,7 +361,7 @@ class _OffsetSlider extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(JzSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

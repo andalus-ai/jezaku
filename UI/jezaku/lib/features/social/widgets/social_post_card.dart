@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 import 'package:flutter/services.dart';
 import 'package:jejaku/features/ar_viewer/visibility/frame_access.dart';
 import 'package:jejaku/features/remote_frames/widgets/locked_frame_card.dart';
@@ -70,7 +71,7 @@ class SocialPostCard extends StatelessWidget {
                 : Row(
                     children: [
                       const Icon(Icons.location_on, size: 13),
-                      const SizedBox(width: 2),
+                      const SizedBox(width: JzSpacing.xxs),
                       Expanded(
                         child: Text(
                           post.location!,
@@ -290,7 +291,7 @@ class SocialPostCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.qr_code_2, size: 120),
-              const SizedBox(height: 12),
+              const SizedBox(height: JzSpacing.md),
               Text(
                 shareLink,
                 textAlign: TextAlign.center,

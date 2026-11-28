@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:jejaku/features/legal/content/legal_documents.dart';
 import 'package:jejaku/features/legal/models/legal_document.dart';
 
@@ -55,17 +55,17 @@ class LegalDocumentScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
             children: [
               Text(document.title, style: theme.textTheme.headlineSmall),
-              const SizedBox(height: 4),
+              const SizedBox(height: JzSpacing.xs),
               Text(document.versionLabel, style: theme.textTheme.bodySmall),
               if (document.isDraft) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: JzSpacing.md),
                 const _DraftNotice(),
               ],
               for (final section in document.sections) ...[
-                const SizedBox(height: 24),
+                const SizedBox(height: JzSpacing.xl),
                 Text(section.heading, style: theme.textTheme.titleMedium),
                 for (final paragraph in section.paragraphs) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: JzSpacing.sm),
                   Text(paragraph, style: theme.textTheme.bodyMedium),
                 ],
               ],
@@ -85,7 +85,7 @@ class _DraftNotice extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       key: const ValueKey('legal_draft_notice'),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(JzSpacing.md),
       decoration: BoxDecoration(
         color: scheme.secondaryContainer,
         borderRadius: BorderRadius.circular(JzRadius.md),
@@ -93,7 +93,7 @@ class _DraftNotice extends StatelessWidget {
       child: Row(
         children: [
           Icon(Icons.info_outline, color: scheme.onSecondaryContainer),
-          const SizedBox(width: 12),
+          const SizedBox(width: JzSpacing.md),
           Expanded(
             child: Text(
               'Draft text, not yet reviewed by a lawyer.',

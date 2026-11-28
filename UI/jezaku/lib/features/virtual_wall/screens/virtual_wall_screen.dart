@@ -11,6 +11,7 @@ import 'package:jejaku/features/virtual_wall/widgets/create_wall_dialog.dart';
 import 'package:jejaku/features/virtual_wall/widgets/empty_wall_filter_state.dart';
 import 'package:jejaku/features/virtual_wall/widgets/wall_search_dialog.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 export 'package:jejaku/features/virtual_wall/screens/virtual_wall_detail_screen.dart';
 
@@ -56,12 +57,12 @@ class _VirtualWallScreenState extends ConsumerState<VirtualWallScreen> {
           SizedBox(
             height: 56,
             child: ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: JzSpacing.lg, vertical: JzSpacing.sm),
               scrollDirection: Axis.horizontal,
               children: [
                 for (final filter in ARWallFilter.values)
                   Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsets.only(right: JzSpacing.sm),
                     child: ChoiceChip(
                       label: Text(filter.label),
                       selected: _filter == filter,

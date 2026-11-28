@@ -4,6 +4,7 @@ import 'package:jejaku/features/home/services/anchor_media_repository.dart';
 import 'package:jejaku/features/settings/services/settings_diagnostics_formatters.dart';
 import 'package:jejaku/features/settings/widgets/diagnostics_value_row.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 class MediaStorageDiagnosticsSheet extends StatelessWidget {
   const MediaStorageDiagnosticsSheet({required this.report, super.key});
@@ -40,7 +41,7 @@ class MediaStorageDiagnosticsSheet extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: JzSpacing.sm),
           DiagnosticsValueRow(label: 'Status', value: report.statusLabel),
           DiagnosticsValueRow(label: 'Backend', value: report.backendLabel),
           DiagnosticsValueRow(
@@ -75,7 +76,7 @@ class MediaStorageDiagnosticsSheet extends StatelessWidget {
             label: 'Recovery manifest',
             value: report.hasInvalidManifest ? 'Present' : 'Missing',
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: JzSpacing.lg),
           Row(
             children: [
               Expanded(
@@ -108,7 +109,7 @@ class MediaStorageDiagnosticsSheet extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: JzSpacing.sm),
           SelectableText(
             payload,
             key: const ValueKey('media_storage_diagnostics_payload'),

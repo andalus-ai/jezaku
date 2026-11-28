@@ -4,6 +4,7 @@ import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/home/states/anchor_providers.dart';
 import 'package:jejaku/features/settings/states/settings_providers.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 /// The user's pick in the frame gallery. [colorValue] null means the look's
 /// own colour.
@@ -71,7 +72,7 @@ class _FrameStyleSheetState extends State<_FrameStyleSheet> {
               widget.title,
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: JzSpacing.lg),
             FrameStylePicker(
               lookId: _lookId,
               colorValue: _colorValue,

@@ -1,6 +1,6 @@
 import 'package:jejaku/features/virtual_wall/models/wall_trail_preview.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 
 class WallTrailPreviewPanel extends StatelessWidget {
   const WallTrailPreviewPanel({
@@ -23,7 +23,7 @@ class WallTrailPreviewPanel extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.sm),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(JzSpacing.md),
         child: Row(
           children: [
             Icon(Icons.route_outlined, color: colorScheme.primary),
@@ -37,14 +37,14 @@ class WallTrailPreviewPanel extends StatelessWidget {
                     preview.routeSummaryLabel,
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: JzSpacing.xxs),
                   Text(
                     preview.startEndLabel,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: colorScheme.onSurfaceVariant),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: JzSpacing.sm),
                   Wrap(
                     spacing: 8,
                     runSpacing: 6,
@@ -99,7 +99,7 @@ class TrailPreviewMetric extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 15, color: colorScheme.onSurfaceVariant),
-        const SizedBox(width: 4),
+        const SizedBox(width: JzSpacing.xs),
         Text(
           label,
           style: TextStyle(

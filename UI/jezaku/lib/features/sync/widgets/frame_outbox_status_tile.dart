@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/features/sync/outbox/outbox_entry.dart';
 import 'package:jejaku/features/sync/outbox/outbox_presentation.dart';
@@ -45,8 +45,8 @@ class FrameOutboxStatusTile extends ConsumerWidget {
       label: '${view.title}. ${view.detail}',
       child: Container(
         key: ValueKey('outbox_status_$memoryId'),
-        margin: const EdgeInsets.only(top: 12),
-        padding: const EdgeInsets.all(12),
+        margin: const EdgeInsets.only(top: JzSpacing.md),
+        padding: const EdgeInsets.all(JzSpacing.md),
         decoration: BoxDecoration(
           color: refused
               ? scheme.errorContainer
@@ -72,7 +72,7 @@ class FrameOutboxStatusTile extends ConsumerWidget {
                         ? scheme.onErrorContainer
                         : scheme.onSurfaceVariant,
                   ),
-                const SizedBox(width: 8),
+                const SizedBox(width: JzSpacing.sm),
                 Expanded(
                   child: Text(
                     view.title,
@@ -81,10 +81,10 @@ class FrameOutboxStatusTile extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: JzSpacing.xs),
             Text(view.detail, style: Theme.of(context).textTheme.bodySmall),
             if (view.canSendNow || view.canRetry || entry.hold != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: JzSpacing.sm),
               Wrap(
                 spacing: 8,
                 runSpacing: 4,

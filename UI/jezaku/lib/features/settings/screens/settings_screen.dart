@@ -23,6 +23,7 @@ import 'package:jejaku/features/settings/widgets/storage_settings_tiles.dart';
 import 'package:jejaku/features/sync/services/anchor_media_upload_queue_maintenance_service.dart';
 import 'package:jejaku/features/sync/states/anchor_media_upload_queue_provider.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -59,7 +60,7 @@ class SettingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
+        padding: const EdgeInsets.only(bottom: JzSpacing.xl),
         children: [
           const SettingsSectionHeader(title: 'Notifications'),
           SwitchListTile(

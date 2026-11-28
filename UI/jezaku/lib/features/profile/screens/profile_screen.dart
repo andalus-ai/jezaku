@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
@@ -77,20 +78,20 @@ class ProfileScreen extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(JzSpacing.lg),
         children: [
           _ProfileHeader(
             profile: profile,
             onEdit: () => _showEditProfileDialog(context, ref, profile),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: JzSpacing.lg),
           const _ProfileStats(),
           const SizedBox(height: 18),
           Text(
             'Feature Modules',
             style: Theme.of(context).textTheme.titleMedium,
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: JzSpacing.sm),
           _FeatureTile(
             icon: Icons.photo_library_outlined,
             title: 'My frames',

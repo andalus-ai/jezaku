@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/ar_viewer/visibility/frame_visibility.dart';
@@ -259,7 +259,7 @@ class _SavedPostsEmptyState extends StatelessWidget {
             color: colorScheme.outline,
             size: 56,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: JzSpacing.md),
           Text(
             'No saved posts',
             style: Theme.of(context).textTheme.titleMedium,
@@ -270,7 +270,7 @@ class _SavedPostsEmptyState extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(color: colorScheme.onSurfaceVariant),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: JzSpacing.md),
           FilledButton.icon(
             onPressed: onShowAll,
             icon: const Icon(Icons.clear_all),

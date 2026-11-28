@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 import 'package:jejaku/features/ar_viewer/hud/ar_hud_state.dart';
 
 /// Bottom sheet that switches each AR HUD panel on or off.
@@ -53,7 +54,7 @@ class _ARHudSettingsSheetState extends State<ARHudSettingsSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             SegmentedButton<ARHudPreset>(
               key: const ValueKey('ar_hud_preset_segments'),
               showSelectedIcon: false,
@@ -76,7 +77,7 @@ class _ARHudSettingsSheetState extends State<ARHudSettingsSheet> {
                 _update(_state.withPreset(selection.first));
               },
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             for (final panel in ARHudPanel.values)
               SwitchListTile(
                 key: ValueKey(panel.switchKey),
@@ -89,7 +90,7 @@ class _ARHudSettingsSheetState extends State<ARHudSettingsSheet> {
                   _update(_state.withPanel(panel, enabled: value));
                 },
               ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             FilledButton(
               key: const ValueKey('ar_hud_settings_done_button'),
               onPressed: () => Navigator.pop(context),

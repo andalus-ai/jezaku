@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:jejaku/features/settings/services/settings_diagnostics_formatters.dart';
 import 'package:jejaku/features/settings/widgets/diagnostics_value_row.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 class ARDiagnosticsCacheSettingsTile extends StatelessWidget {
   const ARDiagnosticsCacheSettingsTile({
@@ -133,7 +134,7 @@ class _ARDiagnosticsCacheSheetState extends State<ARDiagnosticsCacheSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             DiagnosticsValueRow(
               label: 'Cached captures',
               value: '${widget.cache.length}',
@@ -188,7 +189,7 @@ class _ARDiagnosticsCacheSheetState extends State<ARDiagnosticsCacheSheet> {
               label: 'Report captures',
               value: diagnosticsReport.cacheStatusLabel,
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             TextField(
               key: const ValueKey('ar_diagnostics_timeline_search_field'),
               decoration: const InputDecoration(
@@ -205,7 +206,7 @@ class _ARDiagnosticsCacheSheetState extends State<ARDiagnosticsCacheSheet> {
               },
             ),
             if (normalizedTimelineQuery.isNotEmpty) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: JzSpacing.sm),
               DiagnosticsValueRow(
                 label: 'Timeline matches',
                 value: '${timelineQueryResult?.length ?? 0}',
@@ -216,7 +217,7 @@ class _ARDiagnosticsCacheSheetState extends State<ARDiagnosticsCacheSheet> {
                   value: selectedTimelineFacet.countLabel,
                 ),
               if (timelineFacets.isNotEmpty) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: JzSpacing.sm),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
@@ -270,7 +271,7 @@ class _ARDiagnosticsCacheSheetState extends State<ARDiagnosticsCacheSheet> {
                     value: event.displayLabel,
                   ),
             ],
-            const SizedBox(height: 16),
+            const SizedBox(height: JzSpacing.lg),
             Row(
               children: [
                 Expanded(
@@ -310,7 +311,7 @@ class _ARDiagnosticsCacheSheetState extends State<ARDiagnosticsCacheSheet> {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             SelectableText(
               payload,
               key: const ValueKey('ar_diagnostics_cache_payload'),

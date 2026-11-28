@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../states/chat_message_provider.dart';
@@ -54,7 +55,7 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
         ],
       ),
       bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.all(12),
+        minimum: const EdgeInsets.all(JzSpacing.md),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -64,7 +65,7 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: _quickReplies.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  separatorBuilder: (_, __) => const SizedBox(width: JzSpacing.sm),
                   itemBuilder: (context, index) {
                     final reply = _quickReplies[index];
                     return ActionChip(
@@ -75,7 +76,7 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
                   },
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: JzSpacing.sm),
             ],
             TextField(
               controller: _messageController,

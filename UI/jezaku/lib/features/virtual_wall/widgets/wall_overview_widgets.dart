@@ -3,6 +3,7 @@ import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
 import 'package:jejaku/features/virtual_wall/widgets/linked_wall_memories_card.dart';
 import 'package:jejaku/features/virtual_wall/widgets/wall_items_grid.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 class WallOverviewTab extends StatelessWidget {
   const WallOverviewTab({
@@ -17,18 +18,18 @@ class WallOverviewTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(JzSpacing.lg),
       children: [
         if (wall.items.isNotEmpty) ...[
           LatestWallItemCard(item: wall.items.first),
-          const SizedBox(height: 12),
+          const SizedBox(height: JzSpacing.md),
         ],
         if (linkedMemories.isNotEmpty) ...[
           LinkedWallMemoriesCard(
             wall: wall,
             memories: linkedMemories,
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: JzSpacing.md),
         ],
         Row(
           children: [
@@ -45,7 +46,7 @@ class WallOverviewTab extends StatelessWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: JzSpacing.sm),
         WallItemsGrid(items: wall.items),
       ],
     );

@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
@@ -278,7 +278,7 @@ class _LocalFirstSyncBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.sm),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(JzSpacing.md),
         child: Row(
           children: [
             Icon(
@@ -301,7 +301,7 @@ class _LocalFirstSyncBanner extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: JzSpacing.xxs),
                   Text(
                     runtime.queueMessage(pendingCount),
                     maxLines: 2,
@@ -341,7 +341,7 @@ class _SyncDeliveryLedgerPanel extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(JzSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -364,7 +364,7 @@ class _SyncDeliveryLedgerPanel extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
-                      const SizedBox(height: 2),
+                      const SizedBox(height: JzSpacing.xxs),
                       Text(
                         '${latest.itemSummaryLabel} via ${latest.endpointLabel}',
                         maxLines: 1,
@@ -413,7 +413,7 @@ class _SyncDeliveryLedgerPanel extends StatelessWidget {
               ],
             ),
             if (entries.length > 1) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: JzSpacing.sm),
               Text(
                 '${entries.length} sync attempts kept on this device',
                 style: TextStyle(
@@ -497,7 +497,7 @@ class _SyncQueueFilters extends StatelessWidget {
             onSelectionChanged: (selection) => onChanged(selection.first),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: JzSpacing.sm),
         Text(
           _syncSummaryText,
           style: textTheme.bodySmall?.copyWith(
@@ -505,14 +505,14 @@ class _SyncQueueFilters extends StatelessWidget {
           ),
         ),
         if (selectedFilter == _SyncQueueFilter.quality && qualityCount > 0) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: JzSpacing.sm),
           _SyncQualityReviewSummary(
             qualityCount: qualityCount,
             pendingQualityReviewCount: pendingQualityReviewCount,
           ),
         ],
         if (selectedFilter == _SyncQueueFilter.uploads && uploadCount > 0) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: JzSpacing.sm),
           FilledButton.icon(
             key: const ValueKey('sync_mark_all_uploads_button'),
             onPressed: onSyncUploads,
@@ -521,7 +521,7 @@ class _SyncQueueFilters extends StatelessWidget {
           ),
         ],
         if (selectedFilter == _SyncQueueFilter.media && mediaCount > 0) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: JzSpacing.sm),
           FilledButton.icon(
             key: const ValueKey('sync_upload_all_media_payloads_button'),
             onPressed: onUploadMediaPayloads,
@@ -531,7 +531,7 @@ class _SyncQueueFilters extends StatelessWidget {
         ],
         if (selectedFilter == _SyncQueueFilter.metadata &&
             metadataCount > 0) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: JzSpacing.sm),
           FilledButton.icon(
             key: const ValueKey('sync_mark_all_metadata_updates_button'),
             onPressed: onSyncMetadataUpdates,
@@ -541,7 +541,7 @@ class _SyncQueueFilters extends StatelessWidget {
         ],
         if (selectedFilter == _SyncQueueFilter.quality &&
             pendingQualityReviewCount > 0) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: JzSpacing.sm),
           FilledButton.icon(
             key: const ValueKey('sync_accept_all_quality_reviews_button'),
             onPressed: onAcceptPendingQualityReviews,
@@ -615,7 +615,7 @@ class _SyncQualityReviewSummary extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(JzSpacing.md),
         child: Row(
           children: [
             Icon(
@@ -644,7 +644,7 @@ class _SyncQualityReviewSummary extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: JzSpacing.sm),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -746,9 +746,9 @@ class _SyncMemoryCard extends ConsumerWidget {
     final hasPendingMetadataUpdate = _hasPendingMetadataUpdate(memory);
 
     return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: JzSpacing.md),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(JzSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -773,7 +773,7 @@ class _SyncMemoryCard extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             Text(
               memory.caption,
               maxLines: 2,
@@ -941,7 +941,7 @@ class _SyncMemoryCard extends ConsumerWidget {
             ),
             if (memory.mediaAttachment?.recordingMetadataLabels.isNotEmpty ==
                 true) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: JzSpacing.md),
               _SyncRecordingProfilePanel(
                 attachment: memory.mediaAttachment!,
               ),
@@ -960,7 +960,7 @@ class _SyncMemoryCard extends ConsumerWidget {
               ),
             ],
             FrameOutboxStatusTile(memoryId: memory.id),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             if (mediaManifest != null) ...[
               Row(
                 children: [
@@ -998,7 +998,7 @@ class _SyncMemoryCard extends ConsumerWidget {
                   ],
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: JzSpacing.md),
             ],
             Row(
               children: [
@@ -1194,7 +1194,7 @@ class _SyncMetadataUpdatePanel extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.sm),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(JzSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1205,7 +1205,7 @@ class _SyncMetadataUpdatePanel extends StatelessWidget {
                   color: colorScheme.onSecondaryContainer,
                   size: 18,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: JzSpacing.sm),
                 Expanded(
                   child: Text(
                     hasCorrection
@@ -1221,7 +1221,7 @@ class _SyncMetadataUpdatePanel extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -1289,7 +1289,7 @@ class _SyncRecordingProfilePanel extends StatelessWidget {
         border: Border.all(color: colorScheme.primary.withValues(alpha: 0.18)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(JzSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1300,7 +1300,7 @@ class _SyncRecordingProfilePanel extends StatelessWidget {
                   color: colorScheme.onPrimaryContainer,
                   size: 18,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: JzSpacing.sm),
                 Expanded(
                   child: Text(
                     'AR recording profile',
@@ -1315,10 +1315,10 @@ class _SyncRecordingProfilePanel extends StatelessWidget {
               ],
             ),
             if (attachment.recordingQualityWarningLabel != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: JzSpacing.sm),
               _SyncRecordingQualityNotice(attachment: attachment),
             ],
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -1351,7 +1351,7 @@ class _SyncRecordingQualityNotice extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.sm),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: JzSpacing.sm),
         child: Row(
           children: [
             Icon(
@@ -1452,12 +1452,12 @@ class _FilteredEmptySyncState extends StatelessWidget {
 
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(JzSpacing.xl),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(_emptyIcon, color: colorScheme.primary, size: 48),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             Text(
               _emptyTitle,
               style: Theme.of(context).textTheme.titleMedium,
@@ -1523,12 +1523,12 @@ class _EmptySyncState extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final content = Padding(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(JzSpacing.xl),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.cloud_done, color: colorScheme.primary, size: 56),
-          const SizedBox(height: 12),
+          const SizedBox(height: JzSpacing.md),
           Text(
             'All memories synced',
             style: Theme.of(context).textTheme.titleMedium,
@@ -1551,7 +1551,7 @@ class _EmptySyncState extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 48, 16, 16),
       children: [
         content,
-        const SizedBox(height: 16),
+        const SizedBox(height: JzSpacing.lg),
         _SyncDeliveryLedgerPanel(
           entries: deliveryEntries,
           onClear: onClearDeliveryLog,

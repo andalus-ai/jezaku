@@ -62,6 +62,16 @@ import `jezaku_ds`), and `ar_viewer_screen.dart` (at its size-guard ceiling).
 `test/design_token_usage_guard_test.dart` fails if a new on-scale literal
 appears in a non-exempt file.
 
+### Spacing
+
+Padding and gaps on the scale (2, 4, 8, 12, 16, 24, 32, 48) read
+`JzSpacing.xxs … xxxl` in `EdgeInsets.all/symmetric/only` and in lone
+`SizedBox(width:|height:)` gaps (430 sites, 68 files; values unchanged). Not
+touched: off-scale values (3, 5, 6, 7, 10, 14, 20 …), `EdgeInsets.fromLTRB`,
+any `SizedBox` that sets both dimensions or has a child (those are sizes, not
+spacing), `part of` files, and `ar_viewer_screen.dart`. The guard test covers
+spacing as well as radii.
+
 Deliberately **not** migrated: colours drawn over the camera, AR or minimap
 imagery (`camera_*`, minimap legend, `anchor_media_pill` overlay), where
 contrast against live video is the constraint, not the theme; the like-heart

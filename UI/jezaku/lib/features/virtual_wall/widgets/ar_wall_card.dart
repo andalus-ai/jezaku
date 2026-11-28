@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:jejaku/app/theme/jezaku_status_colors.dart';
 import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
 import 'package:jejaku/features/virtual_wall/models/wall_trail_preview.dart';
@@ -107,7 +107,7 @@ class ARWallCard extends StatelessWidget {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(JzSpacing.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -136,7 +136,7 @@ class ARWallCard extends StatelessWidget {
                     wall.description,
                     style: TextStyle(color: colorScheme.onSurfaceVariant),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: JzSpacing.md),
                   Wrap(
                     spacing: 16,
                     runSpacing: 8,
@@ -235,7 +235,7 @@ class _WallMetric extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 18, color: colorScheme.outline),
-        const SizedBox(width: 4),
+        const SizedBox(width: JzSpacing.xs),
         Text(label),
       ],
     );
@@ -267,7 +267,7 @@ class _Badge extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, color: foreground, size: 14),
-            const SizedBox(width: 4),
+            const SizedBox(width: JzSpacing.xs),
             Text(
               label,
               style: TextStyle(

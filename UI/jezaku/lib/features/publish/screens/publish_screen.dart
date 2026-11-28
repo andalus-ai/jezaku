@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/features/camera/models/capture_sensor_snapshot.dart';
 import 'package:jejaku/features/camera/states/capture_session_provider.dart';
@@ -66,7 +66,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
             captureSession: captureSession,
             recordingQualityReviewAccepted: _acceptedRecordingQualityReview,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: JzSpacing.lg),
           TextField(
             key: const ValueKey('publish_caption_field'),
             controller: _captionController,
@@ -90,14 +90,14 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
             onChanged: (value) => setState(() => _radius = value),
           ),
           if (walls.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             _PublishWallLinkPanel(
               walls: walls,
               selectedWallIds: _selectedWallIds,
               onToggleWall: _toggleWall,
             ),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: JzSpacing.md),
           FrameAudienceSelector(
             key: const ValueKey('publish_audience_selector'),
             selected: _audience,
@@ -109,10 +109,10 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
             value: _allowComments,
             onChanged: (value) => setState(() => _allowComments = value),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: JzSpacing.md),
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(JzSpacing.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -120,9 +120,9 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                     'Capture Metadata',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: JzSpacing.md),
                   _PlacementConfidencePanel(snapshot: captureSnapshot),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: JzSpacing.md),
                   _MetadataRow(
                     key: const ValueKey('capture_state_row'),
                     icon: Icons.radio_button_checked,
@@ -172,7 +172,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                       label: 'AR Surface',
                       value: captureSession.localPose!.surfaceLabel,
                     ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: JzSpacing.sm),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
@@ -189,7 +189,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                   ),
                   if (captureSnapshot.captureReadinessLevel ==
                       CaptureReadinessLevel.calibrate) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: JzSpacing.sm),
                     _PlacementReviewPanel(
                       snapshot: captureSnapshot,
                       accepted: _acceptedPlacementReview,
@@ -200,7 +200,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
                     ),
                   ],
                   if (recordingDraft?.recordingQualityWarningLabel != null) ...[
-                    const SizedBox(height: 8),
+                    const SizedBox(height: JzSpacing.sm),
                     _RecordingQualityReviewPanel(
                       draft: recordingDraft!,
                       accepted: _acceptedRecordingQualityReview,
@@ -227,7 +227,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
         ],
       ),
       bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.all(16),
+        minimum: const EdgeInsets.all(JzSpacing.lg),
         child: FilledButton.icon(
           onPressed: needsPlacementReview
               ? _requestPlacementReview
@@ -461,7 +461,7 @@ class _RecordingPreview extends StatelessWidget {
                 ],
               ),
             ],
-            const SizedBox(height: 4),
+            const SizedBox(height: JzSpacing.xs),
             Text(
               draft.filePath,
               maxLines: 1,
@@ -507,7 +507,7 @@ class _RecordingHealthSummary extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.sm),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: JzSpacing.sm),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -551,7 +551,7 @@ class _RecordingQualityNotice extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.sm),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: JzSpacing.sm),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -601,7 +601,7 @@ class _RecordingQualityReviewPanel extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.sm),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(JzSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -612,7 +612,7 @@ class _RecordingQualityReviewPanel extends StatelessWidget {
                   color: colorScheme.onErrorContainer,
                   size: 18,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: JzSpacing.sm),
                 Expanded(
                   child: Text(
                     accepted
@@ -660,7 +660,7 @@ class _RecordingMetadataChip extends StatelessWidget {
         border: Border.all(color: colorScheme.primary.withValues(alpha: 0.18)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: JzSpacing.sm, vertical: JzSpacing.xs),
         child: Text(
           label,
           maxLines: 1,
@@ -690,7 +690,7 @@ class _PlacementConfidencePanel extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.sm),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(JzSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -718,7 +718,7 @@ class _PlacementConfidencePanel extends StatelessWidget {
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             _ConfidenceFactorRow(
               icon: Icons.gps_fixed,
               label: 'GPS',
@@ -761,7 +761,7 @@ class _PublishWallLinkPanel extends StatelessWidget {
     return Card(
       key: const ValueKey('publish_wall_link_panel'),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(JzSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -780,12 +780,12 @@ class _PublishWallLinkPanel extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: JzSpacing.xs),
             Text(
               'Link this memory to collaborative wall context.',
               style: TextStyle(color: colorScheme.onSurfaceVariant),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -830,7 +830,7 @@ class _ConfidenceFactorRow extends StatelessWidget {
       child: Row(
         children: [
           Icon(icon, size: 16, color: colorScheme.primary),
-          const SizedBox(width: 8),
+          const SizedBox(width: JzSpacing.sm),
           SizedBox(
             width: 72,
             child: Text(
@@ -868,11 +868,11 @@ class _MetadataRow extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: JzSpacing.sm),
       child: Row(
         children: [
           Icon(icon, size: 18, color: colorScheme.primary),
-          const SizedBox(width: 8),
+          const SizedBox(width: JzSpacing.sm),
           Expanded(child: Text(label)),
           Text(
             value,
@@ -908,7 +908,7 @@ class _PlacementReviewPanel extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.sm),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(JzSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -919,7 +919,7 @@ class _PlacementReviewPanel extends StatelessWidget {
                   color: colorScheme.onErrorContainer,
                   size: 18,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: JzSpacing.sm),
                 Expanded(
                   child: Text(
                     accepted
@@ -939,7 +939,7 @@ class _PlacementReviewPanel extends StatelessWidget {
               '${snapshot.captureGuidanceLabel}',
               style: TextStyle(color: colorScheme.onErrorContainer),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: JzSpacing.xs),
             Text(
               'GPS ${snapshot.accuracyLabel} - '
               '${snapshot.compassStabilityLabel} - '

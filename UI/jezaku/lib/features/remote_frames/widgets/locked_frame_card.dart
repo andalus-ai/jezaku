@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:jejaku/features/ar_viewer/visibility/frame_access.dart';
 
 /// "12 m", "340 m", "1.2 km"; null when the distance is not known.
@@ -61,7 +61,7 @@ class LockedFrameCard extends StatelessWidget {
       child: ExcludeSemantics(
         child: Container(
           key: const ValueKey('locked_frame_card'),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(JzSpacing.lg),
           decoration: BoxDecoration(
             color: colors.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(JzRadius.lg),
@@ -78,7 +78,7 @@ class LockedFrameCard extends StatelessWidget {
                       place == null ? 'Go to this frame' : 'Go to $place',
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: JzSpacing.xxs),
                     Text(
                       distance == null
                           ? 'Frames open only on site.'

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 import 'package:jejaku/features/trails/models/ar_trail_session.dart';
 
 void showARTrailCompletionSnackBar({
@@ -41,7 +42,7 @@ void showARTrailSavedSnackBar({
           children: [
             const Text('Trail saved.'),
             if (unlocks.isNotEmpty) ...[
-              const SizedBox(height: 2),
+              const SizedBox(height: JzSpacing.xxs),
               Text(formatARTrailAchievementUnlocks(unlocks)),
             ],
           ],

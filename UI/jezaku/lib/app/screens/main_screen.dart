@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/ar_viewer/screens/ar_viewer_screen.dart';
@@ -687,7 +687,7 @@ class _ActiveTrailRouteSheet extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: JzSpacing.xs),
               Text(
                 progress.session.title,
                 maxLines: 1,
@@ -721,14 +721,14 @@ class _ActiveTrailRouteSheet extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: JzSpacing.md),
               Text(
                 _currentStopLabel(progress, route),
                 key: const ValueKey('active_trail_route_current_stop'),
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
               if (activeLeg != null) ...[
-                const SizedBox(height: 4),
+                const SizedBox(height: JzSpacing.xs),
                 Text(
                   activeLeg.nextStopLabel,
                   key: const ValueKey('active_trail_route_next_leg'),
@@ -750,7 +750,7 @@ class _ActiveTrailRouteSheet extends StatelessWidget {
                   onSelectStop: () => onSelectStop(firstMissingPoint.memoryId),
                 ),
               ],
-              const SizedBox(height: 12),
+              const SizedBox(height: JzSpacing.md),
               Flexible(
                 child: ListView(
                   shrinkWrap: true,
@@ -779,7 +779,7 @@ class _ActiveTrailRouteSheet extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: JzSpacing.md),
               Row(
                 children: [
                   TextButton.icon(
@@ -796,7 +796,7 @@ class _ActiveTrailRouteSheet extends StatelessWidget {
                       icon: const Icon(Icons.check_circle_outline),
                       label: const Text('Finish'),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: JzSpacing.sm),
                   ],
                   FilledButton.icon(
                     key: const ValueKey('active_trail_route_resume_button'),
@@ -916,7 +916,7 @@ class _ActiveTrailIncompleteCue extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: JzSpacing.sm),
         child: Row(
           children: [
             Icon(
@@ -924,7 +924,7 @@ class _ActiveTrailIncompleteCue extends StatelessWidget {
               color: colorScheme.tertiary,
               size: 18,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: JzSpacing.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1010,7 +1010,7 @@ class _ActiveTrailCompletionCue extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: JzSpacing.sm),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1019,7 +1019,7 @@ class _ActiveTrailCompletionCue extends StatelessWidget {
               color: colorScheme.primary,
               size: 18,
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: JzSpacing.sm),
             Flexible(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1163,7 +1163,7 @@ class _ActiveTrailRouteLegTile extends StatelessWidget {
           key: ValueKey(
             'active_trail_route_leg_${leg.from.memoryId}_${leg.to.memoryId}',
           ),
-          padding: const EdgeInsets.only(left: 40, right: 8, bottom: 6),
+          padding: const EdgeInsets.only(left: 40, right: JzSpacing.sm, bottom: 6),
           child: Row(
             children: [
               Icon(
@@ -1171,7 +1171,7 @@ class _ActiveTrailRouteLegTile extends StatelessWidget {
                 color: foregroundColor,
                 size: 16,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: JzSpacing.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

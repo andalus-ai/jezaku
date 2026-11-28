@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/home/screens/memory_search_screen.dart';
@@ -104,7 +104,7 @@ class DiscoverScreen extends ConsumerWidget {
                     arguments: topic.arguments,
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(JzSpacing.lg),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -117,7 +117,7 @@ class DiscoverScreen extends ConsumerWidget {
                             fontSize: 16,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        const SizedBox(height: JzSpacing.xs),
                         Text(
                           topic.countLabel,
                           style: TextStyle(
@@ -155,7 +155,7 @@ class _DiscoverPrivacyNotice extends StatelessWidget {
           borderRadius: BorderRadius.circular(JzRadius.sm),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(JzSpacing.lg),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -163,7 +163,7 @@ class _DiscoverPrivacyNotice extends StatelessWidget {
                 Icons.visibility_off_outlined,
                 color: colorScheme.onSecondaryContainer,
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: JzSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -175,7 +175,7 @@ class _DiscoverPrivacyNotice extends StatelessWidget {
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: JzSpacing.xs),
                     Text(
                       'Friend activity is paused while discoverability is off.',
                       style: TextStyle(

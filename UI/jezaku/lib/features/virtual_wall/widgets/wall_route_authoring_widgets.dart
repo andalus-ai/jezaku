@@ -3,7 +3,7 @@ import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/home/states/viewer_location_provider.dart';
 import 'package:jejaku/features/virtual_wall/models/wall_trail_preview.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 
 class LinkedAnchorRouteOrderEditor extends ConsumerWidget {
   const LinkedAnchorRouteOrderEditor({
@@ -49,7 +49,7 @@ class LinkedAnchorRouteOrderEditor extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: JzSpacing.sm),
         if (preview != null) ...[
           RouteAuthoringPreview(
             keyPrefix: keyPrefix,
@@ -118,14 +118,14 @@ class RouteAuthoringPreview extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: JzSpacing.xxs),
             Text(
               preview.startEndLabel,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(color: colorScheme.onSurfaceVariant),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             Wrap(
               spacing: 8,
               runSpacing: 6,
@@ -177,7 +177,7 @@ class RoutePreviewChip extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 15, color: colorScheme.onSurfaceVariant),
-        const SizedBox(width: 4),
+        const SizedBox(width: JzSpacing.xs),
         Text(
           label,
           style: TextStyle(
@@ -218,7 +218,7 @@ class RouteOrderChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.sm),
       ),
       child: Padding(
-        padding: const EdgeInsets.only(left: 8, top: 4, bottom: 4),
+        padding: const EdgeInsets.only(left: JzSpacing.sm, top: JzSpacing.xs, bottom: JzSpacing.xs),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [

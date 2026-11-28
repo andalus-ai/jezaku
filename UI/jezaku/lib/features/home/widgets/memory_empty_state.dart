@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 import 'package:jezaku_ds/jezaku_ds.dart';
 
 /// Empty state shared by the home list and the gallery.
@@ -30,7 +31,7 @@ class MemoryEmptyState extends StatelessWidget {
 
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(JzSpacing.xl),
         child: Semantics(
           container: true,
           label: '$title. $message',
@@ -46,7 +47,7 @@ class MemoryEmptyState extends StatelessWidget {
                   size: 48,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: JzSpacing.md),
               Text(title, style: textTheme.titleMedium),
               const SizedBox(height: 6),
               Text(
@@ -54,7 +55,7 @@ class MemoryEmptyState extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(color: colorScheme.onSurfaceVariant),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: JzSpacing.lg),
               if (hasAnyMemories)
                 JzButton(
                   label: 'Show all',

@@ -2,7 +2,7 @@ import 'dart:typed_data';
 
 import 'package:ar_engine/ar_engine.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:jejaku/features/ar_viewer/services/photo_frame_placement_adjuster.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
 
@@ -165,12 +165,12 @@ class _ARSnapshotReviewDialogState extends State<ARSnapshotReviewDialog> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Icon(Icons.view_in_ar, size: 18),
-                const SizedBox(width: 8),
+                const SizedBox(width: JzSpacing.sm),
                 Expanded(
                   child: Text(
                     arSnapshotPlacementLabel(_placement),
@@ -199,7 +199,7 @@ class _ARSnapshotReviewDialogState extends State<ARSnapshotReviewDialog> {
               ),
             ],
             if (widget.placement != null) ...[
-              const SizedBox(height: 16),
+              const SizedBox(height: JzSpacing.lg),
               _slider(
                 key: const ValueKey('ar_frame_review_distance_slider'),
                 label: 'Distance • ${_distance.toStringAsFixed(1)} m',

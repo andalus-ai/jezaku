@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 /// A small card that tells the person AR tracking is lost and what to do,
 /// shown while the live pose is stale.
@@ -44,7 +45,7 @@ class ARTrackingRecoveryHint extends StatelessWidget {
                 color: iconColor,
                 size: 18,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: JzSpacing.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,7 +61,7 @@ class ARTrackingRecoveryHint extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: JzSpacing.xs),
                     Text(
                       guidance,
                       style: const TextStyle(

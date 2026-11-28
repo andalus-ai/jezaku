@@ -12,6 +12,7 @@ import 'package:jejaku/features/social/states/social_comment_provider.dart';
 import 'package:jejaku/features/social/widgets/comment_composer.dart';
 import 'package:jejaku/features/social/widgets/comment_tile.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
 /// The photo page of a hung frame: what friends see when they open the frame
 /// from AR. Shows the photo, its caption and place, and an Instagram-style
@@ -43,7 +44,7 @@ class MemoryPhotoScreen extends ConsumerWidget {
         return Scaffold(
           appBar: AppBar(title: const Text('Photo')),
           body: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(JzSpacing.lg),
             child: LockedFrameCard(
               access: access,
             ),
@@ -92,26 +93,26 @@ class MemoryPhotoScreen extends ConsumerWidget {
         children: [
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(JzSpacing.lg),
               children: [
                 MemoryPreview(memory: memory, resolvedMedia: resolvedMedia),
-                const SizedBox(height: 12),
+                const SizedBox(height: JzSpacing.md),
                 Text(
                   memory.title,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 if (memory.caption.isNotEmpty) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: JzSpacing.xs),
                   Text(memory.caption),
                 ],
-                const SizedBox(height: 8),
+                const SizedBox(height: JzSpacing.sm),
                 _PhotoMetaRow(memory: memory),
                 const Divider(height: 32),
                 _CommentsHeading(
                   count: visibleComments.length,
                   enabled: memory.allowComments,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: JzSpacing.md),
                 if (!memory.allowComments)
                   const _CommentsState(
                     key: ValueKey('memory_photo_comments_off'),
@@ -214,7 +215,7 @@ class _MetaItem extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 16, color: style.color),
-        const SizedBox(width: 4),
+        const SizedBox(width: JzSpacing.xs),
         Text(label, style: style),
       ],
     );
@@ -249,11 +250,11 @@ class _CommentsState extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = Theme.of(context).colorScheme.outline;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: JzSpacing.md),
       child: Row(
         children: [
           Icon(icon, color: color),
-          const SizedBox(width: 12),
+          const SizedBox(width: JzSpacing.md),
           Expanded(child: Text(message, style: TextStyle(color: color))),
         ],
       ),

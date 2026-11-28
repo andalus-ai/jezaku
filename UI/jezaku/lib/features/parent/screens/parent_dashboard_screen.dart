@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/app/theme/jezaku_status_colors.dart';
@@ -25,7 +25,7 @@ class ParentDashboardScreen extends ConsumerWidget {
         ],
       ),
       body: ListView.builder(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(JzSpacing.lg),
         itemCount: children.length,
         itemBuilder: (context, index) {
           final child = children[index];
@@ -119,7 +119,7 @@ class _AddChildDialogState extends State<_AddChildDialog> {
               }
             },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: JzSpacing.md),
           TextField(
             key: const ValueKey('child_age_field'),
             controller: _ageController,
@@ -195,15 +195,15 @@ class _ChildSafetyDashboardScreenState
     return Scaffold(
       appBar: AppBar(title: Text(child.name)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(JzSpacing.lg),
         children: [
           _LocationCard(child: child),
-          const SizedBox(height: 12),
+          const SizedBox(height: JzSpacing.md),
           _ScreenTimeCard(
             child: child,
             onReviewExtension: () => _showExtensionRequestDialog(child),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: JzSpacing.md),
           _RestrictionCard(
             blockInappropriate: _blockInappropriate!,
             blockStrangers: _blockStrangers!,
@@ -222,12 +222,12 @@ class _ChildSafetyDashboardScreenState
               setState(() => _hidePreciseLocation = value);
             },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: JzSpacing.md),
           _SafeZonesCard(
             child: child,
             onAddGeofence: () => _showAddGeofenceDialog(child),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: JzSpacing.md),
           _WeeklyStatsCard(child: child),
         ],
       ),
@@ -359,7 +359,7 @@ class _AddGeofenceDialogState extends State<_AddGeofenceDialog> {
               }
             },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: JzSpacing.md),
           TextField(
             key: const ValueKey('geofence_radius_field'),
             controller: _radiusController,
@@ -368,7 +368,7 @@ class _AddGeofenceDialogState extends State<_AddGeofenceDialog> {
               labelText: 'Radius meters',
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: JzSpacing.md),
           DropdownButtonFormField<GeoFenceType>(
             initialValue: _selectedType,
             decoration: const InputDecoration(labelText: 'Type'),
@@ -441,7 +441,7 @@ class _ChildSummaryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(JzRadius.md),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(JzSpacing.lg),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -458,7 +458,7 @@ class _ChildSummaryCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: JzSpacing.md),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -488,7 +488,7 @@ class _ChildSummaryCard extends StatelessWidget {
                     ),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: JzSpacing.lg),
               Row(
                 children: [
                   Expanded(
@@ -528,7 +528,7 @@ class _LocationCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(JzSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -536,7 +536,7 @@ class _LocationCard extends StatelessWidget {
               'Live Location',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             AspectRatio(
               aspectRatio: 2.2,
               child: DecoratedBox(
@@ -547,7 +547,7 @@ class _LocationCard extends StatelessWidget {
                 child: const Center(child: Icon(Icons.map_outlined, size: 56)),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             Text(child.lastKnownLocation),
           ],
         ),
@@ -573,7 +573,7 @@ class _ScreenTimeCard extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(JzSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -588,10 +588,10 @@ class _ScreenTimeCard extends StatelessWidget {
                 Text('${used}m / ${limit}m'),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             LinearProgressIndicator(value: progress),
             if (child.hasPendingExtension) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: JzSpacing.md),
               FilledButton.icon(
                 onPressed: onReviewExtension,
                 icon: const Icon(Icons.check),
@@ -715,7 +715,7 @@ class _WeeklyStatsCard extends StatelessWidget {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(JzSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -723,7 +723,7 @@ class _WeeklyStatsCard extends StatelessWidget {
               'Weekly Activity',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: JzSpacing.md),
             Row(
               children: [
                 Expanded(
@@ -771,7 +771,7 @@ class _MetricTile extends StatelessWidget {
           value,
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 2),
+        const SizedBox(height: JzSpacing.xxs),
         Text(
           label,
           style: TextStyle(

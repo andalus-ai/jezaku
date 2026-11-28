@@ -1,6 +1,6 @@
 import 'package:jejaku/utils/helper.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 
 import '../models/chat_message.dart';
 
@@ -18,7 +18,7 @@ class MessageBubble extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(maxWidth: 280),
         margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(JzSpacing.md),
         decoration: BoxDecoration(
           color: message.isMine
               ? colorScheme.primaryContainer
