@@ -40,8 +40,7 @@ import 'package:jejaku/features/ar_viewer/services/cloud_anchor_host_coordinator
 import 'package:jejaku/features/ar_viewer/services/cloud_anchor_scheduler.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_geospatial_quality_monitor.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_scene_diagnostics_export_bundle_store.dart';
-import 'package:jejaku/features/ar_viewer/services/hanging_frame_hit_selector.dart';
-import 'package:jejaku/features/ar_viewer/services/hanging_frame_pose.dart';
+import 'package:jejaku/features/ar_viewer/services/hanging_frame_capture.dart';
 import 'package:jejaku/features/ar_viewer/services/native_scene_sync_loop.dart';
 import 'package:jejaku/features/ar_viewer/services/native_session_placement_planner.dart';
 import 'package:jejaku/features/ar_viewer/services/post_frame_coalescer.dart';
@@ -1684,60 +1683,13 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
         controller.hitTest(0.5, 0.5),
         const Duration(milliseconds: 700),
       );
-      final hit = HangingFrameHitSelector.best(hits);
-      final cameraPosition = camera.pose.position;
-      final cameraForward = camera.pose.rotation.rotateVector(
-        ARVector3.forward,
-      );
-      // Free-space fallback follows the complete camera ray, including
-      // pitch. This lets a frame float above or below eye level instead of
-      // being flattened onto the camera's horizontal heading.
-      if (cameraForward.lengthSquared < 0.000001) {
-        _logFrame(
-          'capture_pose skipped: '
-          'camera forward vector too small '
-          'forward=${ARDiagnosticsLabels.vector(cameraForward)}',
-        );
-        return null;
-      }
-      final forward = cameraForward.normalized;
-      const fallbackDistance = 1.5;
-      final fallbackPosition = cameraPosition + forward * fallbackDistance;
-      final useSurfacePosition =
-          hit != null && HangingFrameHitSelector.isVerticalSurface(hit);
-      final position =
-          useSurfacePosition ? hit.worldPose.position : fallbackPosition;
-      final rotation = HangingFramePose.cameraYawRotation(camera);
-      final distance = useSurfacePosition
-          ? hit.distance
-          : ARVector3.distance(cameraPosition, position);
-      _logFrame(
-        'capture_pose saved '
-        'hits=${hits.length} '
-        'selected=${HangingFrameHitSelector.describe(hit)} '
-        'usedVerticalSurface=$useSurfacePosition '
-        'camera=${ARDiagnosticsLabels.vector(cameraPosition)} '
-        'forward=${ARDiagnosticsLabels.vector(forward)} '
-        'position=${ARDiagnosticsLabels.vector(position)} '
-        'rotation=${ARDiagnosticsLabels.quaternion(rotation)} '
-        'distance=${distance.toStringAsFixed(3)}',
-      );
-      return AnchorLocalPose(
-        x: position.x,
-        y: position.y,
-        z: position.z,
-        qx: rotation.x,
-        qy: rotation.y,
-        qz: rotation.z,
-        qw: rotation.w,
-        planeId: useSurfacePosition
-            ? (hit.planeId?.trim().isEmpty == true ? null : hit.planeId)
-            : null,
-        surfaceType: 'hangingPhotoFrame',
-        distanceMeters: distance,
-        confidence: useSurfacePosition ? hit.confidence : 0.72,
+      final capture = HangingFrameCapture.fromHits(
+        camera: camera,
+        hits: hits,
         capturedAt: DateTime.now().toUtc(),
       );
+      _logFrame(capture.log);
+      return capture.pose;
     } on Object catch (error) {
       _logFrame('capture_pose failed: $error');
       return null;
