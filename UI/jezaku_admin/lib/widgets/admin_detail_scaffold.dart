@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class AdminDetailScaffold extends StatelessWidget {
-  const AdminDetailScaffold({
+  AdminDetailScaffold({
     required this.title,
     required this.subtitle,
     required this.status,
