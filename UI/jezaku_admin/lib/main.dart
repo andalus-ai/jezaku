@@ -604,7 +604,7 @@ class _OverviewPage extends StatelessWidget {
                         Text(
                           'Platform overview',
                           style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                fontWeight: FontWeight.w750,
+                                fontWeight: FontWeight.w700,
                                 letterSpacing: -0.7,
                               ),
                         ),
@@ -701,7 +701,7 @@ class _OverviewPage extends StatelessWidget {
                     children: [
                       Expanded(flex: 6, child: primary),
                       const SizedBox(width: 16),
-                      const Expanded(flex: 4, child: secondary),
+                      Expanded(flex: 4, child: secondary),
                     ],
                   );
                 },

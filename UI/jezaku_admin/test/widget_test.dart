@@ -99,23 +99,22 @@ void main() {
 
     expect(find.text('Spatial Operations'), findsOneWidget);
   });
-}
 
-
-testWidgets('admin feedback retry uses the shared JzDS action', (tester) async {
-  var retries = 0;
-  await tester.pumpWidget(
-    MaterialApp(
-      home: Scaffold(
-        body: AdminFeedbackState(
-          kind: AdminFeedbackKind.error,
-          onRetry: () => retries++,
+  testWidgets('admin feedback retry uses the shared JzDS action', (tester) async {
+    var retries = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: AdminFeedbackState(
+            kind: AdminFeedbackKind.error,
+            onRetry: () => retries++,
+          ),
         ),
       ),
-    ),
-  );
+    );
 
-  expect(find.byType(JzButton), findsOneWidget);
-  await tester.tap(find.text('Try again'));
-  expect(retries, 1);
-});
+    expect(find.byType(JzButton), findsOneWidget);
+    await tester.tap(find.text('Try again'));
+    expect(retries, 1);
+  });
+}

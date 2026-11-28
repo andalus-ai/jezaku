@@ -144,8 +144,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Audit content'), findsOneWidget);
   });
-}
-
 
   testWidgets('filter panel applies draft selections only on apply', (tester) async {
     Set<String>? applied;
@@ -262,3 +260,4 @@ void main() {
     await tester.pumpAndSettle();
     expect(discard, isFalse);
   });
+}
