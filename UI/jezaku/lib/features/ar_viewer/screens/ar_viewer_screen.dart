@@ -30,6 +30,7 @@ import 'package:jejaku/features/frame_styles/widgets/frame_style_sheet.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_debug_log_provider.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_model_asset_cache_provider.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_overlay_anchor_selector.dart';
+import 'package:jejaku/features/ar_viewer/services/ar_overlay_layout.dart';
 import 'package:jejaku/features/ar_viewer/services/local_pose_validity.dart';
 import 'package:jejaku/features/ar_viewer/services/rehang_policy.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_memory_cloud_anchor_hosting_service.dart';
@@ -1523,60 +1524,41 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
       nativelyPlacedIds: nativelyPlacedIds,
     );
 
-    final placedAlignments = <Alignment>[];
-    final overlays = <Widget>[];
-    for (final anchor in orderedAnchors) {
-      final isFocused = anchor.memory.id == focusedMemoryId;
-      final base = isFocused
-          ? const Alignment(0, -0.1)
-          : Alignment(
-              anchor.projection.alignmentX,
-              anchor.projection.alignmentY,
-            );
-      final candidates = isFocused
-          ? [base]
-          : [
-              base,
-              Alignment(base.x, (base.y - 0.22).clamp(-0.88, 0.88).toDouble()),
-              Alignment(base.x, (base.y + 0.22).clamp(-0.88, 0.88).toDouble()),
-              Alignment(base.x, (base.y - 0.44).clamp(-0.88, 0.88).toDouble()),
-              Alignment(base.x, (base.y + 0.44).clamp(-0.88, 0.88).toDouble()),
-            ];
-      var selected = candidates.first;
-      for (final candidate in candidates) {
-        final overlaps = placedAlignments.any((placed) {
-          return (candidate.x - placed.x).abs() < 0.62 &&
-              (candidate.y - placed.y).abs() < 0.34;
-        });
-        if (!overlaps) {
-          selected = candidate;
-          break;
-        }
-      }
-      placedAlignments.add(selected);
-
-      overlays.add(
+    final overlays = <Widget>[
+      for (final placement in AROverlayLayout.place<ARMemoryProjection>(
+        orderedAnchors,
+        idOf: (anchor) => anchor.memory.id,
+        projectedAlignmentOf: (anchor) => Alignment(
+          anchor.projection.alignmentX,
+          anchor.projection.alignmentY,
+        ),
+        focusedId: focusedMemoryId,
+      ))
         Align(
-          alignment: selected,
+          alignment: placement.alignment,
           child: Opacity(
-            opacity: isFocused
-                ? 1.0
-                : anchor.projection.opacity.clamp(0.48, 1.0),
+            opacity: AROverlayLayout.opacity(
+              isFocused: placement.isFocused,
+              projected: placement.item.projection.opacity,
+            ),
             child: Transform.scale(
-              scale: isFocused ? 1.0 : anchor.projection.scale,
+              scale: AROverlayLayout.scale(
+                isFocused: placement.isFocused,
+                projected: placement.item.projection.scale,
+              ),
               child: _AnchorBubble(
-                anchor: anchor,
-                isFocused: isFocused,
-                stopNumber: trailStopNumbers[anchor.memory.id],
+                anchor: placement.item,
+                isFocused: placement.isFocused,
+                stopNumber: trailStopNumbers[placement.item.memory.id],
                 wallTitles:
-                    wallTitlesByMemoryId[anchor.memory.id] ?? const <String>[],
-                onTap: () => _recenterOnAnchor(anchor),
+                    wallTitlesByMemoryId[placement.item.memory.id] ??
+                    const <String>[],
+                onTap: () => _recenterOnAnchor(placement.item),
               ),
             ),
           ),
         ),
-      );
-    }
+    ];
     overlayStopwatch?.stop();
     _logOverlayPerformance(
       totalMemoryCount: totalMemoryCount,
