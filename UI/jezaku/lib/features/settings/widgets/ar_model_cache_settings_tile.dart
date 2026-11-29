@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/features/settings/services/settings_diagnostics_formatters.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 
 class ARModelCacheSettingsTile extends StatelessWidget {
   const ARModelCacheSettingsTile({
@@ -247,7 +247,7 @@ class ARModelCacheDetailsSheet extends StatelessWidget {
                   'Cache payload',
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.primary,
-                    fontSize: 12,
+                    fontSize: JzTypography.label,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

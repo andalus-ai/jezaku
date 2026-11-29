@@ -1,6 +1,6 @@
 import 'package:jejaku/features/social/models/social_comment.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 
 /// One comment row: avatar, bold username followed by the text, and its age.
 class CommentTile extends StatelessWidget {
@@ -41,7 +41,7 @@ class CommentTile extends StatelessWidget {
                   comment.isMine ? 'Just now' : formatCommentAge(comment),
                   style: TextStyle(
                     color: colorScheme.outline,
-                    fontSize: 12,
+                    fontSize: JzTypography.label,
                   ),
                 ),
               ],

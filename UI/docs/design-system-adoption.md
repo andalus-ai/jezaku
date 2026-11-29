@@ -72,6 +72,17 @@ any `SizedBox` that sets both dimensions or has a child (those are sizes, not
 spacing), `part of` files, and `ar_viewer_screen.dart`. The guard test covers
 spacing as well as radii.
 
+### Type sizes
+
+`fontSize:` literals on the scale (11, 12, 14, 16, 20, 28, 36) read
+`JzTypography.caption/label/body/bodyLarge/title/headline/display` (80 sites,
+31 files; values unchanged). Off-scale sizes (9, 10, 13, 15, 18, 19, 24, 26, 30)
+are left: many are dense AR/HUD labels where the right answer may be a new
+token or a theme text style, not a snap to the nearest step. `part of` files and
+`ar_viewer_screen.dart` are exempt as for radii and spacing, and the guard test
+covers font sizes too. The design system exposes only a size scale, not text
+styles, so weights and colours remain the app's.
+
 Deliberately **not** migrated: colours drawn over the camera, AR or minimap
 imagery (`camera_*`, minimap legend, `anchor_media_pill` overlay), where
 contrast against live video is the constraint, not the theme; the like-heart

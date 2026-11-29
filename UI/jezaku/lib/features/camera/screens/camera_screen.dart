@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
@@ -309,7 +309,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                     const SizedBox(height: JzSpacing.md),
                     const Text(
                       'AR Camera Preview',
-                      style: TextStyle(color: Colors.white70, fontSize: 16),
+                      style: TextStyle(color: Colors.white70, fontSize: JzTypography.bodyLarge),
                     ),
                     if (message != null) ...[
                       const SizedBox(height: JzSpacing.sm),
@@ -319,7 +319,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                           message,
                           style: const TextStyle(
                             color: Colors.white54,
-                            fontSize: 12,
+                            fontSize: JzTypography.label,
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -404,7 +404,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
               ),
               Text(
                 _exposure.toStringAsFixed(1),
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
+                style: const TextStyle(color: Colors.white70, fontSize: JzTypography.label),
               ),
             ],
           ),

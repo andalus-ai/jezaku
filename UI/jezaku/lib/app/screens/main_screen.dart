@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/ar_viewer/screens/ar_viewer_screen.dart';
@@ -936,7 +936,7 @@ class _ActiveTrailIncompleteCue extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: colorScheme.onTertiaryContainer,
-                      fontSize: 12,
+                      fontSize: JzTypography.label,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -948,7 +948,7 @@ class _ActiveTrailIncompleteCue extends StatelessWidget {
                     style: TextStyle(
                       color: colorScheme.onTertiaryContainer
                           .withValues(alpha: 0.82),
-                      fontSize: 11,
+                      fontSize: JzTypography.caption,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -1031,7 +1031,7 @@ class _ActiveTrailCompletionCue extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: colorScheme.onPrimaryContainer,
-                      fontSize: 12,
+                      fontSize: JzTypography.label,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -1043,7 +1043,7 @@ class _ActiveTrailCompletionCue extends StatelessWidget {
                     style: TextStyle(
                       color: colorScheme.onPrimaryContainer
                           .withValues(alpha: 0.82),
-                      fontSize: 11,
+                      fontSize: JzTypography.caption,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -1102,7 +1102,7 @@ class _ActiveTrailRouteStopTile extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  fontSize: 12,
+                  fontSize: JzTypography.label,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -1184,7 +1184,7 @@ class _ActiveTrailRouteLegTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: foregroundColor,
-                        fontSize: 12,
+                        fontSize: JzTypography.label,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -1192,7 +1192,7 @@ class _ActiveTrailRouteLegTile extends StatelessWidget {
                       status.label,
                       style: TextStyle(
                         color: colorScheme.onSurfaceVariant,
-                        fontSize: 11,
+                        fontSize: JzTypography.caption,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

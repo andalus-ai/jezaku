@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/home/models/anchor_journey_step.dart';
@@ -685,7 +685,7 @@ class _TimelineEventTile extends StatelessWidget {
                 Text(
                   label,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: JzTypography.label,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -698,7 +698,7 @@ class _TimelineEventTile extends StatelessWidget {
                     color: highlight
                         ? colorScheme.error
                         : colorScheme.onSurfaceVariant,
-                    fontSize: 12,
+                    fontSize: JzTypography.label,
                     fontWeight: highlight ? FontWeight.w700 : FontWeight.w500,
                   ),
                 ),
@@ -1300,7 +1300,7 @@ class _InfoRow extends StatelessWidget {
                   label,
                   style: TextStyle(
                     color: colorScheme.onSurfaceVariant,
-                    fontSize: 12,
+                    fontSize: JzTypography.label,
                   ),
                 ),
                 const SizedBox(height: JzSpacing.xxs),

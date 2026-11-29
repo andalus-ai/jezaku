@@ -4,7 +4,7 @@ import 'package:jejaku/features/ar_viewer/models/ar_scene_diagnostics_export_bun
 import 'package:jejaku/features/settings/services/settings_diagnostics_formatters.dart';
 import 'package:jejaku/features/settings/widgets/diagnostics_value_row.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 
 class ARSceneDiagnosticsBundleCacheSettingsTile extends StatelessWidget {
   const ARSceneDiagnosticsBundleCacheSettingsTile({
@@ -75,7 +75,7 @@ class ARSceneDiagnosticsBundleCacheSheet extends StatelessWidget {
                   child: Text(
                     'AR diagnostics bundles',
                     style: TextStyle(
-                      fontSize: 20,
+                      fontSize: JzTypography.title,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -145,7 +145,7 @@ class ARSceneDiagnosticsBundleCacheSheet extends StatelessWidget {
                 'Recent bundles',
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.primary,
-                  fontSize: 12,
+                  fontSize: JzTypography.label,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -164,7 +164,7 @@ class ARSceneDiagnosticsBundleCacheSheet extends StatelessWidget {
                     'Bundle payload',
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.primary,
-                      fontSize: 12,
+                      fontSize: JzTypography.label,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

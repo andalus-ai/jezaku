@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 
 /// One captured error, kept in memory for diagnostics and support reports.
 class AppErrorRecord {
@@ -100,7 +100,7 @@ class FriendlyErrorWidget extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Color(0xFF424242),
-                    fontSize: 14,
+                    fontSize: JzTypography.body,
                     decoration: TextDecoration.none,
                   ),
                 ),

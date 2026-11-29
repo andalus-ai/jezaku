@@ -4,7 +4,7 @@ import 'package:jejaku/features/home/services/anchor_media_repository.dart';
 import 'package:jejaku/features/settings/services/settings_diagnostics_formatters.dart';
 import 'package:jejaku/features/settings/widgets/diagnostics_value_row.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 
 class MediaStorageDiagnosticsSheet extends StatelessWidget {
   const MediaStorageDiagnosticsSheet({required this.report, super.key});
@@ -28,7 +28,7 @@ class MediaStorageDiagnosticsSheet extends StatelessWidget {
                 child: Text(
                   'Media storage diagnostics',
                   style: TextStyle(
-                    fontSize: 20,
+                    fontSize: JzTypography.title,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -84,7 +84,7 @@ class MediaStorageDiagnosticsSheet extends StatelessWidget {
                   'Diagnostics payload',
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.primary,
-                    fontSize: 12,
+                    fontSize: JzTypography.label,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

@@ -1,7 +1,7 @@
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_placement_quality_color.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 import 'package:material_ui/material_ui.dart';
 
 /// Opens the AR viewer's list of projected anchors (or wall-trail stops) as a
@@ -166,7 +166,7 @@ class ARProjectedAnchorTile extends StatelessWidget {
                 '$stopNumber',
                 style: TextStyle(
                   color: isFocused ? Colors.black87 : Colors.white,
-                  fontSize: 12,
+                  fontSize: JzTypography.label,
                   fontWeight: FontWeight.w800,
                 ),
               ),

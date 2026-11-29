@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Keeps corner radii and spacing on the design-system scales (`JzRadius`,
-/// `JzSpacing`).
+/// Keeps corner radii, spacing and type sizes on the design-system scales
+/// (`JzRadius`, `JzSpacing`, `JzTypography`).
 ///
 /// A literal such as `BorderRadius.circular(8)` is an unnamed copy of a token
 /// value; use `JzRadius.sm` so a design-system change reaches every screen.
@@ -12,7 +12,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// `SizedBox(height: JzSpacing.sm)`. A `SizedBox` with both dimensions or a
 /// child is a size, not a gap, and is never flagged.
 ///
-/// Values off the scale (3, 5, 6, 10, 14, 18, 20, 99 …) are not flagged — decide
+/// Font sizes follow the same rule: `fontSize: 12` is
+/// `fontSize: JzTypography.label`.
+///
+/// Values off the scale (3, 5, 6, 10, 18, 99 …) are not flagged — decide
 /// whether they should snap to a token before touching them.
 ///
 /// Exempt until the library that owns them can import `jezaku_ds` or a size
@@ -27,6 +30,8 @@ const exemptFiles = <String>{
 };
 
 final _tokenRadius = RegExp(r'BorderRadius\.circular\((4|8|12|16|24|999)\)');
+
+final _fontSize = RegExp(r'fontSize: (11|12|14|16|20|28|36)(?![\w.])');
 
 final _insetsStart = RegExp(r'EdgeInsets\.(?:all|symmetric|only)\(');
 final _gapStart = RegExp(r'SizedBox\(\s*(?:width|height):\s*');
@@ -109,6 +114,25 @@ void main() {
       isEmpty,
       reason: 'Use JzSpacing.xxs/xs/sm/md/lg/xl/xxl/xxxl:\n'
           '${offenders.join('\n')}',
+    );
+  });
+
+  test('type sizes on the design-system scale use JzTypography', () {
+    final offenders = <String>[];
+    for (final (path, source) in _checkedSources()) {
+      final lines = source.split('\n');
+      for (var i = 0; i < lines.length; i++) {
+        if (_fontSize.hasMatch(lines[i])) {
+          offenders.add('$path:${i + 1}: ${lines[i].trim()}');
+        }
+      }
+    }
+
+    expect(
+      offenders,
+      isEmpty,
+      reason: 'Use JzTypography.caption/label/body/bodyLarge/title/headline/'
+          'display:\n${offenders.join('\n')}',
     );
   });
 }
