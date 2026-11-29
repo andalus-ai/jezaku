@@ -1072,6 +1072,14 @@ class _SectionPlaceholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (section.label == 'People & Access' ||
+        section.label == 'Trust & Safety') {
+      return _AdminWorkflowLanding(
+        section: section,
+        safety: section.label == 'Trust & Safety',
+      );
+    }
+
     final colors = Theme.of(context).colorScheme;
     return Center(
       child: ConstrainedBox(
@@ -1121,6 +1129,198 @@ class _SectionPlaceholder extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AdminWorkflowLanding extends StatelessWidget {
+  const _AdminWorkflowLanding({
+    required this.section,
+    required this.safety,
+  });
+
+  final _AdminSection section;
+  final bool safety;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final capabilities = safety
+        ? const [
+            _WorkflowCapability(
+              icon: Icons.flag_outlined,
+              title: 'Reports and content moderation',
+              detail:
+                  'A moderation queue and decision API were not verified in the current Safety API contract. No reports or decisions are simulated.',
+              status: 'Contract not verified',
+            ),
+            _WorkflowCapability(
+              icon: Icons.public_outlined,
+              title: 'Spatial restriction policy',
+              detail:
+                  'Safety documents restriction read, update, revoke and history endpoints. The Admin client is not connected, and each mutation requires a verified authority principal.',
+              status: 'API documented · UI not connected',
+            ),
+            _WorkflowCapability(
+              icon: Icons.verified_user_outlined,
+              title: 'Authority provisioning',
+              detail:
+                  'Authority onboarding and grant management remain an out-of-band trusted workflow. They are not exposed as self-service controls here.',
+              status: 'Out-of-band',
+            ),
+          ]
+        : const [
+            _WorkflowCapability(
+              icon: Icons.people_outline,
+              title: 'Operator directory',
+              detail:
+                  'Identity owns operator profiles, but no admin directory endpoint or live operator dataset is available to this console.',
+              status: 'Backend contract pending',
+            ),
+            _WorkflowCapability(
+              icon: Icons.admin_panel_settings_outlined,
+              title: 'Roles and scoped grants',
+              detail:
+                  'RBAC and scoped-grant requirements are documented. Runtime grant storage, role APIs and server-resolved capabilities are not implemented.',
+              status: 'Design only',
+            ),
+            _WorkflowCapability(
+              icon: Icons.phonelink_lock_outlined,
+              title: 'Sessions and access review',
+              detail:
+                  'Privileged session revocation and operator access review require dedicated identity contracts and durable audit records.',
+              status: 'Backend contract pending',
+            ),
+            _WorkflowCapability(
+              icon: Icons.fact_check_outlined,
+              title: 'Independent approvals',
+              detail:
+                  'High-impact changes must be approved by a distinct principal and bound to an immutable action version. Approval execution is not connected.',
+              status: 'Design only',
+            ),
+          ];
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 980),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                section.label,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                safety
+                    ? 'Review the verified Safety contract inventory before enabling governance workflows.'
+                    : 'Operator access is deny-by-default and remains owned by the Identity service.',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+              ),
+              const SizedBox(height: 18),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.info_outline, color: colors.primary),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Backend integration is not connected. This page shows contract readiness only; it contains no live records and cannot perform privileged actions.',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              for (final capability in capabilities) ...[
+                _WorkflowCapabilityCard(capability: capability),
+                const SizedBox(height: 12),
+              ],
+              const SizedBox(height: 8),
+              Text(
+                'The owning backend must authenticate, authorize scope, validate domain rules and persist audit evidence for every privileged request.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WorkflowCapability {
+  const _WorkflowCapability({
+    required this.icon,
+    required this.title,
+    required this.detail,
+    required this.status,
+  });
+
+  final IconData icon;
+  final String title;
+  final String detail;
+  final String status;
+}
+
+class _WorkflowCapabilityCard extends StatelessWidget {
+  const _WorkflowCapabilityCard({required this.capability});
+
+  final _WorkflowCapability capability;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(capability.icon, color: colors.onSurfaceVariant),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    capability.title,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    capability.detail,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                  ),
+                  const SizedBox(height: 9),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Chip(
+                      visualDensity: VisualDensity.compact,
+                      label: Text(capability.status),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
