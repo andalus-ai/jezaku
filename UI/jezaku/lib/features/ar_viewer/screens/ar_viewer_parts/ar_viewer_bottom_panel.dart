@@ -357,11 +357,13 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () => _showAnchorSheet(
+                  onPressed: () => showARAnchorSheet(
                     context,
-                    _sheetAnchors(anchors),
+                    anchors: _sheetAnchors(anchors),
                     focusedMemoryId: _focusedMemoryId,
                     isWallTrail: _journeyMemoryIds.isNotEmpty,
+                    journeyTitle: _journeyTitle,
+                    onFocusAnchor: _recenterOnAnchor,
                   ),
                   icon: const Icon(Icons.list),
                   label: const Text('List'),

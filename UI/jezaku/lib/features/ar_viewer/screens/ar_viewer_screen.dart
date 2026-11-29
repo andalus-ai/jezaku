@@ -29,6 +29,7 @@ import 'package:jejaku/features/ar_viewer/widgets/frame_radius_empty_hint.dart';
 import 'package:jejaku/features/frame_styles/widgets/frame_style_sheet.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_debug_log_provider.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_model_asset_cache_provider.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_placement_quality_color.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_overlay_anchor_selector.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_overlay_layout.dart';
 import 'package:jejaku/features/ar_viewer/services/local_pose_validity.dart';
@@ -55,6 +56,7 @@ import 'package:jejaku/features/ar_viewer/services/ar_runtime_permission_service
 import 'package:jejaku/features/ar_viewer/states/ar_capture_provider.dart';
 import 'package:jejaku/features/ar_viewer/states/ar_capability_providers.dart';
 import 'package:jejaku/features/ar_viewer/states/ar_scene_diagnostics_provider.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_sheet.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_camera_backdrop.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_debug_log_controls.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_edge_scrim.dart';
@@ -1960,89 +1962,6 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     }
     setState(() => _focusedMemoryId = memoryId);
     _trackTrailFocus(memoryId);
-  }
-
-  void _showAnchorSheet(
-    BuildContext context,
-    List<ARMemoryProjection> anchors, {
-    required String? focusedMemoryId,
-    required bool isWallTrail,
-  }) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: const Color(0xFF0F172A),
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) {
-        return SafeArea(
-          child: SizedBox(
-            height: MediaQuery.sizeOf(context).height * 0.56,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          isWallTrail
-                              ? 'Wall trail stops'
-                              : 'Projected anchors',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                      if (isWallTrail)
-                        Chip(
-                          key: const ValueKey('ar_trail_sheet_count'),
-                          visualDensity: VisualDensity.compact,
-                          avatar: const Icon(Icons.route_outlined, size: 16),
-                          label: Text('${anchors.length} stops'),
-                          backgroundColor: Colors.cyanAccent.shade100,
-                        ),
-                    ],
-                  ),
-                  if (isWallTrail && _journeyTitle != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      _journeyTitle!,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white70),
-                    ),
-                  ],
-                  const SizedBox(height: 8),
-                  Expanded(
-                    child: ListView(
-                      children: [
-                        for (var index = 0; index < anchors.length; index++)
-                          _ProjectedAnchorTile(
-                            key: ValueKey(
-                              'ar_anchor_sheet_tile_${anchors[index].memory.id}',
-                            ),
-                            anchor: anchors[index],
-                            isFocused:
-                                anchors[index].memory.id == focusedMemoryId,
-                            stopNumber: isWallTrail ? index + 1 : null,
-                            onFocus: () {
-                              Navigator.pop(context);
-                              _recenterOnAnchor(anchors[index]);
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
   }
 
   List<ARMemoryProjection> _sheetAnchors(List<ARMemoryProjection> anchors) {
