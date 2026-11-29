@@ -227,6 +227,7 @@ Implemented in `UI/jezaku_admin/`:
 - `admin_approval_panel.dart`: read-only approval record presentation, with explicit warnings when requester and approver are the same principal or the action payload version has changed.
 - `main.dart`: People & Access and Trust & Safety now show contract-aware workflow hubs instead of generic placeholders. The hubs do not display mock records or execute privileged actions. They distinguish the documented Safety spatial restriction API from unverified moderation and not-yet-implemented Identity admin contracts.
 - `test/admin_components_test.dart`: widget coverage for unknown, granted and denied permission states, changed approval payloads and same-principal approval rejection.
+- `test/widget_test.dart`: navigation coverage for the People & Access and Trust & Safety contract-aware workflow hubs.
 - `docs/admin-workflow-integration.md`: source-backed ownership and endpoint inventory, prerequisites and release gates.
 
 Backend audit findings:
