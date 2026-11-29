@@ -101,7 +101,7 @@ class _AnchorBubble extends ConsumerWidget {
     final resolvedMedia = ref.watch(anchorResolvedMediaProvider(memory));
     final qualityColor = memory.needsCalibrationReview
         ? Colors.redAccent.shade100
-        : _qualityColor(projection.quality);
+        : arPlacementQualityColor(projection.quality);
     final stopNumber = this.stopNumber;
     final showMediaPlane =
         memory.mediaAttachment != null || wallTitles.isNotEmpty;
@@ -461,101 +461,6 @@ class _AnchorStatusChip extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ProjectedAnchorTile extends StatelessWidget {
-  const _ProjectedAnchorTile({
-    super.key,
-    required this.anchor,
-    required this.isFocused,
-    required this.stopNumber,
-    required this.onFocus,
-  });
-
-  final ARMemoryProjection anchor;
-  final bool isFocused;
-  final int? stopNumber;
-  final VoidCallback onFocus;
-
-  @override
-  Widget build(BuildContext context) {
-    final projection = anchor.projection;
-    final memory = anchor.memory;
-    final qualityColor = memory.needsCalibrationReview
-        ? Colors.redAccent.shade100
-        : _qualityColor(projection.quality);
-    final stabilityLabel = memory.anchorHealthLabel;
-    final stopNumber = this.stopNumber;
-
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      onTap: onFocus,
-      leading: stopNumber == null
-          ? Icon(
-              projection.isVisible
-                  ? Icons.center_focus_strong
-                  : Icons.navigation,
-              color: projection.isVisible ? qualityColor : Colors.white54,
-            )
-          : CircleAvatar(
-              key: ValueKey('ar_trail_stop_marker_${memory.id}'),
-              radius: 15,
-              backgroundColor:
-                  isFocused ? Colors.cyanAccent.shade100 : Colors.white12,
-              child: Text(
-                '$stopNumber',
-                style: TextStyle(
-                  color: isFocused ? Colors.black87 : Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-      title: Text(
-        memory.title,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      subtitle: Text(
-        '${stopNumber == null ? '' : 'Stop $stopNumber • '}'
-        '${projection.distanceLabel} • ${projection.directionLabel} • '
-        '${projection.assessment.label} '
-        '${(projection.confidenceScore * 100).round()}% • $stabilityLabel',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: const TextStyle(color: Colors.white70),
-      ),
-      trailing: memory.needsCalibrationReview
-          ? TextButton.icon(
-              onPressed: () {
-                Navigator.pushNamed(
-                  context,
-                  AppRoutes.memoryCalibration,
-                  arguments: memory.id,
-                );
-              },
-              icon: const Icon(Icons.tune, size: 18),
-              label: const Text('Calibrate'),
-              style: TextButton.styleFrom(
-                foregroundColor: Colors.redAccent.shade100,
-              ),
-            )
-          : isFocused
-              ? Chip(
-                  visualDensity: VisualDensity.compact,
-                  avatar: const Icon(Icons.center_focus_strong, size: 16),
-                  label: const Text('Focused'),
-                  backgroundColor: Colors.cyanAccent.shade100,
-                )
-              : memory.isPrivate
-                  ? const Icon(Icons.lock, color: Colors.orangeAccent, size: 18)
-                  : null,
     );
   }
 }

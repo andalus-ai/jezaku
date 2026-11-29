@@ -124,7 +124,7 @@ class _FocusedAnchorPanel extends StatelessWidget {
                     JejakuPlacementQuality.unreliable => Icons.warning_amber,
                   },
                   label: projection.assessment.label,
-                  color: _qualityColor(projection.quality),
+                  color: arPlacementQualityColor(projection.quality),
                   tooltip: 'Current projection assessment. This describes '
                       'the current placement estimate, not absolute '
                       'geospatial accuracy.',
@@ -150,7 +150,7 @@ class _FocusedAnchorPanel extends StatelessWidget {
                         'before using this anchor.',
                 },
                 style: TextStyle(
-                  color: _qualityColor(projection.quality),
+                  color: arPlacementQualityColor(projection.quality),
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
@@ -384,15 +384,6 @@ class _FocusedAnchorCalibrationLine extends StatelessWidget {
       ],
     );
   }
-}
-
-Color _qualityColor(JejakuPlacementQuality quality) {
-  return switch (quality) {
-    JejakuPlacementQuality.stable => Colors.greenAccent.shade100,
-    JejakuPlacementQuality.usable => Colors.lightBlueAccent.shade100,
-    JejakuPlacementQuality.needsCalibration => Colors.amberAccent.shade100,
-    JejakuPlacementQuality.unreliable => Colors.redAccent.shade100,
-  };
 }
 
 class _GlassIconButton extends StatelessWidget {
