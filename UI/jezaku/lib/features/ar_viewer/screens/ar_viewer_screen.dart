@@ -59,6 +59,7 @@ import 'package:jejaku/features/ar_viewer/states/ar_scene_diagnostics_provider.d
 import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_sheet.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_camera_backdrop.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_debug_log_controls.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_hud_dock.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_edge_scrim.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_placement_quality_chip.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_session_interruption_panel.dart';
@@ -841,9 +842,9 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
                         _arResumeError != null)
                       Positioned(
                         key: const ValueKey('ar_session_interruption_panel'),
-                        left: 16,
-                        right: 16,
-                        top: 112,
+                        left: ARHudLayout.edgeInset,
+                        right: ARHudLayout.edgeInset,
+                        top: ARHudLayout.bannerTop,
                         child: ARSessionInterruptionPanel(
                           isResuming: _isResumingARSession,
                           error: _arResumeError,
@@ -855,8 +856,8 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
                         !_hasFreshARPose())
                       Positioned(
                         key: const ValueKey('ar_tracking_recovery_guidance'),
-                        top: 112,
-                        right: 16,
+                        top: ARHudLayout.bannerTop,
+                        right: ARHudLayout.edgeInset,
                         child: ARTrackingRecoveryHint(
                           isRelocalizing: _isRelocalizing(),
                           guidance: _poseRecoveryGuidance(),
@@ -868,8 +869,8 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
                       _buildTopRightControls(activeProjectedAnchors),
                     if (_hud.isShown(ARHudPanel.radar))
                       Positioned(
-                        top: 112,
-                        left: 16,
+                        top: ARHudLayout.bannerTop,
+                        left: ARHudLayout.edgeInset,
                         child: _ARRadar(
                           anchors: activeProjectedAnchors,
                           focusedMemoryId: _focusedMemoryId,
@@ -888,39 +889,29 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
                     // can always be stopped, even with the rest of the UI hidden.
                     if (_hud.isShown(ARHudPanel.bottomPanel) ||
                         arCapture.recordingState != ARRecordingState.idle)
-                      Positioned(
-                      left: 16,
-                      right: 16,
-                      bottom: 20,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxHeight: MediaQuery.sizeOf(context).height * 0.46,
-                        ),
-                        child: SingleChildScrollView(
-                          reverse: true,
-                          physics: const ClampingScrollPhysics(),
-                          child: _buildBottomPanel(
-                            context,
-                            activeProjectedAnchors,
-                            viewable.length,
-                            focusedAnchor,
-                            linkedWalls,
-                            journeyStep,
-                            _journeyTitle,
-                            sourceWall,
-                            extraWalls,
-                            trailStopNumbers,
-                            arCapabilities,
-                            arSessionPlan,
-                            arCapture,
-                            sceneDiagnostics,
-                            trailProgress,
-                            showInfoDashboard: _hud.isShown(ARHudPanel.infoDashboard),
-                            showRecordingPanel: _hud.isEnabled(ARHudPanel.recording),
-                          ),
+                      ARBottomPanelDock(
+                        child: _buildBottomPanel(
+                          context,
+                          activeProjectedAnchors,
+                          viewable.length,
+                          focusedAnchor,
+                          linkedWalls,
+                          journeyStep,
+                          _journeyTitle,
+                          sourceWall,
+                          extraWalls,
+                          trailStopNumbers,
+                          arCapabilities,
+                          arSessionPlan,
+                          arCapture,
+                          sceneDiagnostics,
+                          trailProgress,
+                          showInfoDashboard:
+                              _hud.isShown(ARHudPanel.infoDashboard),
+                          showRecordingPanel:
+                              _hud.isEnabled(ARHudPanel.recording),
                         ),
                       ),
-                    ),
                   ],
                 ),
               ),
