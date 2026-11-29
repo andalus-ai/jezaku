@@ -8,6 +8,8 @@ import 'package:jezaku_admin/widgets/admin_confirm_dialog.dart';
 import 'package:jezaku_admin/widgets/admin_data_table.dart';
 import 'package:jezaku_admin/widgets/admin_detail_scaffold.dart';
 import 'package:jezaku_admin/widgets/admin_feedback_state.dart';
+import 'package:jezaku_admin/widgets/admin_permission_gate.dart';
+import 'package:jezaku_admin/widgets/admin_approval_panel.dart';
 
 class _Record {
   const _Record(this.name, this.status);
@@ -260,4 +262,81 @@ void main() {
     await tester.pumpAndSettle();
     expect(discard, isFalse);
   });
+  testWidgets('permission gate fails closed while permission is unknown', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: AdminPermissionGate(
+          state: AdminPermissionState.unknown,
+          permission: 'admin.operators.manage',
+          scopeLabel: 'platform',
+          child: Text('Privileged controls'),
+        ),
+      ),
+    ));
+    expect(find.text('Permission not verified'), findsOneWidget);
+    expect(find.text('Privileged controls'), findsNothing);
+  });
+
+  testWidgets('permission gate shows content only for granted state', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: AdminPermissionGate(
+          state: AdminPermissionState.granted,
+          permission: 'admin.audit.read',
+          child: Text('Audit records'),
+        ),
+      ),
+    ));
+    expect(find.text('Audit records'), findsOneWidget);
+  });
+
+  testWidgets('permission gate explains denied capability', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: AdminPermissionGate(
+          state: AdminPermissionState.denied,
+          permission: 'admin.roles.assign',
+          scopeLabel: 'tenant:alpha',
+        ),
+      ),
+    ));
+    expect(find.text('Access not permitted'), findsOneWidget);
+    expect(find.text('Scope: tenant:alpha'), findsOneWidget);
+  });
+
+  testWidgets('approval panel invalidates a request when payload version changes', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: AdminApprovalPanel(
+          status: AdminApprovalStatus.pending,
+          requester: 'operator-a',
+          approver: 'operator-b',
+          scope: 'tenant:alpha',
+          actionSummary: 'Grant commerce operator',
+          requestVersion: 2,
+          currentPayloadVersion: 3,
+        ),
+      ),
+    ));
+    expect(find.text('Approval invalidated'), findsOneWidget);
+    expect(find.textContaining('payload changed'), findsOneWidget);
+  });
+
+  testWidgets('approval panel rejects same-principal requester and approver', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
+        body: AdminApprovalPanel(
+          status: AdminApprovalStatus.pending,
+          requester: 'operator-a',
+          approver: 'operator-a',
+          scope: 'platform',
+          actionSummary: 'Grant platform role',
+          requestVersion: 1,
+          currentPayloadVersion: 1,
+        ),
+      ),
+    ));
+    expect(find.textContaining('cannot approve their own request'), findsOneWidget);
+  });
+
 }
