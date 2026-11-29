@@ -1,6 +1,6 @@
 import 'package:jejaku/features/virtual_wall/models/wall_trail_preview.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
 
 class WallTrailPreviewPanel extends StatelessWidget {
   const WallTrailPreviewPanel({
@@ -104,7 +104,7 @@ class TrailPreviewMetric extends StatelessWidget {
           label,
           style: TextStyle(
             color: colorScheme.onSurfaceVariant,
-            fontSize: 12,
+            fontSize: JzTypography.label,
             fontWeight: FontWeight.w700,
           ),
         ),

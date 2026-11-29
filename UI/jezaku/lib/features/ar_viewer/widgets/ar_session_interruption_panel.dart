@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzTypography;
 
 /// Shown over the camera while the AR session resumes after an interruption
 /// (a phone call, the app in the background), and when it could not resume.
@@ -80,7 +80,7 @@ class ARSessionInterruptionPanel extends StatelessWidget {
                           'app open and slowly scan the area.',
                   style: const TextStyle(
                     color: Colors.white70,
-                    fontSize: 12,
+                    fontSize: JzTypography.label,
                     height: 1.35,
                   ),
                 ),

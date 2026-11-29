@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/app/theme/jezaku_status_colors.dart';
@@ -534,7 +534,7 @@ class _LocationCard extends StatelessWidget {
           children: [
             const Text(
               'Live Location',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: JzTypography.bodyLarge),
             ),
             const SizedBox(height: JzSpacing.md),
             AspectRatio(
@@ -582,7 +582,7 @@ class _ScreenTimeCard extends StatelessWidget {
                 const Expanded(
                   child: Text(
                     'Screen Time',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: JzTypography.bodyLarge),
                   ),
                 ),
                 Text('${used}m / ${limit}m'),
@@ -721,7 +721,7 @@ class _WeeklyStatsCard extends StatelessWidget {
           children: [
             const Text(
               'Weekly Activity',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              style: TextStyle(fontWeight: FontWeight.bold, fontSize: JzTypography.bodyLarge),
             ),
             const SizedBox(height: JzSpacing.md),
             Row(
@@ -776,7 +776,7 @@ class _MetricTile extends StatelessWidget {
           label,
           style: TextStyle(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
-            fontSize: 12,
+            fontSize: JzTypography.label,
           ),
         ),
       ],

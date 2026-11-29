@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/home/models/anchor_journey_step.dart';
@@ -230,7 +230,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               SizedBox(height: JzSpacing.xxs),
                               Text(
                                 'Places and moments around you',
-                                style: TextStyle(fontSize: 12),
+                                style: TextStyle(fontSize: JzTypography.label),
                               ),
                             ],
                           ),
@@ -534,7 +534,7 @@ class _ContinueARTrailCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: colorScheme.onSecondaryContainer,
-                      fontSize: 12,
+                      fontSize: JzTypography.label,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -552,7 +552,7 @@ class _ContinueARTrailCard extends StatelessWidget {
                     style: TextStyle(
                       color: colorScheme.onSecondaryContainer
                           .withValues(alpha: 0.78),
-                      fontSize: 12,
+                      fontSize: JzTypography.label,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -667,7 +667,7 @@ class _TrailPulseCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: colorScheme.onPrimaryContainer,
-                      fontSize: 12,
+                      fontSize: JzTypography.label,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -683,7 +683,7 @@ class _TrailPulseCard extends StatelessWidget {
                     style: TextStyle(
                       color: colorScheme.onPrimaryContainer
                           .withValues(alpha: 0.78),
-                      fontSize: 12,
+                      fontSize: JzTypography.label,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -948,7 +948,7 @@ class _MapContextPanel extends StatelessWidget {
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w700,
-                fontSize: 12,
+                fontSize: JzTypography.label,
               ),
             ),
             const SizedBox(height: JzSpacing.xxs),
@@ -956,7 +956,7 @@ class _MapContextPanel extends StatelessWidget {
               '$anchorCount $anchorLabel mapped',
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.84),
-                fontSize: 11,
+                fontSize: JzTypography.caption,
               ),
             ),
             if (wallLinkedCount > 0) ...[
@@ -965,7 +965,7 @@ class _MapContextPanel extends StatelessWidget {
                 '$wallLinkedCount with walls',
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.84),
-                  fontSize: 11,
+                  fontSize: JzTypography.caption,
                 ),
               ),
             ],
@@ -975,7 +975,7 @@ class _MapContextPanel extends StatelessWidget {
                 'Nearest ${nearest.distanceLabel} ${nearest.directionLabel}',
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.84),
-                  fontSize: 11,
+                  fontSize: JzTypography.caption,
                 ),
               ),
             ],
@@ -985,7 +985,7 @@ class _MapContextPanel extends StatelessWidget {
                 'Trail $trailStopCount stops',
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.84),
-                  fontSize: 11,
+                  fontSize: JzTypography.caption,
                 ),
               ),
               if (trailSummaryLabel != null)
@@ -995,7 +995,7 @@ class _MapContextPanel extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.84),
-                    fontSize: 11,
+                    fontSize: JzTypography.caption,
                   ),
                 ),
             ],
@@ -1172,7 +1172,7 @@ class _StatusPill extends StatelessWidget {
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w600,
-                fontSize: 12,
+                fontSize: JzTypography.label,
               ),
             ),
           ],

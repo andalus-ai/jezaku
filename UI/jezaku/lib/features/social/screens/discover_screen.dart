@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/home/screens/memory_search_screen.dart';
@@ -114,7 +114,7 @@ class DiscoverScreen extends ConsumerWidget {
                           topic.label,
                           style: const TextStyle(
                             fontWeight: FontWeight.bold,
-                            fontSize: 16,
+                            fontSize: JzTypography.bodyLarge,
                           ),
                         ),
                         const SizedBox(height: JzSpacing.xs),

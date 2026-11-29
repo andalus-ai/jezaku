@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:jejaku/features/settings/services/settings_diagnostics_formatters.dart';
 import 'package:jejaku/features/settings/widgets/diagnostics_value_row.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 
 class ARDiagnosticsCacheSettingsTile extends StatelessWidget {
   const ARDiagnosticsCacheSettingsTile({
@@ -121,7 +121,7 @@ class _ARDiagnosticsCacheSheetState extends State<ARDiagnosticsCacheSheet> {
                   child: Text(
                     'AR diagnostics cache',
                     style: TextStyle(
-                      fontSize: 20,
+                      fontSize: JzTypography.title,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -279,7 +279,7 @@ class _ARDiagnosticsCacheSheetState extends State<ARDiagnosticsCacheSheet> {
                     'Cache payload',
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.primary,
-                      fontSize: 12,
+                      fontSize: JzTypography.label,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

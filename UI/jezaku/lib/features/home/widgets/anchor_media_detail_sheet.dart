@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:jejaku/features/home/models/anchor_memory.dart';
@@ -632,7 +632,7 @@ class _ArDiagnosticsPayloadPreview extends StatelessWidget {
                   style: TextStyle(
                     color: colorScheme.onSurfaceVariant,
                     fontFamily: 'monospace',
-                    fontSize: 12,
+                    fontSize: JzTypography.label,
                   ),
                 ),
               ),
@@ -674,7 +674,7 @@ class _DetailRow extends StatelessWidget {
                   label,
                   style: TextStyle(
                     color: colorScheme.onSurfaceVariant,
-                    fontSize: 12,
+                    fontSize: JzTypography.label,
                     fontWeight: FontWeight.w700,
                   ),
                 ),

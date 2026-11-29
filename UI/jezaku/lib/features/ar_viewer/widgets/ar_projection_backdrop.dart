@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 
 /// The dark "no camera" background of the AR viewer with a status line and,
 /// when something can be done about it, a button.
@@ -73,7 +73,7 @@ class ARProjectionBackdrop extends StatelessWidget {
                         message!,
                         style: const TextStyle(
                           color: Colors.white54,
-                          fontSize: 12,
+                          fontSize: JzTypography.label,
                         ),
                         textAlign: TextAlign.center,
                       ),
