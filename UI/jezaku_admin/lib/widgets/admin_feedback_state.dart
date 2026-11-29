@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:jezaku_ds/jezaku_ds.dart';
 
 enum AdminFeedbackKind { loading, empty, error, forbidden, unavailable }

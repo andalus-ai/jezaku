@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jezaku_admin/widgets/admin_activity_timeline.dart';
 import 'package:jezaku_admin/widgets/admin_filter_panel.dart';
@@ -297,11 +297,13 @@ void main() {
           state: AdminPermissionState.denied,
           permission: 'admin.roles.assign',
           scopeLabel: 'tenant:alpha',
+          child: Text('Role assignment form'),
         ),
       ),
     ));
     expect(find.text('Access not permitted'), findsOneWidget);
     expect(find.text('Scope: tenant:alpha'), findsOneWidget);
+    expect(find.text('Role assignment form'), findsNothing);
   });
 
   testWidgets('approval panel invalidates a request when payload version changes', (tester) async {

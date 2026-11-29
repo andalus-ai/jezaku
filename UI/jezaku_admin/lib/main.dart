@@ -1,9 +1,9 @@
-import 'package:alhambra_ui/alhambra_ui.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'theme/admin_theme.dart';
 
 void main() => runApp(const MyApp());
 
-const _brand = Color(0xFF245B73);
 const _pageMaxWidth = 1440.0;
 
 class MyApp extends StatefulWidget {
@@ -25,79 +25,12 @@ class _MyAppState extends State<MyApp> {
 
   @override
   Widget build(BuildContext context) {
-    final lightScheme = ColorScheme.fromSeed(
-      seedColor: _brand,
-      brightness: Brightness.light,
-    );
-    final darkScheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF78BBD0),
-      brightness: Brightness.dark,
-    );
-
     return MaterialApp(
       title: 'Jezaku Admin',
       debugShowCheckedModeBanner: false,
       themeMode: _themeMode,
-      theme: AlhambraTheme.light(primary: _brand).copyWith(
-        colorScheme: lightScheme,
-        scaffoldBackgroundColor: const Color(0xFFF5F7F9),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFF5F7F9),
-          foregroundColor: Color(0xFF18252D),
-          elevation: 0,
-          surfaceTintColor: Colors.transparent,
-        ),
-        cardTheme: CardThemeData(
-          color: Colors.white,
-          elevation: 0,
-          margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: Color(0xFFE5EAEE)),
-          ),
-        ),
-        dividerColor: const Color(0xFFE8EDF0),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: Colors.white,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFFE1E7EB)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-            borderSide: const BorderSide(color: Color(0xFFE1E7EB)),
-          ),
-        ),
-      ),
-      darkTheme: ThemeData(
-        useMaterial3: true,
-        colorScheme: darkScheme,
-        scaffoldBackgroundColor: const Color(0xFF10171C),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFF10171C),
-          foregroundColor: Color(0xFFE8F0F3),
-          elevation: 0,
-          surfaceTintColor: Colors.transparent,
-        ),
-        cardTheme: CardThemeData(
-          color: const Color(0xFF182229),
-          elevation: 0,
-          margin: EdgeInsets.zero,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: Color(0xFF2A3942)),
-          ),
-        ),
-        dividerColor: const Color(0xFF2A3942),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: const Color(0xFF182229),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-        ),
-      ),
+      theme: AdminTheme.light(),
+      darkTheme: AdminTheme.dark(),
       home: AdminHomePage(
         onToggleTheme: _toggleTheme,
         isDark: _themeMode == ThemeMode.dark,

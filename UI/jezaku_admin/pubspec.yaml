@@ -33,14 +33,9 @@ dependencies:
   jezaku_ds:
     git:
       url: https://github.com/andalus-ai/jezaku-ds.git
-      ref: 3159d821b1fe1ee5c5f0b5c4ddaf27f93d993163
+      ref: 6be79f2ca106a142db223619555c3211e3bb041d
       path: packages/jezaku_ds
   material_ui: ^1.1.0
-  alhambra_ui:
-    git:
-      url: https://github.com/andalus-ai/alhambra.git
-      ref: 1f861193950419a5d43a4a442c18dd83252ae225
-      path: packages/alhambra_ui
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.

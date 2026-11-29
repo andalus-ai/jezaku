@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AdminFormSection extends StatelessWidget {
   const AdminFormSection({required this.title, required this.child, this.description, this.trailing, super.key});

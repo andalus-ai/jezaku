@@ -8,7 +8,7 @@ These instructions apply to the Flutter application in this directory. Also foll
 - Consult `../../docs/admin-console-architecture.md` and `../../docs/admin-console-implementation-plan.md` before substantial changes.
 
 ## Architecture
-- Shared UI foundation: use the pinned `alhambra_ui` package for generic theme and reusable presentation components where appropriate. Keep Jezaku-specific navigation, operator workflows, and domain semantics in this app. Update the pinned Git SHA only through a reviewed dependency change.
+- Shared UI foundation: import Material from `package:material_ui/material_ui.dart`, never `package:flutter/material.dart` (the two define distinct types and cannot be mixed with `jezaku_ds`). Theme lives in `lib/theme/admin_theme.dart`; reusable presentation comes from the pinned `jezaku_ds` package where appropriate. The app no longer depends on `alhambra_ui` (it was not on `material_ui`, and only supplied two input-theme defaults, now in `AdminTheme`). Keep Jezaku-specific navigation, operator workflows, and domain semantics in this app. Update the pinned Git SHA only through a reviewed dependency change.
 - Do not treat Alhambra UI permission gates or plugin capabilities as backend authorization. Do not add Alhambra Dart identity as a Quarkus backend dependency.
 - Alhambra's compiled Flutter plugin runtime is not a sandbox for arbitrary downloaded marketplace code.
 - Keep the Flutter app as the admin client; do not create a new backend service solely for UI aggregation.

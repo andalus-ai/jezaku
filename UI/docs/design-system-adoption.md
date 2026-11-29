@@ -97,9 +97,12 @@ red; the my-location dot. Revisit once the HUD has its own overlay tokens.
 - Using `JzButton` / `JzCard` / `JzBadge` / `JzTextField` / `JzEmptyState`
   where screens still hand-build equivalents (now possible: same `material_ui`
   types).
-- Admin app: migrate its 11 files to `material_ui` and bump its pin. Blocked on
-  `alhambra_ui` (admin's theme is `AlhambraTheme.light(...)`, which must also
-  be on `material_ui` for the types to line up).
+- Admin app: migrated to `material_ui` (all `lib`/`test` imports) with the
+  `jezaku_ds` pin bumped to the `material_ui` build; it no longer depends on
+  `alhambra_ui` (its only use was the light theme's focus ring and input
+  padding, now in `lib/theme/admin_theme.dart`). Admin still keeps its own
+  operator palette rather than `JzTheme`; adopting JzDS tokens/components in
+  admin is a separate slice.
 - Contrast review: the design system states formal contrast review is pending.
 - Spatial/AR overlays: `jezaku_ds_ar` is planned but does not exist yet; AR HUD
   widgets stay in the app.
