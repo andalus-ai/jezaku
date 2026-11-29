@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_debug_log.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_debug_log_controls.dart';
