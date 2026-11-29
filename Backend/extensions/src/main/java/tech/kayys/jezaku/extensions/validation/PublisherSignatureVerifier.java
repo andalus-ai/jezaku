@@ -55,7 +55,7 @@ public final class PublisherSignatureVerifier {
                     .generatePublic(new X509EncodedKeySpec(encodedKey));
             Signature verifier = Signature.getInstance("Ed25519");
             verifier.initVerify(publicKey);
-            verifier.update(metadata.canonicalBytes());
+            verifier.update(metadata.canonicalBytes(keyId));
             return new VerificationResult(verifier.verify(signatureBytes)
                     ? Status.VERIFIED : Status.INVALID_SIGNATURE);
         } catch (IllegalArgumentException | java.security.GeneralSecurityException exception) {
