@@ -38,11 +38,27 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('People & Access'), findsWidgets);
-    expect(find.text('Not implemented'), findsOneWidget);
-    expect(
-      find.textContaining('documented, authorized management contract'),
-      findsOneWidget,
-    );
+    expect(find.text('Operator directory'), findsOneWidget);
+    expect(find.text('Roles and scoped grants'), findsOneWidget);
+    expect(find.text('Backend integration is not connected.'), findsOneWidget);
+    expect(find.text('Not implemented'), findsNothing);
+  });
+
+  testWidgets('Trust & Safety distinguishes moderation from spatial policy',
+      (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MyApp());
+    await tester.tap(find.text('Trust & Safety').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Reports and content moderation'), findsOneWidget);
+    expect(find.text('Spatial restriction policy'), findsOneWidget);
+    expect(find.text('Authority provisioning'), findsOneWidget);
+    expect(find.textContaining('API documented · UI not connected'), findsOneWidget);
   });
 
   testWidgets('compact layout exposes navigation through the drawer',
