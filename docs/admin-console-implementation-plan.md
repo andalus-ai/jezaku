@@ -218,3 +218,20 @@ Implemented in `UI/jezaku_admin/lib/widgets/`:
 Security boundary: these widgets do not authorize, persist or execute operations. Callers must submit to the owning backend, which validates scope and permissions, applies domain rules, enforces approval/dual-control requirements and records the authoritative audit event. The activity timeline must be populated from trusted backend audit data, not client-generated claims.
 
 Flutter formatter, analyzer and widget tests have not yet been run in a Flutter-enabled environment.
+
+
+## UX-A4 — Permission-aware workflow integration
+
+Implemented in `UI/jezaku_admin/`:
+- `admin_permission_gate.dart`: fail-closed presentation for unknown/denied capability states and content rendering for a granted state. The input is expected from a trusted authorization response; this widget is not backend authorization.
+- `admin_approval_panel.dart`: read-only approval record presentation, with explicit warnings when requester and approver are the same principal or the action payload version has changed.
+- `main.dart`: People & Access and Trust & Safety now show contract-aware workflow hubs instead of generic placeholders. The hubs do not display mock records or execute privileged actions. They distinguish the documented Safety spatial restriction API from unverified moderation and not-yet-implemented Identity admin contracts.
+- `test/admin_components_test.dart`: widget coverage for unknown, granted and denied permission states, changed approval payloads and same-principal approval rejection.
+- `docs/admin-workflow-integration.md`: source-backed ownership and endpoint inventory, prerequisites and release gates.
+
+Backend audit findings:
+- Identity operator profiles, role/grant lifecycle, session administration and durable approvals remain design-only.
+- Safety documents spatial restriction endpoints, but authority provisioning is out-of-band and no moderation queue/appeals contract was verified in the inspected API inventory.
+- No client-side role, tenant, jurisdiction or resource value is an authorization source. Each owning service must authorize and audit every request.
+
+Flutter formatting, analyzer and widget tests have not been run in a Flutter-enabled environment. No backend endpoint was added or invoked in this slice.
