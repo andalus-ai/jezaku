@@ -4,7 +4,6 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.HexFormat;
 
 /**
  * Exact release identity covered by the publisher signature.
@@ -27,11 +26,16 @@ public record SignedReleaseMetadata(
         requireDigest(artifactSha256, "artifactSha256");
     }
 
-    public byte[] canonicalBytes() {
+    public byte[] canonicalBytes(String keyId) {
+        if (keyId == null || !keyId.matches("^[a-zA-Z0-9._-]{3,128}$")) {
+            throw new IllegalArgumentException("keyId is invalid");
+        }
         try {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             try (DataOutputStream output = new DataOutputStream(bytes)) {
                 write(output, "JEZAKU-EXTENSION-RELEASE-V1");
+                write(output, "Ed25519");
+                write(output, keyId);
                 write(output, publisherId);
                 write(output, packageId);
                 write(output, version);
