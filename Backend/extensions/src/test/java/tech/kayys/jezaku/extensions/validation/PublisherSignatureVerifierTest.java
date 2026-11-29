@@ -35,17 +35,24 @@ class PublisherSignatureVerifierTest {
 
     @Test
     void verifiesPublisherSignatureForExactReleaseIdentity() throws Exception {
-        var result = verifier.verify(metadata, key.keyId(), sign(metadata));
+        var result = verifier.verify(metadata, key.keyId(), sign(metadata, key.keyId()));
         assertTrue(result.verified());
         assertEquals(PublisherSignatureVerifier.Status.VERIFIED, result.status());
     }
 
     @Test
     void rejectsArtifactDigestSubstitution() throws Exception {
-        var signature = sign(metadata);
+        var signature = sign(metadata, key.keyId());
         var substituted = metadata("b".repeat(64));
         assertEquals(PublisherSignatureVerifier.Status.INVALID_SIGNATURE,
                 verifier.verify(substituted, key.keyId(), signature).status());
+    }
+
+    @Test
+    void bindsKeyIdIntoSignedPayload() throws Exception {
+        var signature = sign(metadata, key.keyId());
+        assertEquals(PublisherSignatureVerifier.Status.KEY_NOT_FOUND,
+                verifier.verify(metadata, "key-2026-02", signature).status());
     }
 
     @Test
@@ -101,10 +108,10 @@ class PublisherSignatureVerifierTest {
                 "c".repeat(64), artifactDigest);
     }
 
-    private String sign(SignedReleaseMetadata value) throws Exception {
+    private String sign(SignedReleaseMetadata value, String keyId) throws Exception {
         Signature signer = Signature.getInstance("Ed25519");
         signer.initSign(pair.getPrivate());
-        signer.update(value.canonicalBytes());
+        signer.update(value.canonicalBytes(keyId));
         return Base64.getEncoder().encodeToString(signer.sign());
     }
 }
