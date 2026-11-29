@@ -9,32 +9,30 @@ for the UX standards the tokens serve.
 ## Dependency
 
 `UI/jezaku/pubspec.yaml` takes `jezaku_ds` as a git dependency **pinned to a
-reviewed commit** (`3159d82`), as the design system's own adoption plan
+reviewed commit** (`6be79f2`), as the design system's own adoption plan
 requires. Bump the `ref` deliberately, after reading the design system's
 changes; do not point it at a branch.
 
-## The `material_ui` type split
+## The `material_ui` type split (resolved)
 
-The app imports `package:material_ui/material_ui.dart` (see the import
-convention in `AGENTS.md`). `jezaku_ds` is written against
-`package:flutter/material.dart`. Flutter treats these as **different types**
-with identical names, so:
+`package:material_ui` and `package:flutter/material.dart` define **distinct**
+types with the same names (Flutter's migration guide: "values from
+`package:flutter/material.dart` cannot be assigned to parameters expecting
+types from `package:material_ui`"). The end-user app uses `material_ui`; until
+`jezaku-ds` #4, `jezaku_ds` used `flutter/material.dart`, so `JzTheme` and
+`JzThemeTokens` could not be installed on the app's `MaterialApp`, and the app
+carried a bridge (`JezakuStatusColors`) that copied token values.
 
-- `JzTheme.light()` returns a `flutter/material` `ThemeData` and cannot be given
-  to the app's `MaterialApp`.
-- `JzThemeTokens` is a `flutter/material` `ThemeExtension` and cannot be added
-  to the app's `ThemeData.extensions`.
-- Anything built only from `Color`, `double` and other `dart:ui`/Dart values
-  (`JzColors`, `JzSpacing`, `JzRadius`, `JzElevation`, `JzTypography`) crosses
-  the boundary freely.
-- `jezaku_ds` widgets (`JzButton`, …) read `Theme.of(context)` from
-  `flutter/material`; inside a `material_ui` app they only see the right theme
-  through `MaterialUiCompatibilityBridge`, which Flutter documents as a
-  temporary, deprecated aid.
+`jezaku-ds` now builds on `material_ui`, so:
 
-The durable fix is for `jezaku_ds` to migrate to `material_ui` itself (a change
-in that repository). Until then the app adopts the design system through the
-values that cross cleanly.
+- `JejakuTheme` is `JzTheme.light()/dark()` plus app chrome via `copyWith`;
+- `JzThemeTokens.of(context)` is read directly (the bridge is deleted);
+- `Jz*` widgets read the same `Theme` as the rest of the app.
+
+Rule for contributors: import Material from `package:material_ui` in both
+repositories. **The admin app has not migrated** — it still imports
+`package:flutter/material.dart` and is pinned to the pre-migration design
+system until it does (see "Not yet done").
 
 ## What is adopted (slice 1)
 
@@ -43,13 +41,13 @@ values that cross cleanly.
 | Seed colour | `JejakuTheme` uses `JzColors.seed` (previously `0xFF6366F1`, now `0xFF5146D8`). This is a visible brand-colour change. |
 | Shape / elevation | FAB, card and input shapes use `JzRadius`; elevations use `JzElevation`; input padding uses `JzSpacing`. |
 | Card and input themes | Same as `JzTheme`: flat bordered cards, filled inputs with a subtle surface and focus ring. |
-| Status colours | `JezakuStatusColors` (a `material_ui` `ThemeExtension`) exposes `success`, `warning`, `danger`, `info`, `surfaceSubtle` and `border`, read from `JzTheme` so light/dark values never fork. Use `JezakuStatusColors.of(context)` — never a raw hex — and pair colour with text or an icon. |
+| Status colours | `JzThemeTokens` (installed by `JzTheme`; read with `JzThemeTokens.of(context)`) exposes `success`, `warning`, `danger`, `info`, `surfaceSubtle` and `border`, from the design system, so light/dark values never fork. Use `JzThemeTokens.of(context)` — never a raw hex — and pair colour with text or an icon. |
 
 ### Screens migrated to status colours
 
 | Screen / widget | Change |
 | --- | --- |
-| `ARWallCard` | Public/Group badge uses `success`/`warning` (was `Colors.green`/`orange`); the label colour is chosen with `JezakuStatusColors.onColor` because dark-theme status colours are light. The active-wall dot uses `success` and now has an "Active wall" semantic label. |
+| `ARWallCard` | Public/Group badge uses `success`/`warning` (was `Colors.green`/`orange`); the label colour is chosen with `readableOn` (`lib/app/theme/readable_on.dart`) because dark-theme status colours are light. The active-wall dot uses `success` and now has an "Active wall" semantic label. |
 | Parent dashboard | The "Request" chip on a child uses a tinted `warning` (was `Colors.orange.shade100`, which glared in dark theme). |
 
 ### Corner radii
@@ -95,10 +93,13 @@ red; the my-location dot. Revisit once the HUD has its own overlay tokens.
 ## Not yet done
 
 - Migrating the remaining screens from raw colours/paddings to
-  `JezakuStatusColors`, `JzSpacing` and `JzRadius` (per feature, one PR each).
+  `JzThemeTokens`, `JzSpacing` and `JzRadius` (per feature, one PR each).
 - Using `JzButton` / `JzCard` / `JzBadge` / `JzTextField` / `JzEmptyState`
-  directly (blocked on the type split above: either `jezaku_ds` moves to
-  `material_ui`, or the app wraps in `MaterialUiCompatibilityBridge`).
+  where screens still hand-build equivalents (now possible: same `material_ui`
+  types).
+- Admin app: migrate its 11 files to `material_ui` and bump its pin. Blocked on
+  `alhambra_ui` (admin's theme is `AlhambraTheme.light(...)`, which must also
+  be on `material_ui` for the types to line up).
 - Contrast review: the design system states formal contrast review is pending.
 - Spatial/AR overlays: `jezaku_ds_ar` is planned but does not exist yet; AR HUD
   widgets stay in the app.

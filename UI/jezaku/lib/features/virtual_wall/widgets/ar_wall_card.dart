@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
-import 'package:jejaku/app/theme/jezaku_status_colors.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzThemeTokens, JzTypography;
+import 'package:jejaku/app/theme/readable_on.dart';
 import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
 import 'package:jejaku/features/virtual_wall/models/wall_trail_preview.dart';
 
@@ -21,7 +21,7 @@ class ARWallCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final status = JezakuStatusColors.of(context);
+    final status = JzThemeTokens.of(context);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 14),
@@ -255,7 +255,7 @@ class _Badge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final foreground = JezakuStatusColors.onColor(backgroundColor);
+    final foreground = readableOn(backgroundColor);
     return DecoratedBox(
       decoration: BoxDecoration(
         color: backgroundColor,

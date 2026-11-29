@@ -5,8 +5,8 @@ packages:
     dependency: "direct main"
     description:
       path: packages/jezaku_ds
-      ref: 3159d821b1fe1ee5c5f0b5c4ddaf27f93d993163
-      resolved-ref: 3159d821b1fe1ee5c5f0b5c4ddaf27f93d993163
+      ref: 6be79f2ca106a142db223619555c3211e3bb041d
+      resolved-ref: 6be79f2ca106a142db223619555c3211e3bb041d
       url: https://github.com/andalus-ai/jezaku-ds.git
     source: git
     version: 0.1.0

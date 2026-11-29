@@ -1,8 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jejaku/app/theme/jejaku_theme.dart';
-import 'package:jejaku/app/theme/jezaku_status_colors.dart';
+import 'package:jejaku/app/theme/readable_on.dart';
 import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
 import 'package:jejaku/features/virtual_wall/widgets/ar_wall_card.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzTheme, JzThemeTokens;
 import 'package:material_ui/material_ui.dart';
 
 ARWall _wall({bool isPublic = true, bool isActive = false}) => ARWall(
@@ -50,7 +51,10 @@ void main() {
   for (final brightness in Brightness.values) {
     final theme =
         brightness == Brightness.dark ? JejakuTheme.dark() : JejakuTheme.light();
-    final status = JezakuStatusColors.forBrightness(brightness);
+    final status = (brightness == Brightness.dark
+            ? JzTheme.dark()
+            : JzTheme.light())
+        .extension<JzThemeTokens>()!;
 
     group('ARWallCard in ${brightness.name} theme', () {
       testWidgets('public badge uses the success colour and a text label',
@@ -75,7 +79,7 @@ void main() {
         final label = tester.widget<Text>(find.text('Public'));
         expect(
           label.style!.color,
-          JezakuStatusColors.onColor(status.success),
+          readableOn(status.success),
         );
       });
 
