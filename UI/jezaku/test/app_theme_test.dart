@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jejaku/app/theme/jejaku_theme.dart';
-import 'package:jejaku/app/theme/jezaku_status_colors.dart';
+import 'package:jejaku/app/theme/readable_on.dart';
 import 'package:jezaku_ds/jezaku_ds.dart'
     show JzRadius, JzTheme, JzThemeTokens;
 
@@ -57,141 +57,104 @@ void main() {
       expect((light.hue - dark.hue).abs(), lessThan(5));
     });
 
-    test('matches the design system colour scheme in both brightnesses', () {
-      // JzTheme returns flutter/material types, but Color is shared, so the
-      // seed-derived roles must agree exactly.
+    test('is the design-system theme plus app chrome, in both brightnesses', () {
+      // JzTheme now returns material_ui types, the same ones the app uses, so
+      // whole values compare directly.
       final pairs = {
         JejakuTheme.light(): JzTheme.light(),
         JejakuTheme.dark(): JzTheme.dark(),
       };
       for (final entry in pairs.entries) {
-        final app = entry.key.colorScheme;
-        final ds = entry.value.colorScheme;
-        expect(app.primary, ds.primary);
-        expect(app.onPrimary, ds.onPrimary);
-        expect(app.surface, ds.surface);
-        expect(app.error, ds.error);
+        final app = entry.key;
+        final ds = entry.value;
+        expect(app.colorScheme, ds.colorScheme);
+        expect(app.cardTheme.shape, ds.cardTheme.shape);
+        expect(
+          app.inputDecorationTheme.fillColor,
+          ds.inputDecorationTheme.fillColor,
+        );
+        expect(app.extension<JzThemeTokens>(), isNotNull);
+        expect(app.extension<JzThemeTokens>()!.success,
+            ds.extension<JzThemeTokens>()!.success);
       }
     });
 
     test('uses design-system radii and borders for cards and inputs', () {
       final theme = JejakuTheme.light();
-      final status = theme.extension<JezakuStatusColors>()!;
+      final tokens = theme.extension<JzThemeTokens>()!;
 
       final card = theme.cardTheme.shape! as RoundedRectangleBorder;
       expect(card.borderRadius, BorderRadius.circular(JzRadius.lg));
-      expect(card.side.color, status.border);
+      expect(card.side.color, tokens.border);
 
-      final input = theme.inputDecorationTheme.enabledBorder!
-          as OutlineInputBorder;
+      final input =
+          theme.inputDecorationTheme.enabledBorder! as OutlineInputBorder;
       expect(input.borderRadius, BorderRadius.circular(JzRadius.md));
-      expect(theme.inputDecorationTheme.fillColor, status.surfaceSubtle);
-    });
-
-    test('installs the status colour extension for both brightnesses', () {
-      expect(JejakuTheme.light().extension<JezakuStatusColors>(), isNotNull);
-      expect(JejakuTheme.dark().extension<JezakuStatusColors>(), isNotNull);
+      expect(theme.inputDecorationTheme.fillColor, tokens.surfaceSubtle);
     });
   });
 
-  group('JezakuStatusColors', () {
-    test('mirrors the design-system tokens per brightness', () {
-      for (final brightness in Brightness.values) {
-        final ds = (brightness == Brightness.dark
-                ? JzTheme.dark()
-                : JzTheme.light())
-            .extension<JzThemeTokens>()!;
-        final app = JezakuStatusColors.forBrightness(brightness);
+  group('JzThemeTokens in the app', () {
+    testWidgets('of() resolves the tokens installed by the app theme', (
+      tester,
+    ) async {
+      late JzThemeTokens resolved;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: JejakuTheme.dark(),
+          home: Builder(
+            builder: (context) {
+              resolved = JzThemeTokens.of(context);
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
 
-        expect(app.success, ds.success);
-        expect(app.warning, ds.warning);
-        expect(app.danger, ds.danger);
-        expect(app.info, ds.info);
-        expect(app.surfaceSubtle, ds.surfaceSubtle);
-        expect(app.border, ds.border);
-      }
+      expect(resolved.danger, JzTheme.dark().extension<JzThemeTokens>()!.danger);
     });
 
-    test('light and dark palettes differ so status stays legible', () {
-      final light = JezakuStatusColors.forBrightness(Brightness.light);
-      final dark = JezakuStatusColors.forBrightness(Brightness.dark);
-
-      expect(light.danger, isNot(dark.danger));
-      expect(light.surfaceSubtle, isNot(dark.surfaceSubtle));
-    });
-
-    test('copyWith replaces only the given roles', () {
-      final base = JezakuStatusColors.forBrightness(Brightness.light);
-      final changed = base.copyWith(danger: const Color(0xFF000000));
-
-      expect(changed.danger, const Color(0xFF000000));
-      expect(changed.success, base.success);
-      expect(changed.border, base.border);
-    });
-
-    test('lerp interpolates and ignores foreign extensions', () {
-      final light = JezakuStatusColors.forBrightness(Brightness.light);
-      final dark = JezakuStatusColors.forBrightness(Brightness.dark);
-
-      expect(light.lerp(dark, 0).danger, light.danger);
-      expect(light.lerp(dark, 1).danger, dark.danger);
-      expect(light.lerp(null, 0.5), same(light));
-    });
-
-    test('onColor picks a readable foreground for light and dark fills', () {
-      const white = Color(0xFFFFFFFF);
-      const ink = Color(0xFF171827);
-
-      expect(JezakuStatusColors.onColor(const Color(0xFF000000)), white);
-      expect(JezakuStatusColors.onColor(const Color(0xFFFFFFFF)), ink);
-      // Light-theme status colours are dark enough for white text; the
-      // dark-theme ones are light and need dark text.
-      for (final b in Brightness.values) {
-        final colors = JezakuStatusColors.forBrightness(b);
-        final expected = b == Brightness.dark ? ink : white;
-        expect(JezakuStatusColors.onColor(colors.success), expected);
-      }
-    });
-
-    testWidgets('of() falls back to the ambient brightness without extension',
-        (tester) async {
-      late JezakuStatusColors resolved;
+    testWidgets('of() falls back to the ambient brightness without extension', (
+      tester,
+    ) async {
+      late JzThemeTokens resolved;
       await tester.pumpWidget(
         MaterialApp(
           theme: ThemeData(brightness: Brightness.dark),
           home: Builder(
             builder: (context) {
-              resolved = JezakuStatusColors.of(context);
+              resolved = JzThemeTokens.of(context);
               return const SizedBox.shrink();
             },
           ),
         ),
       );
 
-      expect(
-        resolved.danger,
-        JezakuStatusColors.forBrightness(Brightness.dark).danger,
-      );
+      expect(resolved.danger, JzTheme.dark().extension<JzThemeTokens>()!.danger);
+    });
+  });
+
+  group('readableOn', () {
+    test('picks white on dark fills and near-black on light fills', () {
+      const white = Color(0xFFFFFFFF);
+      const ink = Color(0xFF171827);
+
+      expect(readableOn(const Color(0xFF000000)), white);
+      expect(readableOn(const Color(0xFFFFFFFF)), ink);
     });
 
-    testWidgets('of() prefers the extension installed on the theme',
-        (tester) async {
-      late JezakuStatusColors resolved;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: JejakuTheme.light(),
-          home: Builder(
-            builder: (context) {
-              resolved = JezakuStatusColors.of(context);
-              return const SizedBox.shrink();
-            },
-          ),
-        ),
-      );
-
+    test('is readable on the success colour in both themes', () {
+      const white = Color(0xFFFFFFFF);
+      const ink = Color(0xFF171827);
+      // Light-theme status colours are dark enough for white text; the
+      // dark-theme ones are light and need dark text.
       expect(
-        resolved.success,
-        JezakuStatusColors.forBrightness(Brightness.light).success,
+        readableOn(JzTheme.light().extension<JzThemeTokens>()!.success),
+        white,
+      );
+      expect(
+        readableOn(JzTheme.dark().extension<JzThemeTokens>()!.success),
+        ink,
       );
     });
   });

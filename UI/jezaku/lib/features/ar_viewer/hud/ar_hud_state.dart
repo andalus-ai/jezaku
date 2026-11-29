@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A part of the AR viewer's heads-up display that the viewer can hide on its
 /// own. Add a panel here and it gets a switch in the HUD settings sheet.
