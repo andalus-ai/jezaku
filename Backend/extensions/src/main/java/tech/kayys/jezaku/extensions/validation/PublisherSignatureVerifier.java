@@ -47,9 +47,15 @@ public final class PublisherSignatureVerifier {
         if (now.isBefore(key.notBefore())) return new VerificationResult(Status.KEY_NOT_YET_VALID);
         if (!now.isBefore(key.notAfter())) return new VerificationResult(Status.KEY_EXPIRED);
 
+        final byte[] signatureBytes;
         try {
-            byte[] signatureBytes = Base64.getDecoder().decode(signatureBase64);
-            if (signatureBytes.length != 64) return new VerificationResult(Status.INVALID_SIGNATURE);
+            signatureBytes = Base64.getDecoder().decode(signatureBase64);
+        } catch (IllegalArgumentException malformedSignature) {
+            return new VerificationResult(Status.INVALID_SIGNATURE);
+        }
+        if (signatureBytes.length != 64) return new VerificationResult(Status.INVALID_SIGNATURE);
+
+        try {
             byte[] encodedKey = Base64.getDecoder().decode(key.publicKeyX509Base64());
             var publicKey = KeyFactory.getInstance("Ed25519")
                     .generatePublic(new X509EncodedKeySpec(encodedKey));
