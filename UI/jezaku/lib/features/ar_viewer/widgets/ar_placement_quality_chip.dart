@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 import 'package:jezaku_ar/jezaku_ar.dart';
 
 /// HUD chip that tells the user whether memories are placed precisely
@@ -52,7 +52,7 @@ class ARPlacementQualityChip extends StatelessWidget {
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w700,
-                    fontSize: 12,
+                    fontSize: JzTypography.label,
                   ),
                 ),
               ],

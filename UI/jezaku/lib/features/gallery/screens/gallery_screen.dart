@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/home/models/anchor_map_point.dart';
@@ -401,7 +401,7 @@ class _GalleryTile extends StatelessWidget {
                     anchor.capturedAgo,
                     style: TextStyle(
                       color: colorScheme.onSurfaceVariant,
-                      fontSize: 12,
+                      fontSize: JzTypography.label,
                     ),
                   ),
                   const SizedBox(height: JzSpacing.sm),
@@ -429,7 +429,7 @@ class _GalleryTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: colorScheme.outline,
-                          fontSize: 11,
+                          fontSize: JzTypography.caption,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -492,7 +492,7 @@ class _GallerySpatialTrail extends StatelessWidget {
                   'Nearest first',
                   style: TextStyle(
                     color: colorScheme.onSurfaceVariant,
-                    fontSize: 12,
+                    fontSize: JzTypography.label,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -501,7 +501,7 @@ class _GallerySpatialTrail extends StatelessWidget {
                   '${points.length} stops',
                   style: TextStyle(
                     color: colorScheme.onSurfaceVariant,
-                    fontSize: 12,
+                    fontSize: JzTypography.label,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -576,7 +576,7 @@ class _GalleryTrailChip extends StatelessWidget {
                         style: TextStyle(
                           color: colorScheme.primary,
                           fontWeight: FontWeight.w800,
-                          fontSize: 12,
+                          fontSize: JzTypography.label,
                         ),
                       ),
                     ),
@@ -596,7 +596,7 @@ class _GalleryTrailChip extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: colorScheme.onSurfaceVariant,
-                    fontSize: 12,
+                    fontSize: JzTypography.label,
                   ),
                 ),
               ],
@@ -635,7 +635,7 @@ class _GalleryPill extends StatelessWidget {
               label,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 11,
+                fontSize: JzTypography.caption,
                 fontWeight: FontWeight.w700,
               ),
             ),

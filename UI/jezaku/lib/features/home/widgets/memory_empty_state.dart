@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 import 'package:jezaku_ds/jezaku_ds.dart';
 
 /// Empty state shared by the home list and the gallery.

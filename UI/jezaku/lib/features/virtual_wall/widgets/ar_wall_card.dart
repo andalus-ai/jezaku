@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
 import 'package:jejaku/app/theme/jezaku_status_colors.dart';
 import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
 import 'package:jejaku/features/virtual_wall/models/wall_trail_preview.dart';
@@ -206,7 +206,7 @@ class _TrailPreviewBadge extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 12,
+                  fontSize: JzTypography.label,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -272,7 +272,7 @@ class _Badge extends StatelessWidget {
               label,
               style: TextStyle(
                 color: foreground,
-                fontSize: 12,
+                fontSize: JzTypography.label,
                 fontWeight: FontWeight.w700,
               ),
             ),

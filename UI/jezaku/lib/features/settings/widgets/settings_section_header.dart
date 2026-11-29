@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzTypography;
 
 /// Small heading that groups related settings; announced as a header by
 /// screen readers so users can jump between sections.
@@ -17,7 +18,7 @@ class SettingsSectionHeader extends StatelessWidget {
           title,
           style: TextStyle(
             color: Theme.of(context).colorScheme.primary,
-            fontSize: 12,
+            fontSize: JzTypography.label,
             fontWeight: FontWeight.w700,
           ),
         ),

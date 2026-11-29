@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/home/widgets/anchor_health_chip.dart';
 import 'package:jejaku/features/home/widgets/anchor_media_detail_sheet.dart';
@@ -54,7 +54,7 @@ class AnchorListTile extends StatelessWidget {
                           style: TextStyle(
                             color: colorScheme.primary,
                             fontWeight: FontWeight.w700,
-                            fontSize: 12,
+                            fontSize: JzTypography.label,
                           ),
                         ),
                         if (anchor.isPrivate) ...[
@@ -86,7 +86,7 @@ class AnchorListTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: colorScheme.onSurfaceVariant,
-                        fontSize: 12,
+                        fontSize: JzTypography.label,
                       ),
                     ),
                     if (linkedWallLabel != null || mediaAttachment != null) ...[
@@ -125,7 +125,7 @@ class AnchorListTile extends StatelessWidget {
                             style: TextStyle(
                               color: colorScheme.outline,
                               fontFamily: 'monospace',
-                              fontSize: 11,
+                              fontSize: JzTypography.caption,
                             ),
                           ),
                         ),
@@ -133,7 +133,7 @@ class AnchorListTile extends StatelessWidget {
                           anchor.capturedAgo,
                           style: TextStyle(
                             color: colorScheme.outline,
-                            fontSize: 11,
+                            fontSize: JzTypography.caption,
                           ),
                         ),
                       ],
@@ -181,7 +181,7 @@ class _LinkedWallPill extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: colorScheme.onSecondaryContainer,
-                  fontSize: 11,
+                  fontSize: JzTypography.caption,
                   fontWeight: FontWeight.w700,
                 ),
               ),

@@ -1,6 +1,6 @@
 import 'package:jejaku/utils/helper.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
 
 import '../models/chat_message.dart';
 
@@ -40,7 +40,7 @@ class MessageBubble extends StatelessWidget {
                   formatMessageTime(message.timestamp),
                   style: TextStyle(
                     color: colorScheme.onSurfaceVariant,
-                    fontSize: 11,
+                    fontSize: JzTypography.caption,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

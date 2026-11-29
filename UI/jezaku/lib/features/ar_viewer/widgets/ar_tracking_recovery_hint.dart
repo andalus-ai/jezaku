@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 
 /// A small card that tells the person AR tracking is lost and what to do,
 /// shown while the live pose is stale.
@@ -57,7 +57,7 @@ class ARTrackingRecoveryHint extends StatelessWidget {
                           : 'AR tracking unavailable',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 12,
+                        fontSize: JzTypography.label,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -66,7 +66,7 @@ class ARTrackingRecoveryHint extends StatelessWidget {
                       guidance,
                       style: const TextStyle(
                         color: Colors.white70,
-                        fontSize: 11,
+                        fontSize: JzTypography.caption,
                         height: 1.3,
                       ),
                     ),

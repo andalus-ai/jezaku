@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
 import 'package:jejaku/features/trails/models/ar_trail_session.dart';
 
 class ActiveARTrailBanner extends StatelessWidget {
@@ -74,7 +74,7 @@ class ActiveARTrailBanner extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: colorScheme.onSurfaceVariant,
-                      fontSize: 12,
+                      fontSize: JzTypography.label,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -87,7 +87,7 @@ class ActiveARTrailBanner extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: colorScheme.onSurfaceVariant,
-                        fontSize: 12,
+                        fontSize: JzTypography.label,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -101,7 +101,7 @@ class ActiveARTrailBanner extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: colorScheme.tertiary,
-                        fontSize: 12,
+                        fontSize: JzTypography.label,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -115,7 +115,7 @@ class ActiveARTrailBanner extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: colorScheme.primary,
-                        fontSize: 12,
+                        fontSize: JzTypography.label,
                         fontWeight: FontWeight.w800,
                       ),
                     ),

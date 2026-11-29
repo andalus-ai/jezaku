@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 import 'package:flutter/services.dart';
 import 'package:jejaku/features/ar_viewer/visibility/frame_access.dart';
 import 'package:jejaku/features/remote_frames/widgets/locked_frame_card.dart';
@@ -138,7 +138,7 @@ class SocialPostCard extends StatelessWidget {
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w700,
-                                    fontSize: 12,
+                                    fontSize: JzTypography.label,
                                   ),
                                 ),
                               ],
