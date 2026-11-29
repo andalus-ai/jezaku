@@ -1,6 +1,7 @@
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_placement_quality_color.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 import 'package:material_ui/material_ui.dart';
 
 /// Opens the AR viewer's list of projected anchors (or wall-trail stops) as a
@@ -85,7 +86,7 @@ class ARAnchorSheet extends StatelessWidget {
                 ],
               ),
               if (isWallTrail && title != null) ...[
-                const SizedBox(height: 4),
+                const SizedBox(height: JzSpacing.xs),
                 Text(
                   title,
                   maxLines: 1,
@@ -93,7 +94,7 @@ class ARAnchorSheet extends StatelessWidget {
                   style: const TextStyle(color: Colors.white70),
                 ),
               ],
-              const SizedBox(height: 8),
+              const SizedBox(height: JzSpacing.sm),
               Expanded(
                 child: ListView(
                   children: [
