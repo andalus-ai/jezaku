@@ -26,7 +26,7 @@ void main() {
     expect(find.text('You have pushed the button this many times:'), findsNothing);
   });
 
-  testWidgets('navigation opens an explicit not-implemented state',
+  testWidgets('navigation opens the contract-aware access workflow hub',
       (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1200, 900);
     tester.view.devicePixelRatio = 1;
