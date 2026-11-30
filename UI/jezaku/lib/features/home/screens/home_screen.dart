@@ -1,21 +1,25 @@
-import 'dart:math' as math;
-
-import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/home/models/anchor_journey_step.dart';
 import 'package:jejaku/features/home/models/anchor_map_point.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
+import 'package:jejaku/features/home/presentation/trail_pulse_presentation.dart';
 import 'package:jejaku/features/home/services/viewer_location_status.dart';
 import 'package:jejaku/features/home/states/anchor_providers.dart';
 import 'package:jejaku/features/home/states/viewer_location_provider.dart';
 import 'package:jejaku/features/home/widgets/anchor_list_tile.dart';
+import 'package:jejaku/features/home/widgets/continue_ar_trail_card.dart';
+import 'package:jejaku/features/home/widgets/home_map_chips.dart';
+import 'package:jejaku/features/home/widgets/home_map_grid.dart';
+import 'package:jejaku/features/home/widgets/home_map_panels.dart';
 import 'package:jejaku/features/home/widgets/memory_empty_state.dart';
+import 'package:jejaku/features/home/widgets/trail_pulse_card.dart';
 import 'package:jejaku/features/trails/models/ar_trail_session.dart';
 import 'package:jejaku/features/trails/states/ar_trail_session_providers.dart';
 import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
 import 'package:jejaku/features/virtual_wall/states/wall_providers.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
+import 'package:material_ui/material_ui.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({
@@ -83,7 +87,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final hasActiveTrail =
         activeTrailProgress != null && !activeTrailProgress.isFinished;
     final shouldShowTrailPulse = !hasActiveTrail &&
-        _hasTrailPulse(
+        hasTrailPulse(
           trailSummary: trailSummary,
           savedTrails: savedTrails,
           recentUnlocks: recentUnlocks,
@@ -124,7 +128,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 children: [
                   Positioned.fill(
                     child: CustomPaint(
-                      painter: _MapGridPainter(
+                      painter: HomeMapGridPainter(
                         lineColor: colorScheme.outlineVariant,
                         primaryColor: colorScheme.primary,
                       ),
@@ -139,7 +143,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               mapPoints,
                               constraints.biggest,
                             ),
-                            _ViewerPositionDot(size: constraints.biggest),
+                            HomeViewerPositionDot(size: constraints.biggest),
                           ],
                         );
                       },
@@ -148,7 +152,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   Positioned(
                     top: 16,
                     left: 16,
-                    child: _StatusPill(
+                    child: HomeStatusPill(
                       icon: locationStatus.level ==
                               ViewerLocationStatusLevel.unavailable
                           ? Icons.location_disabled
@@ -160,7 +164,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   Positioned(
                     top: 16,
                     right: 16,
-                    child: _MapContextPanel(
+                    child: HomeMapContextPanel(
                       anchorCount: mapPoints.length,
                       radiusMeters: _mapRadiusMeters,
                       nearestPoint: nearestPoint,
@@ -173,7 +177,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     left: 16,
                     right: 16,
                     bottom: 16,
-                    child: _MapActionBar(
+                    child: HomeMapActionBar(
                       canStartTrail: journeySteps.isNotEmpty,
                       canStartArTrail: visibleJourneySteps.isNotEmpty,
                       onStartTrail: journeySteps.isEmpty
@@ -235,7 +239,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             ],
                           ),
                         ),
-                        _CountBadge(count: visibleAnchors.length),
+                        HomeCountBadge(count: visibleAnchors.length),
                       ],
                     ),
                   ),
@@ -245,32 +249,32 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       padding: const EdgeInsets.symmetric(horizontal: JzSpacing.lg),
                       scrollDirection: Axis.horizontal,
                       children: [
-                        _FilterChip(
+                        HomeFilterChip(
                           label: 'Nearby',
                           selected: _filter == 'Nearby',
                           onSelected: () => setState(() => _filter = 'Nearby'),
                         ),
-                        _FilterChip(
+                        HomeFilterChip(
                           label: 'AR',
                           selected: _filter == 'AR',
                           onSelected: () => setState(() => _filter = 'AR'),
                         ),
-                        _FilterChip(
+                        HomeFilterChip(
                           label: 'Media',
                           selected: _filter == 'Media',
                           onSelected: () => setState(() => _filter = 'Media'),
                         ),
-                        _FilterChip(
+                        HomeFilterChip(
                           label: 'Private',
                           selected: _filter == 'Private',
                           onSelected: () => setState(() => _filter = 'Private'),
                         ),
-                        _FilterChip(
+                        HomeFilterChip(
                           label: 'Walls',
                           selected: _filter == 'Walls',
                           onSelected: () => setState(() => _filter = 'Walls'),
                         ),
-                        _FilterChip(
+                        HomeFilterChip(
                           label: 'Needs Calibration',
                           selected: _filter == 'Needs Calibration',
                           onSelected: () =>
@@ -288,7 +292,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           SliverToBoxAdapter(
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-                              child: _ContinueARTrailCard(
+                              child: ContinueARTrailCard(
                                 progress: activeTrailProgress,
                                 currentStopTitle: _anchorTitleFor(
                                   anchors,
@@ -303,7 +307,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                           SliverToBoxAdapter(
                             child: Padding(
                               padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-                              child: _TrailPulseCard(
+                              child: TrailPulseCard(
                                 summary: trailSummary,
                                 savedTrails: savedTrails,
                                 achievements: trailAchievements,
@@ -407,7 +411,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     const pinWidth = 84.0;
     const pinHeight = 64.0;
     const edgePadding = 10.0;
-    final mapRadius = _mapRadiusFor(size);
+    final mapRadius = homeMapRadiusFor(size);
     final center = Offset(size.width / 2, size.height / 2);
 
     return [
@@ -419,7 +423,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           top: (center.dy - point.northFraction * mapRadius - pinHeight / 2)
               .clamp(edgePadding, size.height - pinHeight - edgePadding)
               .toDouble(),
-          child: _MapPin(
+          child: HomeMapPin(
             point: point,
             onTap: () => _openMemoryDetails(point.memory),
           ),
@@ -477,846 +481,3 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     Navigator.pushNamed(context, routeName);
   }
 }
-
-class _ContinueARTrailCard extends StatelessWidget {
-  const _ContinueARTrailCard({
-    required this.progress,
-    required this.currentStopTitle,
-    required this.onResume,
-  });
-
-  final ARTrailProgress progress;
-  final String? currentStopTitle;
-  final VoidCallback onResume;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final currentTitle = currentStopTitle?.trim();
-
-    return DecoratedBox(
-      key: const ValueKey('home_continue_ar_trail_card'),
-      decoration: BoxDecoration(
-        color: colorScheme.secondaryContainer.withValues(alpha: 0.54),
-        borderRadius: BorderRadius.circular(JzRadius.sm),
-        border: Border.all(
-          color: colorScheme.secondary.withValues(alpha: 0.2),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: colorScheme.secondary,
-              foregroundColor: colorScheme.onSecondary,
-              child: const Icon(Icons.route_outlined, size: 20),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'Continue AR trail',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: JzSpacing.xxs),
-                  Text(
-                    progress.session.title,
-                    key: const ValueKey('home_continue_ar_trail_title'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: colorScheme.onSecondaryContainer,
-                      fontSize: JzTypography.label,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: JzSpacing.xxs),
-                  Text(
-                    [
-                      '${progress.currentStopLabel} - ${progress.progressLabel}',
-                      if (currentTitle != null && currentTitle.isNotEmpty)
-                        currentTitle,
-                      _remainingStopCountLabel(progress),
-                    ].join(' - '),
-                    key: const ValueKey('home_continue_ar_trail_progress'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: colorScheme.onSecondaryContainer
-                          .withValues(alpha: 0.78),
-                      fontSize: JzTypography.label,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: JzSpacing.sm),
-            FilledButton.tonalIcon(
-              key: const ValueKey('home_continue_ar_trail_resume_button'),
-              onPressed: onResume,
-              icon: const Icon(Icons.play_arrow, size: 18),
-              label: const Text('Resume'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-String _remainingStopCountLabel(ARTrailProgress progress) {
-  final remainingStopCount = progress.totalStops - progress.completedStopCount;
-  if (remainingStopCount <= 0) {
-    return 'ready to finish';
-  }
-  final stopLabel = remainingStopCount == 1 ? 'stop' : 'stops';
-  return '$remainingStopCount $stopLabel left';
-}
-
-class _TrailPulseCard extends StatelessWidget {
-  const _TrailPulseCard({
-    required this.summary,
-    required this.savedTrails,
-    required this.achievements,
-    required this.lifetimeStats,
-    required this.recentUnlocks,
-    required this.onOpenProfile,
-    required this.onReplayTrail,
-    required this.onStartNearbyTrail,
-    required this.onOpenRoute,
-  });
-
-  final ARTrailHistorySummary summary;
-  final List<SavedARTrail> savedTrails;
-  final List<ARTrailAchievement> achievements;
-  final ARTrailLifetimeStats lifetimeStats;
-  final List<ARTrailAchievementUnlock> recentUnlocks;
-  final VoidCallback? onOpenProfile;
-  final ValueChanged<ARTrailSession>? onReplayTrail;
-  final VoidCallback? onStartNearbyTrail;
-  final ValueChanged<String> onOpenRoute;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final latestUnlock = recentUnlocks.isEmpty ? null : recentUnlocks.first;
-    final latestSavedTrail = savedTrails.isEmpty ? null : savedTrails.first;
-    final replaySession =
-        latestSavedTrail?.session ?? summary.latestTrail?.session;
-    final replayTooltip = latestSavedTrail == null
-        ? 'Replay latest completed trail'
-        : 'Replay latest saved trail';
-    final nextAchievement = _nextTrailAchievement(achievements);
-    final goalAction = _trailPulseGoalAction(
-      achievements: achievements,
-      lifetimeStats: lifetimeStats,
-      onStartNearbyTrail: onStartNearbyTrail,
-      onOpenRoute: onOpenRoute,
-      onOpenProfile: onOpenProfile,
-    );
-
-    return DecoratedBox(
-      key: const ValueKey('home_trail_pulse_card'),
-      decoration: BoxDecoration(
-        color: colorScheme.primaryContainer.withValues(alpha: 0.52),
-        borderRadius: BorderRadius.circular(JzRadius.sm),
-        border: Border.all(
-          color: colorScheme.primary.withValues(alpha: 0.22),
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: colorScheme.primary,
-              foregroundColor: colorScheme.onPrimary,
-              child: const Icon(Icons.insights_outlined, size: 20),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text(
-                    'Trail Pulse',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: JzSpacing.xxs),
-                  Text(
-                    _trailPulseStatsLabel(
-                      summary: summary,
-                      savedTrails: savedTrails,
-                    ),
-                    key: const ValueKey('home_trail_pulse_stats'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: colorScheme.onPrimaryContainer,
-                      fontSize: JzTypography.label,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: JzSpacing.xxs),
-                  Text(
-                    _trailPulseGoalLabel(
-                      nextAchievement: nextAchievement,
-                      latestUnlock: latestUnlock,
-                    ),
-                    key: const ValueKey('home_trail_pulse_goal'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: colorScheme.onPrimaryContainer
-                          .withValues(alpha: 0.78),
-                      fontSize: JzTypography.label,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (nextAchievement != null) ...[
-                    const SizedBox(height: 6),
-                    LinearProgressIndicator(
-                      key: const ValueKey('home_trail_pulse_goal_progress'),
-                      minHeight: 4,
-                      value: nextAchievement.progressRatio.clamp(0.0, 1.0),
-                      backgroundColor: colorScheme.surface.withValues(
-                        alpha: 0.42,
-                      ),
-                      color: colorScheme.primary,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            if (goalAction != null) ...[
-              const SizedBox(width: JzSpacing.sm),
-              IconButton.filledTonal(
-                key: const ValueKey('home_trail_pulse_goal_button'),
-                tooltip: goalAction.tooltip,
-                onPressed: goalAction.onPressed,
-                icon: Icon(goalAction.icon),
-              ),
-            ],
-            if (replaySession != null && onReplayTrail != null) ...[
-              const SizedBox(width: JzSpacing.sm),
-              IconButton.filledTonal(
-                key: const ValueKey('home_trail_pulse_replay_button'),
-                tooltip: replayTooltip,
-                onPressed: () => onReplayTrail!(replaySession),
-                icon: const Icon(Icons.play_arrow),
-              ),
-            ],
-            if (onOpenProfile != null) ...[
-              const SizedBox(width: JzSpacing.sm),
-              IconButton.filledTonal(
-                key: const ValueKey('home_trail_pulse_profile_button'),
-                tooltip: 'Open trail library',
-                onPressed: onOpenProfile,
-                icon: const Icon(Icons.person_outline),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TrailPulseAction {
-  const _TrailPulseAction({
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onPressed;
-}
-
-bool _hasTrailPulse({
-  required ARTrailHistorySummary trailSummary,
-  required List<SavedARTrail> savedTrails,
-  required List<ARTrailAchievementUnlock> recentUnlocks,
-}) {
-  return trailSummary.hasHistory ||
-      savedTrails.isNotEmpty ||
-      recentUnlocks.isNotEmpty;
-}
-
-_TrailPulseAction? _trailPulseGoalAction({
-  required List<ARTrailAchievement> achievements,
-  required ARTrailLifetimeStats lifetimeStats,
-  required VoidCallback? onStartNearbyTrail,
-  required ValueChanged<String> onOpenRoute,
-  required VoidCallback? onOpenProfile,
-}) {
-  final nextAchievement = _nextTrailAchievement(achievements);
-  if (nextAchievement == null) {
-    return null;
-  }
-
-  switch (nextAchievement.id) {
-    case ARTrailAchievementId.firstTrail:
-    case ARTrailAchievementId.stopCollector:
-      final startNearbyTrail = onStartNearbyTrail;
-      if (startNearbyTrail == null) {
-        return null;
-      }
-      return _TrailPulseAction(
-        icon: Icons.near_me_outlined,
-        tooltip: 'Start nearby AR trail for ${nextAchievement.title}',
-        onPressed: startNearbyTrail,
-      );
-    case ARTrailAchievementId.cameraExplorer:
-      return _routeTrailPulseAction(
-        source: ARTrailSource.camera,
-        tooltip: 'Open camera for ${nextAchievement.title}',
-        onOpenRoute: onOpenRoute,
-      );
-    case ARTrailAchievementId.wallExplorer:
-      return _routeTrailPulseAction(
-        source: ARTrailSource.virtualWall,
-        tooltip: 'Open virtual walls for ${nextAchievement.title}',
-        onOpenRoute: onOpenRoute,
-      );
-    case ARTrailAchievementId.sourceSampler:
-      final suggestedSources = lifetimeStats.suggestedSources();
-      final source = suggestedSources.isEmpty
-          ? ARTrailSource.nearby
-          : suggestedSources.first;
-      if (source == ARTrailSource.nearby && onStartNearbyTrail != null) {
-        return _TrailPulseAction(
-          icon: _trailSourceIcon(source),
-          tooltip: 'Start nearby AR trail for ${nextAchievement.title}',
-          onPressed: onStartNearbyTrail,
-        );
-      }
-      return _routeTrailPulseAction(
-        source: source,
-        tooltip: 'Try ${source.label} for ${nextAchievement.title}',
-        onOpenRoute: onOpenRoute,
-      );
-    case ARTrailAchievementId.routeKeeper:
-      final openProfile = onOpenProfile;
-      if (openProfile == null) {
-        return null;
-      }
-      return _TrailPulseAction(
-        icon: Icons.route_outlined,
-        tooltip: 'Open trail library for ${nextAchievement.title}',
-        onPressed: openProfile,
-      );
-  }
-}
-
-_TrailPulseAction _routeTrailPulseAction({
-  required ARTrailSource source,
-  required String tooltip,
-  required ValueChanged<String> onOpenRoute,
-}) {
-  return _TrailPulseAction(
-    icon: _trailSourceIcon(source),
-    tooltip: tooltip,
-    onPressed: () => onOpenRoute(_routeForTrailSource(source)),
-  );
-}
-
-String _trailPulseStatsLabel({
-  required ARTrailHistorySummary summary,
-  required List<SavedARTrail> savedTrails,
-}) {
-  final savedTrailLabel =
-      savedTrails.length == 1 ? 'saved trail' : 'saved trails';
-  if (summary.hasHistory) {
-    return '${summary.completedTrailLabel} - '
-        '${summary.reachedStopLabel} - '
-        '${savedTrails.length} $savedTrailLabel';
-  }
-
-  return '${savedTrails.length} $savedTrailLabel';
-}
-
-String _trailPulseGoalLabel({
-  required ARTrailAchievement? nextAchievement,
-  required ARTrailAchievementUnlock? latestUnlock,
-}) {
-  if (nextAchievement != null) {
-    return 'Next ${nextAchievement.title} - ${nextAchievement.progressLabel}';
-  }
-
-  if (latestUnlock != null) {
-    return 'Latest ${latestUnlock.title} unlocked';
-  }
-
-  return 'All trail goals complete';
-}
-
-ARTrailAchievement? _nextTrailAchievement(
-  List<ARTrailAchievement> achievements,
-) {
-  ARTrailAchievement? nextAchievement;
-  for (final achievement in achievements) {
-    if (achievement.isUnlocked) {
-      continue;
-    }
-    if (nextAchievement == null ||
-        achievement.progressRatio > nextAchievement.progressRatio) {
-      nextAchievement = achievement;
-    }
-  }
-  return nextAchievement;
-}
-
-IconData _trailSourceIcon(ARTrailSource source) {
-  return switch (source) {
-    ARTrailSource.nearby => Icons.near_me_outlined,
-    ARTrailSource.camera => Icons.photo_camera_outlined,
-    ARTrailSource.discover => Icons.explore_outlined,
-    ARTrailSource.gallery => Icons.photo_library_outlined,
-    ARTrailSource.search => Icons.search,
-    ARTrailSource.virtualWall => Icons.view_in_ar_outlined,
-    ARTrailSource.memoryDetails => Icons.place_outlined,
-    ARTrailSource.custom => Icons.route_outlined,
-  };
-}
-
-String _routeForTrailSource(ARTrailSource source) {
-  return switch (source) {
-    ARTrailSource.nearby => AppRoutes.root,
-    ARTrailSource.camera => AppRoutes.camera,
-    ARTrailSource.discover => AppRoutes.memorySearch,
-    ARTrailSource.gallery => AppRoutes.gallery,
-    ARTrailSource.search => AppRoutes.memorySearch,
-    ARTrailSource.virtualWall => AppRoutes.virtualWalls,
-    ARTrailSource.memoryDetails => AppRoutes.memorySearch,
-    ARTrailSource.custom => AppRoutes.arViewer,
-  };
-}
-
-class _MapContextPanel extends StatelessWidget {
-  const _MapContextPanel({
-    required this.anchorCount,
-    required this.radiusMeters,
-    required this.nearestPoint,
-    required this.wallLinkedCount,
-    required this.trailStopCount,
-    required this.trailSummaryLabel,
-  });
-
-  final int anchorCount;
-  final double radiusMeters;
-  final AnchorMapPoint? nearestPoint;
-  final int wallLinkedCount;
-  final int trailStopCount;
-  final String? trailSummaryLabel;
-
-  @override
-  Widget build(BuildContext context) {
-    final nearest = nearestPoint;
-    final anchorLabel = anchorCount == 1 ? 'anchor' : 'anchors';
-
-    return DecoratedBox(
-      key: const ValueKey('home_map_context_panel'),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(JzRadius.md),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: JzSpacing.md, vertical: 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '${radiusMeters.round()} m perimeter',
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: JzTypography.label,
-              ),
-            ),
-            const SizedBox(height: JzSpacing.xxs),
-            Text(
-              '$anchorCount $anchorLabel mapped',
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.84),
-                fontSize: JzTypography.caption,
-              ),
-            ),
-            if (wallLinkedCount > 0) ...[
-              const SizedBox(height: JzSpacing.xxs),
-              Text(
-                '$wallLinkedCount with walls',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.84),
-                  fontSize: JzTypography.caption,
-                ),
-              ),
-            ],
-            if (nearest != null) ...[
-              const SizedBox(height: JzSpacing.xxs),
-              Text(
-                'Nearest ${nearest.distanceLabel} ${nearest.directionLabel}',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.84),
-                  fontSize: JzTypography.caption,
-                ),
-              ),
-            ],
-            if (trailStopCount > 1) ...[
-              const SizedBox(height: JzSpacing.xxs),
-              Text(
-                'Trail $trailStopCount stops',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.84),
-                  fontSize: JzTypography.caption,
-                ),
-              ),
-              if (trailSummaryLabel != null)
-                Text(
-                  trailSummaryLabel!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.84),
-                    fontSize: JzTypography.caption,
-                  ),
-                ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MapActionBar extends StatelessWidget {
-  const _MapActionBar({
-    required this.canStartTrail,
-    required this.canStartArTrail,
-    required this.onStartTrail,
-    required this.onStartArTrail,
-    required this.onOpenArView,
-  });
-
-  final bool canStartTrail;
-  final bool canStartArTrail;
-  final VoidCallback? onStartTrail;
-  final VoidCallback? onStartArTrail;
-  final VoidCallback onOpenArView;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      key: const ValueKey('home_map_action_bar'),
-      alignment: WrapAlignment.spaceBetween,
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        FilledButton.icon(
-          key: const ValueKey('home_start_trail_button'),
-          onPressed: canStartTrail ? onStartTrail : null,
-          icon: const Icon(Icons.route_outlined),
-          label: const Text('Start trail'),
-        ),
-        FilledButton.tonalIcon(
-          key: const ValueKey('home_start_ar_trail_button'),
-          onPressed: canStartArTrail ? onStartArTrail : null,
-          icon: const Icon(Icons.explore_outlined),
-          label: const Text('AR trail'),
-        ),
-        FilledButton.icon(
-          onPressed: onOpenArView,
-          icon: const Icon(Icons.view_in_ar),
-          label: const Text('AR View'),
-        ),
-      ],
-    );
-  }
-}
-
-class _ViewerPositionDot extends StatelessWidget {
-  const _ViewerPositionDot({required this.size});
-
-  final Size size;
-
-  @override
-  Widget build(BuildContext context) {
-    const dotSize = 20.0;
-    final center = Offset(size.width / 2, size.height / 2);
-
-    return Positioned(
-      left: center.dx - dotSize / 2,
-      top: center.dy - dotSize / 2,
-      child: Tooltip(
-        message: 'Your position',
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            shape: BoxShape.circle,
-            boxShadow: [
-              BoxShadow(
-                blurRadius: 10,
-                color: Colors.black.withValues(alpha: 0.24),
-              ),
-            ],
-          ),
-          child: const Padding(
-            padding: EdgeInsets.all(JzSpacing.xs),
-            child: Icon(Icons.my_location, color: Colors.blue, size: 12),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.label,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(right: JzSpacing.sm),
-      child: ChoiceChip(
-        label: Text(label),
-        labelStyle: TextStyle(
-          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-        ),
-        selected: selected,
-        visualDensity: VisualDensity.compact,
-        padding: const EdgeInsets.symmetric(horizontal: JzSpacing.sm, vertical: 6),
-        onSelected: (_) => onSelected(),
-      ),
-    );
-  }
-}
-
-class _CountBadge extends StatelessWidget {
-  const _CountBadge({required this.count});
-
-  final int count;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: JzSpacing.md, vertical: 6),
-      decoration: BoxDecoration(
-        color: colorScheme.primaryContainer,
-        borderRadius: BorderRadius.circular(JzRadius.lg),
-      ),
-      child: Text(
-        '$count',
-        style: TextStyle(
-          color: colorScheme.onPrimaryContainer,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-    );
-  }
-}
-
-class _StatusPill extends StatelessWidget {
-  const _StatusPill({
-    required this.icon,
-    required this.label,
-    required this.color,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: JzSpacing.md, vertical: JzSpacing.sm),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: color, size: 16),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-                fontSize: JzTypography.label,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _MapPin extends StatelessWidget {
-  const _MapPin({
-    required this.point,
-    required this.onTap,
-  });
-
-  final AnchorMapPoint point;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final anchor = point.memory;
-
-    return Tooltip(
-      message: anchor.title,
-      child: Semantics(
-        button: true,
-        label:
-            'Open ${anchor.title}, ${point.distanceLabel} ${point.directionLabel}',
-        child: GestureDetector(
-          key: ValueKey('home_map_pin_${anchor.id}'),
-          behavior: HitTestBehavior.opaque,
-          onTap: onTap,
-          child: SizedBox(
-            width: 84,
-            height: 64,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: anchor.needsCalibrationReview
-                        ? colorScheme.error
-                        : anchor.isPrivate
-                            ? colorScheme.tertiary
-                            : colorScheme.primary,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(
-                        blurRadius: 12,
-                        color: Colors.black.withValues(alpha: 0.24),
-                      ),
-                    ],
-                  ),
-                  child: const Padding(
-                    padding: EdgeInsets.all(10),
-                    child:
-                        Icon(Icons.photo_camera, color: Colors.white, size: 18),
-                  ),
-                ),
-                const SizedBox(height: 3),
-                DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.68),
-                    borderRadius: BorderRadius.circular(JzRadius.sm),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: JzSpacing.xxs,
-                    ),
-                    child: Text(
-                      '${point.distanceLabel} ${point.directionLabel}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MapGridPainter extends CustomPainter {
-  const _MapGridPainter({
-    required this.lineColor,
-    required this.primaryColor,
-  });
-
-  final Color lineColor;
-  final Color primaryColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final linePaint = Paint()
-      ..color = lineColor
-      ..strokeWidth = 1;
-    final ringPaint = Paint()
-      ..color = primaryColor.withValues(alpha: 0.24)
-      ..strokeWidth = 1.4
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-    final axisPaint = Paint()
-      ..color = primaryColor.withValues(alpha: 0.18)
-      ..strokeWidth = 1;
-
-    for (var x = 0.0; x < size.width; x += 42) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), linePaint);
-    }
-    for (var y = 0.0; y < size.height; y += 42) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), linePaint);
-    }
-
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = _mapRadiusFor(size);
-    canvas.drawLine(
-      Offset(center.dx, center.dy - radius),
-      Offset(center.dx, center.dy + radius),
-      axisPaint,
-    );
-    canvas.drawLine(
-      Offset(center.dx - radius, center.dy),
-      Offset(center.dx + radius, center.dy),
-      axisPaint,
-    );
-    canvas.drawCircle(center, radius / 3, ringPaint);
-    canvas.drawCircle(center, radius * 2 / 3, ringPaint);
-    canvas.drawCircle(center, radius, ringPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _MapGridPainter oldDelegate) {
-    return oldDelegate.lineColor != lineColor ||
-        oldDelegate.primaryColor != primaryColor;
-  }
-}
-
-double _mapRadiusFor(Size size) => math.min(size.width, size.height) * 0.42;

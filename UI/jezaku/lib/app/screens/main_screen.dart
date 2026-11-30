@@ -16,6 +16,7 @@ import 'package:jejaku/features/profile/screens/profile_screen.dart';
 import 'package:jejaku/features/social/screens/social_hub_screen.dart';
 import 'package:jejaku/features/trails/models/ar_trail_route.dart';
 import 'package:jejaku/features/trails/models/ar_trail_session.dart';
+import 'package:jejaku/features/trails/presentation/trail_presentation.dart';
 import 'package:jejaku/features/trails/states/ar_trail_session_providers.dart';
 import 'package:jejaku/features/trails/widgets/active_ar_trail_banner.dart';
 import 'package:jejaku/features/trails/widgets/ar_trail_snackbars.dart';
@@ -617,18 +618,9 @@ String _trailProgressRemainingLabel(
 ) {
   if (progress.completedStopCount < progress.totalStops &&
       progress.currentStopIndex >= progress.totalStops - 1) {
-    return _remainingStopCountLabel(progress);
+    return remainingStopCountLabel(progress, whenComplete: 'Route complete');
   }
   return route.remainingEffortLabelFrom(progress.currentMemoryId);
-}
-
-String _remainingStopCountLabel(ARTrailProgress progress) {
-  final remainingStopCount = progress.totalStops - progress.completedStopCount;
-  if (remainingStopCount <= 0) {
-    return 'Route complete';
-  }
-  final stopLabel = remainingStopCount == 1 ? 'stop' : 'stops';
-  return '$remainingStopCount $stopLabel left';
 }
 
 class _ActiveTrailRouteSheet extends StatelessWidget {

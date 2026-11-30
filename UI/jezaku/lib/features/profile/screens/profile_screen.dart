@@ -13,6 +13,7 @@ import 'package:jejaku/features/profile/models/user_profile.dart';
 import 'package:jejaku/features/profile/states/profile_providers.dart';
 import 'package:jejaku/features/trails/models/ar_trail_route.dart';
 import 'package:jejaku/features/trails/models/ar_trail_session.dart';
+import 'package:jejaku/features/trails/presentation/trail_presentation.dart';
 import 'package:jejaku/features/trails/states/ar_trail_session_providers.dart';
 import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
 import 'package:jejaku/features/virtual_wall/states/wall_providers.dart';
@@ -47,7 +48,7 @@ class ProfileScreen extends ConsumerWidget {
     final savedTrails = ref.watch(savedARTrailsProvider);
     final trailAchievements = ref.watch(arTrailAchievementsProvider);
     final trailLifetimeStats = ref.watch(arTrailLifetimeStatsProvider);
-    final nextTrailAchievement = _nextTrailAchievement(trailAchievements);
+    final nextTrailAchievement = nextTrailAchievement(trailAchievements);
     final unlockedTrailAchievementCount =
         trailAchievements.where((achievement) => achievement.isUnlocked).length;
     final trailAchievementCoachAction = nextTrailAchievement == null

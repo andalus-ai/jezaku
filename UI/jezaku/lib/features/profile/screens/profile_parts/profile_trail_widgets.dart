@@ -157,7 +157,7 @@ class _TrailSourceSuggestionChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return ActionChip(
       key: ValueKey('trail_source_suggestion_${source.name}'),
-      avatar: Icon(_trailSourceIcon(source), size: 16),
+      avatar: Icon(trailSourceIcon(source), size: 16),
       label: Text(source.label),
       onPressed: () => onSelected(source),
       visualDensity: VisualDensity.compact,
@@ -410,30 +410,4 @@ class _TrailHistoryChip extends StatelessWidget {
       visualDensity: VisualDensity.compact,
     );
   }
-}
-
-IconData _trailSourceIcon(ARTrailSource source) {
-  return switch (source) {
-    ARTrailSource.nearby => Icons.near_me_outlined,
-    ARTrailSource.camera => Icons.photo_camera_outlined,
-    ARTrailSource.discover => Icons.explore_outlined,
-    ARTrailSource.gallery => Icons.photo_library_outlined,
-    ARTrailSource.search => Icons.search,
-    ARTrailSource.virtualWall => Icons.view_in_ar_outlined,
-    ARTrailSource.memoryDetails => Icons.place_outlined,
-    ARTrailSource.custom => Icons.route_outlined,
-  };
-}
-
-String _routeForTrailSource(ARTrailSource source) {
-  return switch (source) {
-    ARTrailSource.nearby => AppRoutes.root,
-    ARTrailSource.camera => AppRoutes.camera,
-    ARTrailSource.discover => AppRoutes.memorySearch,
-    ARTrailSource.gallery => AppRoutes.gallery,
-    ARTrailSource.search => AppRoutes.memorySearch,
-    ARTrailSource.virtualWall => AppRoutes.virtualWalls,
-    ARTrailSource.memoryDetails => AppRoutes.memorySearch,
-    ARTrailSource.custom => AppRoutes.arViewer,
-  };
 }
