@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzThemeTokens, JzTypography;
+import 'package:jezaku_ds/jezaku_ds.dart'
+    show JzRadius, JzSpacing, JzTextField, JzThemeTokens, JzTypography;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/parent/models/child_account.dart';
@@ -105,13 +106,11 @@ class _AddChildDialogState extends State<_AddChildDialog> {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TextField(
+          JzTextField(
             key: const ValueKey('child_name_field'),
             controller: _nameController,
-            decoration: InputDecoration(
-              labelText: 'Name',
-              errorText: _showNameError ? 'Name required' : null,
-            ),
+            label: 'Name',
+            errorText: _showNameError ? 'Name required' : null,
             onChanged: (_) {
               if (_showNameError) {
                 setState(() => _showNameError = false);
@@ -119,13 +118,11 @@ class _AddChildDialogState extends State<_AddChildDialog> {
             },
           ),
           const SizedBox(height: JzSpacing.md),
-          TextField(
+          JzTextField(
             key: const ValueKey('child_age_field'),
             controller: _ageController,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Age',
-            ),
+            label: 'Age',
           ),
         ],
       ),
@@ -345,13 +342,11 @@ class _AddGeofenceDialogState extends State<_AddGeofenceDialog> {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TextField(
+          JzTextField(
             key: const ValueKey('geofence_name_field'),
             controller: _nameController,
-            decoration: InputDecoration(
-              labelText: 'Name',
-              errorText: _showNameError ? 'Name required' : null,
-            ),
+            label: 'Name',
+            errorText: _showNameError ? 'Name required' : null,
             onChanged: (_) {
               if (_showNameError) {
                 setState(() => _showNameError = false);
@@ -359,13 +354,11 @@ class _AddGeofenceDialogState extends State<_AddGeofenceDialog> {
             },
           ),
           const SizedBox(height: JzSpacing.md),
-          TextField(
+          JzTextField(
             key: const ValueKey('geofence_radius_field'),
             controller: _radiusController,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Radius meters',
-            ),
+            label: 'Radius meters',
           ),
           const SizedBox(height: JzSpacing.md),
           DropdownButtonFormField<GeoFenceType>(

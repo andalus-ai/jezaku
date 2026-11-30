@@ -9,7 +9,7 @@ for the UX standards the tokens serve.
 ## Dependency
 
 `UI/jezaku/pubspec.yaml` takes `jezaku_ds` as a git dependency **pinned to a
-reviewed commit** (`6be79f2`), as the design system's own adoption plan
+reviewed commit** (`954a952`), as the design system's own adoption plan
 requires. Bump the `ref` deliberately, after reading the design system's
 changes; do not point it at a branch.
 
@@ -98,6 +98,12 @@ red; the my-location dot. Revisit once the HUD has its own overlay tokens.
   (were 44-56px primary/outline). The notification "Show all" action is a
   `JzButton` (an `ElevatedButton`, not a `FilledButton`).
 - `JzButton`: memory empty state, notification empty state.
+- `JzTextField`: all 18 app text fields (sign-in, profile, parent dashboard,
+  wall dialogs, search, messages, comments, publish caption, diagnostics
+  search). Fields now share the theme's input shape and fill instead of a
+  default 4px `OutlineInputBorder`; the diagnostics search field is no longer
+  `isDense`. Needed `autofocus`, `autocorrect`, `autofillHints`, `minLines`,
+  `showCounter` and friends, added to `JzTextField` in jezaku-ds #7.
 - Still hand-built: the top-aligned empty states inside lists (saved posts,
   filtered calibration), `MemoryEmptyState` (adds scrolling and a combined
   semantics label that `JzEmptyState` lacks) and the AR overlays.

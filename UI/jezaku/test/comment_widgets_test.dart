@@ -117,7 +117,12 @@ void main() {
       expect(submitted, ['hello']);
       expect(
         tester
-            .widget<TextField>(find.byKey(const ValueKey('comment_field')))
+            .widget<TextField>(
+              find.descendant(
+                of: find.byKey(const ValueKey('comment_field')),
+                matching: find.byType(TextField),
+              ),
+            )
             .controller!
             .text,
         isEmpty,

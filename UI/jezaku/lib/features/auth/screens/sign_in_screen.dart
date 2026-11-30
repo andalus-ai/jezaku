@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/features/auth/services/auth_gateway.dart';
 import 'package:jejaku/features/auth/states/auth_providers.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTextField;
 
 /// What to tell the user about a failed sign-in. Never says which of the
 /// identifier or the password was wrong.
@@ -86,7 +86,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: JzSpacing.xl),
-                    TextField(
+                    JzTextField(
                       key: const ValueKey('sign_in_identifier'),
                       controller: _identifier,
                       enabled: !auth.busy,
@@ -94,13 +94,10 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.username],
                       autocorrect: false,
-                      decoration: const InputDecoration(
-                        labelText: 'Email or username',
-                        border: OutlineInputBorder(),
-                      ),
+                      label: 'Email or username',
                     ),
                     const SizedBox(height: JzSpacing.lg),
-                    TextField(
+                    JzTextField(
                       key: const ValueKey('sign_in_password'),
                       controller: _password,
                       enabled: !auth.busy,
@@ -110,21 +107,18 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       autocorrect: false,
                       enableSuggestions: false,
                       onSubmitted: (_) => _submit(),
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          key: const ValueKey('sign_in_show_password'),
-                          tooltip:
-                              _showPassword ? 'Hide password' : 'Show password',
-                          icon: Icon(
-                            _showPassword
-                                ? Icons.visibility_off_outlined
-                                : Icons.visibility_outlined,
-                          ),
-                          onPressed: () =>
-                              setState(() => _showPassword = !_showPassword),
+                      label: 'Password',
+                      suffix: IconButton(
+                        key: const ValueKey('sign_in_show_password'),
+                        tooltip:
+                            _showPassword ? 'Hide password' : 'Show password',
+                        icon: Icon(
+                          _showPassword
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
                         ),
+                        onPressed: () =>
+                            setState(() => _showPassword = !_showPassword),
                       ),
                     ),
                     if (error != null) ...[

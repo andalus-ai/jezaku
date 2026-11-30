@@ -4,7 +4,7 @@
 
 Jezaku adopts the standalone **Jezaku Design System (JzDS)** package, `jezaku_ds`, from `andalus-ai/jezaku-ds`. The consuming applications pin an immutable Git commit so dependency updates are deliberate and reviewable.
 
-Current pilot pin: `6be79f2ca106a142db223619555c3211e3bb041d`.
+Current pilot pin: `954a95252978c4ab0da32edc7a3745f24e4b151c`.
 
 ## Responsibilities
 

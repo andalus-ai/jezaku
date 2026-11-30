@@ -346,7 +346,10 @@ void main() {
       await tester.pumpAndSettle();
 
       TextField password() => tester.widget<TextField>(
-            find.byKey(const ValueKey('sign_in_password')),
+            find.descendant(
+              of: find.byKey(const ValueKey('sign_in_password')),
+              matching: find.byType(TextField),
+            ),
           );
       expect(password().obscureText, isTrue);
       await tester.tap(find.byKey(const ValueKey('sign_in_show_password')));

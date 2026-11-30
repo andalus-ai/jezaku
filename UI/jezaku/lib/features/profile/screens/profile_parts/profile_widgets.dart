@@ -101,14 +101,12 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          TextField(
+          JzTextField(
             key: const ValueKey('profile_name_field'),
             controller: _nameController,
-            decoration: InputDecoration(
-              labelText: 'Display name',
-              errorText: _nameError,
-              counterText: '',
-            ),
+            label: 'Display name',
+            errorText: _nameError,
+            showCounter: false,
             maxLength: ProfileRules.maxDisplayNameLength,
             textInputAction: TextInputAction.next,
             onChanged: (_) {
@@ -118,14 +116,12 @@ class _EditProfileDialogState extends State<_EditProfileDialog> {
             },
           ),
           const SizedBox(height: 12),
-          TextField(
+          JzTextField(
             key: const ValueKey('profile_handle_field'),
             controller: _handleController,
-            decoration: InputDecoration(
-              labelText: 'Handle',
-              errorText: _handleError,
-              helperText: 'Letters, numbers, dots and underscores',
-            ),
+            label: 'Handle',
+            errorText: _handleError,
+            helperText: 'Letters, numbers, dots and underscores',
             autocorrect: false,
             textInputAction: TextInputAction.done,
             onChanged: (_) {
