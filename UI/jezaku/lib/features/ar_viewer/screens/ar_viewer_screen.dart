@@ -773,7 +773,10 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     );
   }
 
-  // setState is protected, so the top-bar extension calls these instead.
+  // setState is protected, so the part-file extensions call these instead.
+  void _toggleRadarExpanded() =>
+      setState(() => _isRadarExpanded = !_isRadarExpanded);
+
   void _toggleHudVisibility() => _applyHudState(_hud.toggledMaster());
 
   void _toggleAnchorCards() => _applyHudState(

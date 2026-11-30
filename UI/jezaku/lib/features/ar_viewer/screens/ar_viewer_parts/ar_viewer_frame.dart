@@ -99,8 +99,6 @@ extension _ARViewerFrameDeriver on _ARViewerScreenState {
       sourceWallId: _sourceWallId,
       trailSession: _trailSession,
     );
-    final sourceWall = route.sourceWall;
-    final extraWalls = route.extraWalls;
 
     return _ARViewerFrame(
       anchors: anchors,
@@ -206,11 +204,7 @@ extension _ARViewerFrameDeriver on _ARViewerScreenState {
             headingDegrees: _headingDegrees,
             trailStopNumbers: trailStopNumbers,
             isExpanded: _isRadarExpanded,
-            onToggle: () {
-              setState(
-                () => _isRadarExpanded = !_isRadarExpanded,
-              );
-            },
+            onToggle: _toggleRadarExpanded,
             onFocus: _recenterOnAnchor,
           ),
         ),
