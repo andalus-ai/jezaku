@@ -90,6 +90,18 @@ red; the my-location dot. Revisit once the HUD has its own overlay tokens.
 `JzTheme`'s for the same brightness and that the status colours mirror
 `JzThemeTokens`, so drift from the design system fails CI.
 
+## Components adopted
+
+- `JzEmptyState`: moderation queue, memory search, notifications, calibration
+  review, wall filter and the sync queue (filtered and all-synced). Titles,
+  messages and actions are unchanged; icons are now 40px `onSurfaceVariant`
+  (were 44-56px primary/outline). The notification "Show all" action is a
+  `JzButton` (an `ElevatedButton`, not a `FilledButton`).
+- `JzButton`: memory empty state, notification empty state.
+- Still hand-built: the top-aligned empty states inside lists (saved posts,
+  filtered calibration), `MemoryEmptyState` (adds scrolling and a combined
+  semantics label that `JzEmptyState` lacks) and the AR overlays.
+
 ## Not yet done
 
 - Migrating the remaining screens from raw colours/paddings to
