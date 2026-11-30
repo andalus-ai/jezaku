@@ -758,7 +758,8 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     projectionStopwatch?.stop();
     _lastProjectionBuildDuration =
         Duration(microseconds: projectionStopwatch?.elapsedMicroseconds ?? 0);
-    final trailStopNumbers = _trailStopNumbers();
+    const routePlanner = ARRoutePlanner();
+    final trailStopNumbers = routePlanner.trailStopNumbers(_journeyMemoryIds);
     final viewable = _applyFrameVisibility(projectedAnchors);
     final activeProjectedAnchors =
         _activeProjectedAnchors(viewable, trailStopNumbers);
@@ -771,17 +772,17 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
         : _customJourneySteps(anchors, viewerOrigin);
     final journeyStep = focusedAnchor == null
         ? null
-        : _journeyStepFor(journeySteps, focusedAnchor.memory.id);
+        : routePlanner.journeyStepFor(journeySteps, focusedAnchor.memory.id);
     final walls = ref.watch(arWallsProvider);
     final wallTitlesByMemoryId = _wallTitlesByMemoryId(walls);
-    final routeWalls = _routeWalls(walls);
-    final sourceWall = _sourceWall(walls, routeWalls: routeWalls);
-    final extraWalls = sourceWall == null
-        ? const <ARWall>[]
-        : [
-            for (final wall in routeWalls)
-              if (wall.id != sourceWall.id) wall,
-          ];
+    final route = routePlanner.resolveWalls(
+      walls,
+      routeMemoryIds: _journeyMemoryIds,
+      sourceWallId: _sourceWallId,
+      trailSession: _trailSession,
+    );
+    final sourceWall = route.sourceWall;
+    final extraWalls = route.extraWalls;
     _maybeApplyInitialFocus(focusedAnchor);
     _maybeScheduleNativeSceneSync(
       activeProjectedAnchors,
@@ -1971,18 +1972,6 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     ];
   }
 
-  Map<String, int> _trailStopNumbers() {
-    final memoryIds = _journeyMemoryIds;
-    if (memoryIds.isEmpty) {
-      return const {};
-    }
-
-    return {
-      for (var index = 0; index < memoryIds.length; index++)
-        memoryIds[index]: index + 1,
-    };
-  }
-
   ARMemoryProjection? _firstMissingTrailAnchor(
     ARTrailProgress? progress,
     List<ARMemoryProjection> anchors,
@@ -2016,54 +2005,20 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     return const ARRoutePlanner().focusedAnchor(anchors, _focusedMemoryId);
   }
 
-  ARWall? _sourceWall(
-    List<ARWall> walls, {
-    required List<ARWall> routeWalls,
-  }) {
-    return const ARRoutePlanner().sourceWall(
-      walls,
-      sourceWallId: _sourceWallId,
-      trailSession: _trailSession,
-      routeWalls: routeWalls,
-    );
-  }
-
-  List<ARWall> _routeWalls(List<ARWall> walls) {
-    return const ARRoutePlanner().routeWalls(walls, _journeyMemoryIds);
-  }
-
   List<AnchorJourneyStep> _customJourneySteps(
     List<AnchorMemory> anchors,
     JejakuGeoOrigin viewerOrigin,
   ) {
-    final memoryIds = _journeyMemoryIds;
-    final anchorsById = <String, AnchorMemory>{
-      for (final anchor in anchors) anchor.id: anchor,
-    };
-    final journeyAnchors = [
-      for (final memoryId in memoryIds)
-        if (anchorsById[memoryId] != null) anchorsById[memoryId]!,
-    ];
-
     return const AnchorSpatialJourneyService().stepsFor(
-      anchors: journeyAnchors,
+      anchors: const ARRoutePlanner().journeyAnchors(
+        anchors,
+        _journeyMemoryIds,
+      ),
       originLatitude: viewerOrigin.latitude,
       originLongitude: viewerOrigin.longitude,
       radiusMeters: 100,
       preserveAnchorOrder: true,
     );
-  }
-
-  AnchorJourneyStep? _journeyStepFor(
-    List<AnchorJourneyStep> steps,
-    String memoryId,
-  ) {
-    for (final step in steps) {
-      if (step.memory.id == memoryId) {
-        return step;
-      }
-    }
-    return null;
   }
 
   void _maybeApplyInitialFocus(ARMemoryProjection? focusedAnchor) {

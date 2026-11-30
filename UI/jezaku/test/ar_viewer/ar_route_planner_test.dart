@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_route_planner.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
+import 'package:jejaku/features/home/services/anchor_spatial_journey_service.dart';
 import 'package:jejaku/features/trails/models/ar_trail_session.dart';
 import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
 import 'package:jezaku_ar/jezaku_ar.dart';
@@ -227,6 +228,111 @@ void main() {
         ),
         isNull,
       );
+    });
+  });
+
+  group('trailStopNumbers', () {
+    test('numbers stops from one in route order', () {
+      expect(_planner.trailStopNumbers(['a', 'b', 'c']), {'a': 1, 'b': 2, 'c': 3});
+    });
+
+    test('no route means no numbers', () {
+      expect(_planner.trailStopNumbers(const []), isEmpty);
+    });
+
+    test('a repeated stop keeps its latest position', () {
+      expect(_planner.trailStopNumbers(['a', 'b', 'a']), {'a': 3, 'b': 2});
+    });
+  });
+
+  group('resolveWalls', () {
+    final walls = [
+      _wall('w1', 'One', ['a']),
+      _wall('w2', 'Two', ['a', 'b']),
+      _wall('w3', 'Three', ['b']),
+      _wall('w4', 'Elsewhere', ['q']),
+    ];
+
+    test('a named source wall is split out of the extra walls', () {
+      final result = _planner.resolveWalls(
+        walls,
+        routeMemoryIds: ['a', 'b'],
+        sourceWallId: 'w1',
+        trailSession: null,
+      );
+
+      expect([for (final w in result.routeWalls) w.id], ['w2', 'w1', 'w3']);
+      expect(result.sourceWall?.id, 'w1');
+      expect([for (final w in result.extraWalls) w.id], ['w2', 'w3']);
+    });
+
+    test('without a source wall there are no extra walls', () {
+      final result = _planner.resolveWalls(
+        walls,
+        routeMemoryIds: ['a', 'b'],
+        sourceWallId: null,
+        trailSession: null,
+      );
+
+      expect(result.sourceWall, isNull);
+      expect(result.extraWalls, isEmpty);
+      expect(result.routeWalls, isNotEmpty);
+    });
+
+    test('a camera trail takes the best route wall as its source', () {
+      final result = _planner.resolveWalls(
+        walls,
+        routeMemoryIds: ['a', 'b'],
+        sourceWallId: null,
+        trailSession: ARTrailSession.fromMemoryIds(
+          title: 'T',
+          memoryIds: ['a', 'b'],
+          source: ARTrailSource.camera,
+        ),
+      );
+
+      expect(result.sourceWall?.id, 'w2');
+      expect([for (final w in result.extraWalls) w.id], ['w1', 'w3']);
+    });
+
+    test('an empty route resolves to nothing', () {
+      final result = _planner.resolveWalls(
+        walls,
+        routeMemoryIds: const [],
+        sourceWallId: null,
+        trailSession: null,
+      );
+
+      expect(result.routeWalls, isEmpty);
+      expect(result.sourceWall, isNull);
+      expect(result.extraWalls, isEmpty);
+    });
+  });
+
+  group('journey helpers', () {
+    final memories = [_memory('a'), _memory('b'), _memory('c')];
+
+    test('journeyAnchors follows route order and skips unknown ids', () {
+      final result = _planner.journeyAnchors(memories, ['c', 'zzz', 'a']);
+
+      expect([for (final m in result) m.id], ['c', 'a']);
+    });
+
+    test('journeyAnchors is empty for an empty route', () {
+      expect(_planner.journeyAnchors(memories, const []), isEmpty);
+    });
+
+    test('journeyStepFor finds the step for a memory, else null', () {
+      final steps = const AnchorSpatialJourneyService().stepsFor(
+        anchors: _planner.journeyAnchors(memories, ['b', 'a']),
+        originLatitude: -6.9175,
+        originLongitude: 107.6191,
+        preserveAnchorOrder: true,
+      );
+
+      expect(_planner.journeyStepFor(steps, 'a')?.memory.id, 'a');
+      expect(_planner.journeyStepFor(steps, 'c'), isNull);
+      expect(_planner.journeyStepFor(const [], 'a'), isNull);
     });
   });
 }
