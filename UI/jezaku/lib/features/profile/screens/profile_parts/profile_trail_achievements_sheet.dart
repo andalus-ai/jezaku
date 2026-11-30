@@ -17,7 +17,7 @@ extension _ProfileTrailAchievementsSheet on ProfileScreen {
             final unlockedCount = achievements
                 .where((achievement) => achievement.isUnlocked)
                 .length;
-            final nextAchievement = _nextTrailAchievement(achievements);
+            final nextAchievement = nextTrailAchievement(achievements);
             final inProgressAchievements =
                 _inProgressTrailAchievements(achievements);
             final unlockedAchievements =
@@ -247,9 +247,9 @@ extension _ProfileTrailAchievementsSheet on ProfileScreen {
         ? ARTrailSource.nearby
         : suggestedSources.first;
     return _TrailGoalAction(
-      icon: _trailSourceIcon(source),
+      icon: trailSourceIcon(source),
       label: 'Try ${source.label}',
-      onPressed: () => openRoute(_routeForTrailSource(source)),
+      onPressed: () => openRoute(routeForTrailSource(source)),
     );
   }
 
@@ -276,7 +276,7 @@ extension _ProfileTrailAchievementsSheet on ProfileScreen {
     BuildContext sheetContext,
     ARTrailSource source,
   ) {
-    _openRouteFromSheet(sheetContext, _routeForTrailSource(source));
+    _openRouteFromSheet(sheetContext, routeForTrailSource(source));
   }
 
   void _openTrailHistoryFromAchievements({

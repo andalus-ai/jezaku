@@ -90,7 +90,7 @@ String _trailAchievementSubtitle(List<ARTrailAchievement> achievements) {
     return 'All ${achievements.length} unlocked';
   }
 
-  final nextAchievement = _nextTrailAchievement(achievements);
+  final nextAchievement = nextTrailAchievement(achievements);
   return '$unlockedCount/${achievements.length} unlocked - '
       'next ${nextAchievement?.title ?? 'trail goal'}: '
       '${nextAchievement?.statusLabel ?? 'keep going'}';
@@ -103,30 +103,13 @@ String? _trailAchievementProgressCaption(
     return null;
   }
 
-  final nextAchievement = _nextTrailAchievement(achievements);
+  final nextAchievement = nextTrailAchievement(achievements);
   if (nextAchievement == null) {
     return 'All goals complete';
   }
 
   return 'Next goal ${nextAchievement.progressLabel}';
 }
-
-ARTrailAchievement? _nextTrailAchievement(
-  List<ARTrailAchievement> achievements,
-) {
-  ARTrailAchievement? nextAchievement;
-  for (final achievement in achievements) {
-    if (achievement.isUnlocked) {
-      continue;
-    }
-    if (nextAchievement == null ||
-        achievement.progressRatio > nextAchievement.progressRatio) {
-      nextAchievement = achievement;
-    }
-  }
-  return nextAchievement;
-}
-
 List<ARTrailAchievement> _inProgressTrailAchievements(
   List<ARTrailAchievement> achievements,
 ) {
