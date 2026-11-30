@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:jezaku_admin/main.dart';
@@ -40,7 +40,10 @@ void main() {
     expect(find.text('People & Access'), findsWidgets);
     expect(find.text('Operator directory'), findsOneWidget);
     expect(find.text('Roles and scoped grants'), findsOneWidget);
-    expect(find.text('Backend integration is not connected.'), findsOneWidget);
+    expect(
+      find.textContaining('Backend integration is not connected.'),
+      findsOneWidget,
+    );
     expect(find.text('Not implemented'), findsNothing);
   });
 

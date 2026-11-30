@@ -10,7 +10,7 @@ Current pilot pin: `6be79f2ca106a142db223619555c3211e3bb041d`.
 
 - JzDS owns reusable presentation primitives, semantic design tokens, and theme foundations.
 - The end-user app owns product journeys, navigation, app state, and AR-specific presentation.
-- The Admin app continues to use Alhambra for platform foundations and adopts JzDS for shared Jezaku UI components.
+- The Admin app adopts JzDS for shared Jezaku UI components. It no longer depends on `alhambra_ui` (which is on `flutter/material`, incompatible with `material_ui`); Alhambra's plugin/identity foundations are not used by the app today.
 - Backend services remain authoritative for permissions, visibility, moderation, and privileged operations.
 - JzDS must not depend on ARCore, Jezaku app code, backend APIs, Riverpod, or Alhambra.
 
