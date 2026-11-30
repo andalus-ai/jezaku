@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
+import 'package:jezaku_ds/jezaku_ds.dart'
+    show JzEmptyState, JzRadius, JzSpacing, JzTypography;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
@@ -1448,29 +1449,10 @@ class _FilteredEmptySyncState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(JzSpacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(_emptyIcon, color: colorScheme.primary, size: 48),
-            const SizedBox(height: JzSpacing.md),
-            Text(
-              _emptyTitle,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              _emptyMessage,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: colorScheme.onSurfaceVariant),
-            ),
-          ],
-        ),
-      ),
+    return JzEmptyState(
+      icon: Icon(_emptyIcon),
+      title: _emptyTitle,
+      description: _emptyMessage,
     );
   }
 
@@ -1521,30 +1503,15 @@ class _EmptySyncState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final content = Padding(
-      padding: const EdgeInsets.all(JzSpacing.xl),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.cloud_done, color: colorScheme.primary, size: 56),
-          const SizedBox(height: JzSpacing.md),
-          Text(
-            'All memories synced',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Offline captures and metadata changes will appear here until sync completes.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: colorScheme.onSurfaceVariant),
-          ),
-        ],
-      ),
+    const content = JzEmptyState(
+      icon: Icon(Icons.cloud_done),
+      title: 'All memories synced',
+      description:
+          'Offline captures and metadata changes will appear here until sync completes.',
     );
 
     if (deliveryEntries.isEmpty) {
-      return Center(child: content);
+      return content;
     }
 
     return ListView(

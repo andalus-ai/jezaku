@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzButton;
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/camera/models/capture_sensor_snapshot.dart';
 import 'package:jejaku/features/camera/services/capture_metadata_service.dart';
@@ -6486,7 +6487,7 @@ void main() {
     expect(find.text('Everything in your notification inbox is read.'),
         findsOneWidget);
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Show all'));
+    await tester.tap(find.widgetWithText(JzButton, 'Show all'));
     await tester.pumpAndSettle();
 
     expect(find.text('All caught up'), findsOneWidget);
