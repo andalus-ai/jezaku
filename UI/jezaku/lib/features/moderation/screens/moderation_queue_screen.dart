@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
+import 'package:jezaku_ds/jezaku_ds.dart'
+    show JzEmptyState, JzSpacing, JzTypography;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
@@ -125,30 +126,11 @@ class _EmptyModerationState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(JzSpacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.verified_user_outlined,
-                color: colorScheme.primary, size: 56),
-            const SizedBox(height: JzSpacing.md),
-            Text(
-              'No reports pending',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Reported public memories and AR anchors will appear here for review.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: colorScheme.onSurfaceVariant),
-            ),
-          ],
-        ),
-      ),
+    return const JzEmptyState(
+      icon: Icon(Icons.verified_user_outlined),
+      title: 'No reports pending',
+      description:
+          'Reported public memories and AR anchors will appear here for review.',
     );
   }
 }
