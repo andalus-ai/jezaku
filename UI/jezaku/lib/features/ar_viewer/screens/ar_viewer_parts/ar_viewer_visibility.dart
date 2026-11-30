@@ -26,28 +26,11 @@ extension _ARViewerVisibility on _ARViewerScreenState {
     List<ARMemoryProjection> anchors,
     Map<String, int> trailStopNumbers,
   ) {
-    if (trailStopNumbers.isEmpty) {
-      final active = anchors.take(8).toList(growable: true);
-      final focusedMemoryId = _focusedMemoryId;
-      if (focusedMemoryId != null &&
-          !active.any((anchor) => anchor.memory.id == focusedMemoryId)) {
-        for (final anchor in anchors) {
-          if (anchor.memory.id == focusedMemoryId) {
-            active.add(anchor);
-            break;
-          }
-        }
-      }
-      return active;
-    }
-
-    final anchorsById = <String, ARMemoryProjection>{
-      for (final anchor in anchors) anchor.memory.id: anchor,
-    };
-
-    return [
-      for (final memoryId in _journeyMemoryIds)
-        if (anchorsById[memoryId] != null) anchorsById[memoryId]!,
-    ];
+    return const ARRoutePlanner().activeAnchors(
+      anchors,
+      trailStopNumbers: trailStopNumbers,
+      routeMemoryIds: _journeyMemoryIds,
+      focusedMemoryId: _focusedMemoryId,
+    );
   }
 }
