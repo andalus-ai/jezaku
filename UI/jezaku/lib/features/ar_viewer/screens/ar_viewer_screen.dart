@@ -50,6 +50,7 @@ import 'package:jejaku/features/ar_viewer/services/viewer_pose_tracker.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_memory_scene_sync_service.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_diagnostics_presentation.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_pose_status.dart';
+import 'package:jejaku/features/ar_viewer/services/native_scene_inputs.dart';
 import 'package:jejaku/features/ar_viewer/services/native_scene_sync_planner.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_route_planner.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_runtime_permission_service.dart';
@@ -928,46 +929,27 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
   Map<String, Uint8List> _mediaPreviewBytesByMemoryId(
     Iterable<AnchorMemory> memories,
   ) {
-    final result = <String, Uint8List>{};
-    for (final memory in memories) {
-      final resolvedMedia = ref.read(anchorResolvedMediaProvider(memory));
-      final previewBytes = resolvedMedia?.previewBytes;
-      if (previewBytes != null && previewBytes.isNotEmpty) {
-        result[memory.id] = previewBytes;
-      }
-    }
-    return Map<String, Uint8List>.unmodifiable(result);
+    return NativeSceneInputs.previewBytesByMemoryId(
+      memories,
+      (memory) => ref.read(anchorResolvedMediaProvider(memory)),
+    );
   }
 
   Map<String, String> _mediaIdsByMemoryId(Iterable<AnchorMemory> memories) {
-    final result = <String, String>{};
-    for (final memory in memories) {
-      final resolvedMedia = ref.read(anchorResolvedMediaProvider(memory));
-      final mediaId = resolvedMedia?.mediaId?.trim();
-      if (mediaId != null && mediaId.isNotEmpty) {
-        result[memory.id] = mediaId;
-      }
-    }
-    return Map<String, String>.unmodifiable(result);
+    return NativeSceneInputs.mediaIdsByMemoryId(
+      memories,
+      (memory) => ref.read(anchorResolvedMediaProvider(memory)),
+    );
   }
 
   Map<String, ARMemorySessionPlacement> _nativeSessionPlacementsByMemoryId(
     Iterable<ARMemoryProjection> projections,
   ) {
     final placements = _placementPlanner.plan(
-      [
-        for (final projected in projections)
-          PlacementCandidate(
-            memoryId: projected.memory.id,
-            isInFront: projected.projection.isInFront,
-            relativeHeadingDegrees: projected.projection.relativeHeadingDegrees,
-            relativePitchDegrees: projected.projection.relativePitchDegrees,
-            distanceMeters: projected.projection.distanceMeters,
-            horizontalDistanceMeters:
-                projected.projection.horizontalDistanceMeters,
-            capturedThisSession: _hasSameSessionLocalPose(projected.memory),
-          ),
-      ],
+      NativeSceneInputs.placementCandidates(
+        projections,
+        capturedThisSession: _hasSameSessionLocalPose,
+      ),
       camera: _latestARCamera,
       lastFrameAt: _lastARCameraFrameAt,
       focusedMemoryId: _focusedMemoryId,
@@ -1206,16 +1188,8 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     return true;
   }
 
-  ARSessionReadiness? _nativeScenePlacementReadinessForSync() {
-    final readiness = _latestSessionReadiness;
-    if (readiness == null) {
-      return null;
-    }
-    if (readiness.canPlaceAnchors) {
-      return null;
-    }
-    return readiness;
-  }
+  ARSessionReadiness? _nativeScenePlacementReadinessForSync() =>
+      NativeSceneInputs.deferringReadiness(_latestSessionReadiness);
 
   Future<ARMemoryCloudAnchorHostingResult> _maybeHostCloudAnchors({
     required JejakuMemorySceneSyncResult sceneResult,
