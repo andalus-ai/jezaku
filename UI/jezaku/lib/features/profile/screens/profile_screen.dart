@@ -48,15 +48,15 @@ class ProfileScreen extends ConsumerWidget {
     final savedTrails = ref.watch(savedARTrailsProvider);
     final trailAchievements = ref.watch(arTrailAchievementsProvider);
     final trailLifetimeStats = ref.watch(arTrailLifetimeStatsProvider);
-    final nextTrailAchievement = nextTrailAchievement(trailAchievements);
+    final nextAchievement = nextTrailAchievement(trailAchievements);
     final unlockedTrailAchievementCount =
         trailAchievements.where((achievement) => achievement.isUnlocked).length;
-    final trailAchievementCoachAction = nextTrailAchievement == null
+    final trailAchievementCoachAction = nextAchievement == null
         ? null
         : _trailGoalActionForProfileTile(
             context: context,
             ref: ref,
-            achievement: nextTrailAchievement,
+            achievement: nextAchievement,
             lifetimeStats: trailLifetimeStats,
           );
     final memoriesById = {
@@ -211,7 +211,7 @@ class ProfileScreen extends ConsumerWidget {
                 : _FeatureTileActionButton(
                     buttonKey: ValueKey(
                       'trail_achievement_tile_goal_action_'
-                      '${nextTrailAchievement!.id.name}',
+                      '${nextAchievement!.id.name}',
                     ),
                     action: trailAchievementCoachAction,
                   ),
