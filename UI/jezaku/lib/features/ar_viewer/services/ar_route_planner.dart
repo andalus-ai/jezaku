@@ -1,6 +1,23 @@
 import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
+import 'package:jejaku/features/home/models/anchor_journey_step.dart';
+import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/trails/models/ar_trail_session.dart';
 import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
+
+/// The walls a route runs through: [routeWalls] link at least one stop,
+/// [sourceWall] is where the route started (if known) and [extraWalls] are the
+/// other route walls.
+class ARRouteWalls {
+  const ARRouteWalls({
+    this.routeWalls = const [],
+    this.sourceWall,
+    this.extraWalls = const [],
+  });
+
+  final List<ARWall> routeWalls;
+  final ARWall? sourceWall;
+  final List<ARWall> extraWalls;
+}
 
 /// Picks things out of the viewer's lists for a route or trail: which walls
 /// carry the route, which wall a trail started from, which stop is still
@@ -87,5 +104,68 @@ class ARRoutePlanner {
       return null;
     }
     return routeWalls.isEmpty ? null : routeWalls.first;
+  }
+
+  /// One-based stop number per memory id, in route order. When an id repeats,
+  /// the later position wins. Empty for no route.
+  Map<String, int> trailStopNumbers(List<String> memoryIds) {
+    return {
+      for (var index = 0; index < memoryIds.length; index++)
+        memoryIds[index]: index + 1,
+    };
+  }
+
+  /// Route walls, source wall and the remaining route walls in one pass.
+  ARRouteWalls resolveWalls(
+    List<ARWall> walls, {
+    required List<String> routeMemoryIds,
+    required String? sourceWallId,
+    required ARTrailSession? trailSession,
+  }) {
+    final routeWalls = this.routeWalls(walls, routeMemoryIds);
+    final source = sourceWall(
+      walls,
+      sourceWallId: sourceWallId,
+      trailSession: trailSession,
+      routeWalls: routeWalls,
+    );
+    return ARRouteWalls(
+      routeWalls: routeWalls,
+      sourceWall: source,
+      extraWalls: source == null
+          ? const []
+          : [
+              for (final wall in routeWalls)
+                if (wall.id != source.id) wall,
+            ],
+    );
+  }
+
+  /// The memories named by [memoryIds], in route order; unknown ids are
+  /// skipped.
+  List<AnchorMemory> journeyAnchors(
+    List<AnchorMemory> anchors,
+    List<String> memoryIds,
+  ) {
+    final anchorsById = <String, AnchorMemory>{
+      for (final anchor in anchors) anchor.id: anchor,
+    };
+    return [
+      for (final memoryId in memoryIds)
+        if (anchorsById[memoryId] != null) anchorsById[memoryId]!,
+    ];
+  }
+
+  /// The step for [memoryId], or null.
+  AnchorJourneyStep? journeyStepFor(
+    List<AnchorJourneyStep> steps,
+    String memoryId,
+  ) {
+    for (final step in steps) {
+      if (step.memory.id == memoryId) {
+        return step;
+      }
+    }
+    return null;
   }
 }
