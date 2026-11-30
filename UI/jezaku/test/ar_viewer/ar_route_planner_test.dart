@@ -335,4 +335,92 @@ void main() {
       expect(_planner.journeyStepFor(const [], 'a'), isNull);
     });
   });
+
+  group('activeAnchors', () {
+    List<String> ids(List<ARMemoryProjection> list) =>
+        [for (final a in list) a.memory.id];
+
+    test('without a trail keeps the first eight anchors', () {
+      final anchors = _projections([for (var i = 0; i < 12; i++) 'm$i']);
+
+      final active = _planner.activeAnchors(
+        anchors,
+        trailStopNumbers: const {},
+        routeMemoryIds: const [],
+        focusedMemoryId: null,
+      );
+
+      expect(ids(active), ids(anchors.take(8).toList()));
+    });
+
+    test('adds the focused anchor when it would be cut', () {
+      final anchors = _projections([for (var i = 0; i < 12; i++) 'm$i']);
+      final cut = anchors.last.memory.id;
+
+      final active = _planner.activeAnchors(
+        anchors,
+        trailStopNumbers: const {},
+        routeMemoryIds: const [],
+        focusedMemoryId: cut,
+      );
+
+      expect(active, hasLength(9));
+      expect(active.last.memory.id, cut);
+    });
+
+    test('does not duplicate a focused anchor that is already active', () {
+      final anchors = _projections(['a', 'b', 'c']);
+      final focused = anchors.first.memory.id;
+
+      final active = _planner.activeAnchors(
+        anchors,
+        trailStopNumbers: const {},
+        routeMemoryIds: const [],
+        focusedMemoryId: focused,
+      );
+
+      expect(ids(active), ids(anchors));
+    });
+
+    test('an unknown focused id adds nothing', () {
+      final anchors = _projections(['a', 'b']);
+
+      final active = _planner.activeAnchors(
+        anchors,
+        trailStopNumbers: const {},
+        routeMemoryIds: const [],
+        focusedMemoryId: 'zzz',
+      );
+
+      expect(ids(active), ids(anchors));
+    });
+
+    test('on a trail returns its stops in route order, not capped', () {
+      final names = [for (var i = 0; i < 10; i++) 's$i'];
+      final anchors = _projections([...names, 'extra']);
+      final route = names.reversed.toList();
+
+      final active = _planner.activeAnchors(
+        anchors,
+        trailStopNumbers: _planner.trailStopNumbers(route),
+        routeMemoryIds: route,
+        focusedMemoryId: null,
+      );
+
+      expect(ids(active), route);
+    });
+
+    test('on a trail skips stops that are not viewable', () {
+      final anchors = _projections(['a', 'c']);
+
+      final active = _planner.activeAnchors(
+        anchors,
+        trailStopNumbers: _planner.trailStopNumbers(['a', 'b', 'c']),
+        routeMemoryIds: ['a', 'b', 'c'],
+        focusedMemoryId: null,
+      );
+
+      expect(ids(active), ['a', 'c']);
+    });
+  });
 }

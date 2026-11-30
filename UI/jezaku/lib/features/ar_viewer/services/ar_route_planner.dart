@@ -168,4 +168,42 @@ class ARRoutePlanner {
     }
     return null;
   }
+
+  /// How many free-roaming (non-trail) anchors the viewer works with at once.
+  static const int maxFreeAnchors = 8;
+
+  /// The anchors the viewer actively shows, from the viewable [anchors].
+  ///
+  /// Without a trail (empty [trailStopNumbers]) this is the first
+  /// [maxFreeAnchors], plus the focused anchor when it would otherwise be cut
+  /// so a recenter target is never lost. On a trail it is the trail's stops in
+  /// route order, skipping any that are not viewable, however many there are.
+  List<ARMemoryProjection> activeAnchors(
+    List<ARMemoryProjection> anchors, {
+    required Map<String, int> trailStopNumbers,
+    required List<String> routeMemoryIds,
+    required String? focusedMemoryId,
+  }) {
+    if (trailStopNumbers.isEmpty) {
+      final active = anchors.take(maxFreeAnchors).toList(growable: true);
+      if (focusedMemoryId != null &&
+          !active.any((anchor) => anchor.memory.id == focusedMemoryId)) {
+        for (final anchor in anchors) {
+          if (anchor.memory.id == focusedMemoryId) {
+            active.add(anchor);
+            break;
+          }
+        }
+      }
+      return active;
+    }
+
+    final anchorsById = <String, ARMemoryProjection>{
+      for (final anchor in anchors) anchor.memory.id: anchor,
+    };
+    return [
+      for (final memoryId in routeMemoryIds)
+        if (anchorsById[memoryId] != null) anchorsById[memoryId]!,
+    ];
+  }
 }
