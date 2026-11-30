@@ -4,7 +4,7 @@ import 'package:jejaku/features/home/states/viewer_location_provider.dart';
 import 'package:jejaku/features/virtual_wall/widgets/manage_linked_anchors_dialog.dart';
 import 'package:jejaku/features/virtual_wall/widgets/wall_route_authoring_widgets.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTextField;
 
 class WallDraft {
   const WallDraft({
@@ -59,13 +59,11 @@ class _CreateWallDialogState extends ConsumerState<CreateWallDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(
+            JzTextField(
               key: const ValueKey('wall_title_field'),
               controller: _titleController,
-              decoration: InputDecoration(
-                labelText: 'Title',
-                errorText: _showTitleError ? 'Title required' : null,
-              ),
+              label: 'Title',
+              errorText: _showTitleError ? 'Title required' : null,
               onChanged: (_) {
                 if (_showTitleError) {
                   setState(() => _showTitleError = false);
@@ -73,13 +71,11 @@ class _CreateWallDialogState extends ConsumerState<CreateWallDialog> {
               },
             ),
             const SizedBox(height: JzSpacing.md),
-            TextField(
+            JzTextField(
               key: const ValueKey('wall_description_field'),
               controller: _descriptionController,
               maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: 'Description',
-              ),
+              label: 'Description',
             ),
             const SizedBox(height: JzSpacing.md),
             SegmentedButton<bool>(

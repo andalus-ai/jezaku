@@ -1,6 +1,6 @@
 import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTextField;
 
 class WallItemDraft {
   const WallItemDraft({
@@ -55,15 +55,13 @@ class _AddWallItemDialogState extends State<AddWallItemDialog> {
             },
           ),
           const SizedBox(height: JzSpacing.md),
-          TextField(
+          JzTextField(
             key: const ValueKey('wall_item_content_field'),
             controller: _contentController,
             minLines: 2,
             maxLines: 3,
-            decoration: InputDecoration(
-              labelText: 'Content',
-              errorText: _showContentError ? 'Content required' : null,
-            ),
+            label: 'Content',
+            errorText: _showContentError ? 'Content required' : null,
             onChanged: (_) {
               if (_showContentError) {
                 setState(() => _showContentError = false);

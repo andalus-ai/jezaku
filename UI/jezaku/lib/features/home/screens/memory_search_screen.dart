@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzEmptyState, JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart'
+    show JzEmptyState, JzSpacing, JzTextField;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/home/models/anchor_journey_step.dart';
@@ -74,22 +75,19 @@ class _MemorySearchScreenState extends ConsumerState<MemorySearchScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-            child: TextField(
+            child: JzTextField(
               controller: _queryController,
               autofocus: true,
               textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'Search title, caption, media, or location',
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: _queryController.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Clear search',
-                        icon: const Icon(Icons.close),
-                        onPressed: _queryController.clear,
-                      ),
-                border: const OutlineInputBorder(),
-              ),
+              hint: 'Search title, caption, media, or location',
+              prefix: const Icon(Icons.search),
+              suffix: _queryController.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear search',
+                      icon: const Icon(Icons.close),
+                      onPressed: _queryController.clear,
+                    ),
             ),
           ),
           SizedBox(

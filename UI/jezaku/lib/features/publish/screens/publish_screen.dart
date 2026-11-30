@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTextField;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/features/camera/models/capture_sensor_snapshot.dart';
 import 'package:jejaku/features/camera/states/capture_session_provider.dart';
@@ -67,14 +67,11 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
             recordingQualityReviewAccepted: _acceptedRecordingQualityReview,
           ),
           const SizedBox(height: JzSpacing.lg),
-          TextField(
+          JzTextField(
             key: const ValueKey('publish_caption_field'),
             controller: _captionController,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Caption',
-              border: OutlineInputBorder(),
-            ),
+            label: 'Caption',
           ),
           const SizedBox(height: 20),
           Text(

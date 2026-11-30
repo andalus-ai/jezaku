@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTextField;
 
 /// Text field plus send button pinned to the bottom of a comment thread.
 ///
@@ -56,15 +56,12 @@ class _CommentComposerState extends State<CommentComposer> {
       child: Row(
         children: [
           Expanded(
-            child: TextField(
+            child: JzTextField(
               key: const ValueKey('comment_field'),
               controller: _controller,
               textInputAction: TextInputAction.send,
               onSubmitted: (_) => _submit(),
-              decoration: InputDecoration(
-                hintText: widget.hintText,
-                border: const OutlineInputBorder(),
-              ),
+              hint: widget.hintText,
             ),
           ),
           const SizedBox(width: JzSpacing.sm),

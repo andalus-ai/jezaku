@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTextField;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../states/chat_message_provider.dart';
@@ -78,19 +78,16 @@ class _MessagesScreenState extends ConsumerState<MessagesScreen> {
               ),
               const SizedBox(height: JzSpacing.sm),
             ],
-            TextField(
+            JzTextField(
               controller: _messageController,
               textInputAction: TextInputAction.send,
               onChanged: _syncDraftState,
               onSubmitted: (_) => _sendMessage(),
-              decoration: InputDecoration(
-                hintText: 'Message',
-                suffixIcon: IconButton(
-                  tooltip: 'Send message',
-                  icon: const Icon(Icons.send),
-                  onPressed: _hasDraft ? _sendMessage : null,
-                ),
-                border: const OutlineInputBorder(),
+              hint: 'Message',
+              suffix: IconButton(
+                tooltip: 'Send message',
+                icon: const Icon(Icons.send),
+                onPressed: _hasDraft ? _sendMessage : null,
               ),
             ),
           ],

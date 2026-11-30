@@ -4,7 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:jejaku/features/settings/services/settings_diagnostics_formatters.dart';
 import 'package:jejaku/features/settings/widgets/diagnostics_value_row.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
+import 'package:jezaku_ds/jezaku_ds.dart'
+    show JzSpacing, JzTextField, JzTypography;
 
 class ARDiagnosticsCacheSettingsTile extends StatelessWidget {
   const ARDiagnosticsCacheSettingsTile({
@@ -190,14 +191,10 @@ class _ARDiagnosticsCacheSheetState extends State<ARDiagnosticsCacheSheet> {
               value: diagnosticsReport.cacheStatusLabel,
             ),
             const SizedBox(height: JzSpacing.md),
-            TextField(
+            JzTextField(
               key: const ValueKey('ar_diagnostics_timeline_search_field'),
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-                isDense: true,
-                labelText: 'Search timeline',
-                prefixIcon: Icon(Icons.search),
-              ),
+              label: 'Search timeline',
+              prefix: const Icon(Icons.search),
               onChanged: (value) {
                 setState(() {
                   _timelineQuery = value;

@@ -1,3 +1,4 @@
+import 'package:jezaku_ds/jezaku_ds.dart' show JzTextField;
 import 'package:material_ui/material_ui.dart';
 
 class InviteMemberDialog extends StatefulWidget {
@@ -21,13 +22,11 @@ class _InviteMemberDialogState extends State<InviteMemberDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Invite member'),
-      content: TextField(
+      content: JzTextField(
         key: const ValueKey('wall_invitee_field'),
         controller: _inviteeController,
-        decoration: InputDecoration(
-          labelText: 'Name or email',
-          errorText: _showInviteeError ? 'Invitee required' : null,
-        ),
+        label: 'Name or email',
+        errorText: _showInviteeError ? 'Invitee required' : null,
         onChanged: (_) {
           if (_showInviteeError) {
             setState(() => _showInviteeError = false);

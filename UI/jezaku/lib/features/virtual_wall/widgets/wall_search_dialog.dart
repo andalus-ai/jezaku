@@ -1,3 +1,4 @@
+import 'package:jezaku_ds/jezaku_ds.dart' show JzTextField;
 import 'package:material_ui/material_ui.dart';
 
 class WallSearchDialog extends StatefulWidget {
@@ -24,14 +25,12 @@ class _WallSearchDialogState extends State<WallSearchDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Search walls'),
-      content: TextField(
+      content: JzTextField(
         key: const ValueKey('wall_search_field'),
         controller: _queryController,
         autofocus: true,
         textInputAction: TextInputAction.search,
-        decoration: const InputDecoration(
-          labelText: 'Title or description',
-        ),
+        label: 'Title or description',
         onSubmitted: (_) => _applySearch(),
       ),
       actions: [
