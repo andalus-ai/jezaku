@@ -42,7 +42,9 @@ import 'package:jejaku/features/ar_viewer/services/cloud_anchor_scheduler.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_geospatial_quality_monitor.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_scene_diagnostics_export_bundle_store.dart';
 import 'package:jejaku/features/ar_viewer/services/hanging_frame_capture.dart';
+import 'package:jejaku/features/ar_viewer/services/native_scene_diagnostics_policy.dart';
 import 'package:jejaku/features/ar_viewer/services/native_scene_sync_loop.dart';
+import 'package:jejaku/features/ar_viewer/services/native_scene_sync_runner.dart';
 import 'package:jejaku/features/ar_viewer/services/native_session_placement_planner.dart';
 import 'package:jejaku/features/ar_viewer/services/post_frame_coalescer.dart';
 import 'package:jejaku/features/ar_viewer/services/viewer_geo.dart';
@@ -182,6 +184,26 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
   ARSessionReadiness? _latestSessionReadiness;
   final CloudAnchorHostCoordinator _cloudAnchorHost =
       CloudAnchorHostCoordinator();
+  late final NativeSceneSyncRunner _sceneSyncRunner = NativeSceneSyncRunner(
+    syncService: _nativeSceneSyncService,
+    hostingService: _cloudAnchorHostingService,
+    hostCoordinator: _cloudAnchorHost,
+    scheduler: _cloudAnchorScheduler,
+    diagnosticsSessionId: _diagnosticsSessionId,
+    diagnosticsSessionStartedAt: _diagnosticsSessionStartedAt,
+    isCurrentScene: (scene) => mounted && scene == _nativeMemoryScene,
+    cloudAnchorsEnabled: () => _nativeCloudAnchorsEnabled,
+    cloudAnchorManager: () => _nativeCloudAnchorManager,
+    unsupportedSessionFeatureKeys: () => _unsupportedNativeSessionFeatureKeys,
+    onSynced: (request, scene, tookMs) => _logSceneSync(
+      scene: scene,
+      memories: request.memories,
+      sessionPlacements: request.sessionPlacementsByMemoryId,
+      tookMs: tookMs,
+    ),
+    onHostedRecords: _attachHostedCloudAnchorRecords,
+    publishDiagnostics: _publishNativeSceneDiagnostics,
+  );
   final GlobalKey _arVisualOverlayRecordingBoundaryKey = GlobalKey(
     debugLabel: 'ar_visual_overlay_recording_boundary',
   );
@@ -1104,126 +1126,38 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     );
     return NativeSceneSyncAttempt(
       fingerprint: fingerprint,
-      run: () => _runNativeSceneSync(
-        scene: scene,
-        memories: memories,
-        origin: origin,
-        mediaPreviewBytesByMemoryId: mediaPreviewBytesByMemoryId,
-        mediaIdsByMemoryId: mediaIdsByMemoryId,
-        sessionPlacementsByMemoryId: sessionPlacementsByMemoryId,
+      run: () => _sceneSyncRunner.run(
+        NativeSceneSyncRequest(
+          scene: scene,
+          memories: memories,
+          origin: origin,
+          mediaPreviewBytesByMemoryId: mediaPreviewBytesByMemoryId,
+          mediaIdsByMemoryId: mediaIdsByMemoryId,
+          sessionPlacementsByMemoryId: sessionPlacementsByMemoryId,
+          nativeSessionStartedAt: _nativeSessionStartedAt,
+          cloudAnchorManager:
+              _nativeCloudAnchorsEnabled ? _nativeCloudAnchorManager : null,
+          placementReadiness:
+              NativeSceneInputs.deferringReadiness(_latestSessionReadiness),
+          modelPreflight: ref.read(arMemoryModelPreflightProvider),
+        ),
       ),
     );
   }
 
-  /// Pushes one snapshot to the native scene. Returns `false` when the screen
-  /// went away or the scene was replaced mid-flight.
-  Future<bool> _runNativeSceneSync({
-    required JejakuMemoryARScene scene,
-    required List<AnchorMemory> memories,
-    required JejakuGeoOrigin origin,
-    required Map<String, Uint8List> mediaPreviewBytesByMemoryId,
-    required Map<String, String> mediaIdsByMemoryId,
-    required Map<String, ARMemorySessionPlacement>
-        sessionPlacementsByMemoryId,
-  }) async {
-    final placementReadiness = _nativeScenePlacementReadinessForSync();
-    final syncTimer = Stopwatch()..start();
-    final outcome = await _nativeSceneSyncService.sync(
-      scene: scene,
-      origin: origin,
-      memories: memories,
-      cloudAnchorManager:
-          _nativeCloudAnchorsEnabled ? _nativeCloudAnchorManager : null,
-      placementReadiness: placementReadiness,
-      mediaPreviewBytesByMemoryId: mediaPreviewBytesByMemoryId,
-      mediaIdsByMemoryId: mediaIdsByMemoryId,
-      sessionPlacementsByMemoryId: sessionPlacementsByMemoryId,
-      modelPreflight: ref.read(arMemoryModelPreflightProvider),
-      nativeSessionStartedAt: _nativeSessionStartedAt,
-    );
-    _logSceneSync(
-      scene: outcome.scene,
-      memories: memories,
-      sessionPlacements: sessionPlacementsByMemoryId,
-      tookMs: syncTimer.elapsedMilliseconds,
-    );
-    if (!mounted || scene != _nativeMemoryScene) {
-      return false;
+  void _attachHostedCloudAnchorRecords(List<JejakuMemoryCloudAnchor> records) {
+    if (!mounted) {
+      return;
     }
-    final hostingResult = outcome.scene.isPlacementDeferred
-        ? const ARMemoryCloudAnchorHostingResult()
-        : await _maybeHostCloudAnchors(
-            sceneResult: outcome.scene,
-            memories: memories,
-          );
-    if (!mounted || scene != _nativeMemoryScene) {
-      return false;
+    final controller = ref.read(nearbyAnchorsProvider.notifier);
+    for (final record in records) {
+      controller.attachCloudAnchorRecord(
+        memoryId: record.memoryId,
+        localAnchorId: record.localAnchorId,
+        cloudAnchorId: record.cloudAnchorId,
+        expiresAt: record.expiresAt,
+      );
     }
-    final retryDecision = outcome.scene.isPlacementDeferred
-        ? null
-        : _cloudAnchorScheduler.scheduleRetry({
-            ...outcome.cloudAnchors.unresolvedMemoryIds,
-            ...hostingResult.failedMemoryIds,
-          });
-    if (outcome.scene.isPlacementDeferred) {
-      _cloudAnchorScheduler.cancelRetry();
-    }
-    _publishNativeSceneDiagnostics(
-      ARMemorySceneDiagnostics.fromSync(
-        sessionId: _diagnosticsSessionId,
-        scene: outcome.scene,
-        memories: memories,
-        resolution: outcome.cloudAnchors,
-        hosting: hostingResult,
-        modelPreflight: outcome.modelPreflight,
-        cloudAnchorsEnabled: _nativeCloudAnchorsEnabled,
-        syncedAt: DateTime.now(),
-        nextCloudAnchorRetryDelay: retryDecision?.delay,
-        cloudAnchorRetryAttempt: _cloudAnchorScheduler.retryState.attempt,
-        nextCloudAnchorMaintenanceAt: _cloudAnchorScheduler.maintenanceCheckAt,
-        sessionStartedAt: _diagnosticsSessionStartedAt,
-        unsupportedSessionFeatureKeys: _unsupportedNativeSessionFeatureKeys,
-      ),
-    );
-    return true;
-  }
-
-  ARSessionReadiness? _nativeScenePlacementReadinessForSync() =>
-      NativeSceneInputs.deferringReadiness(_latestSessionReadiness);
-
-  Future<ARMemoryCloudAnchorHostingResult> _maybeHostCloudAnchors({
-    required JejakuMemorySceneSyncResult sceneResult,
-    required List<AnchorMemory> memories,
-  }) async {
-    final manager = _nativeCloudAnchorManager;
-    if (sceneResult.isPlacementDeferred ||
-        !_nativeCloudAnchorsEnabled ||
-        manager == null) {
-      return const ARMemoryCloudAnchorHostingResult();
-    }
-    return _cloudAnchorHost.host(
-      active: sceneResult.active,
-      hostCall: (hostable) =>
-          _cloudAnchorHostingService.hostMissingCloudAnchorsWithReport(
-        manager: manager,
-        memories: memories,
-        placedMemories: hostable,
-      ),
-      onRecords: (records) {
-        if (!mounted) {
-          return;
-        }
-        final controller = ref.read(nearbyAnchorsProvider.notifier);
-        for (final record in records) {
-          controller.attachCloudAnchorRecord(
-            memoryId: record.memoryId,
-            localAnchorId: record.localAnchorId,
-            cloudAnchorId: record.cloudAnchorId,
-            expiresAt: record.expiresAt,
-          );
-        }
-      },
-    );
   }
 
   void _resyncNativeScene() {
@@ -1260,15 +1194,10 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     final current = _sceneDiagnosticsForSession(
       ref.read(arMemorySceneDiagnosticsProvider),
     );
-    final next = current.hasNativeSceneFailure &&
-            diagnostics.isNativePlacementDeferred &&
-            !diagnostics.hasNativeSceneFailure
-        ? diagnostics.copyWith(
-            nativeSceneFailureMessage: current.nativeSceneFailureMessage,
-            nativeSceneFailedAt: current.nativeSceneFailedAt,
-          )
-        : diagnostics;
-    _diagnosticsController.updateForSession(_diagnosticsSessionId, next);
+    _diagnosticsController.updateForSession(
+      _diagnosticsSessionId,
+      diagnosticsKeepingNativeFailure(current: current, next: diagnostics),
+    );
   }
 
   void _publishNativeSceneFailure(Object error) {
@@ -1288,10 +1217,8 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
   ARMemorySceneDiagnostics _sceneDiagnosticsForSession(
     ARMemorySceneDiagnostics diagnostics,
   ) {
-    if (diagnostics.sessionId == _diagnosticsSessionId) {
-      return diagnostics;
-    }
-    return ARMemorySceneDiagnostics.sessionStarted(
+    return diagnosticsForSession(
+      diagnostics,
       sessionId: _diagnosticsSessionId,
       startedAt: _diagnosticsSessionStartedAt,
     );
