@@ -122,17 +122,23 @@ public class AdminAuditWriter {
         if (!Set.of("ALLOWED", "DENIED", "FAILED").contains(event.outcome())) {
             throw new IllegalArgumentException("outcome must be ALLOWED, DENIED, or FAILED");
         }
-        if ((event.scopeType() == null) != (event.scopeId() == null)
-                || ("PLATFORM".equals(event.scopeType()) && event.scopeId() != null)) {
-            throw new IllegalArgumentException("scope type and identifier must be supplied together");
-        }
-        if (event.scopeType() != null) {
+        if (event.scopeType() == null) {
+            if (event.scopeId() != null) {
+                throw new IllegalArgumentException("scopeId requires scopeType");
+            }
+        } else {
             require(event.scopeType(), "scopeType", 24);
             if (!Set.of("PLATFORM", "TENANT", "JURISDICTION", "RESOURCE").contains(event.scopeType())) {
                 throw new IllegalArgumentException("unsupported scopeType");
             }
+            if ("PLATFORM".equals(event.scopeType())) {
+                if (event.scopeId() != null) {
+                    throw new IllegalArgumentException("PLATFORM scope must not have a scopeId");
+                }
+            } else {
+                require(event.scopeId(), "scopeId", 256);
+            }
         }
-        requireOptional(event.scopeId(), "scopeId", 256);
     }
 
     private static Map<String, String> safeMetadata(Map<String, String> metadata) {
@@ -141,7 +147,8 @@ public class AdminAuditWriter {
             return safe;
         }
         metadata.forEach((key, value) -> {
-            if (SAFE_METADATA_KEYS.contains(key) && value != null && value.length() <= 120) {
+            if (SAFE_METADATA_KEYS.contains(key) && value != null
+                    && value.matches("[A-Za-z0-9._:-]{1,120}")) {
                 safe.put(key, value);
             }
         });
