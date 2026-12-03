@@ -236,3 +236,19 @@ Backend audit findings:
 - No client-side role, tenant, jurisdiction or resource value is an authorization source. Each owning service must authorize and audit every request.
 
 Flutter formatting, analyzer and widget tests have not been run in a Flutter-enabled environment. No backend endpoint was added or invoked in this slice.
+
+
+## UX-A5 — Identity and authorization foundation (initial policy slice)
+
+Implemented in `Backend/identity/`:
+- `AdminAccessPolicy`: pure Java deny-by-default permission evaluation using a trusted subject, stable permission key, domain-resolved resource scope, trusted grant collection and server time.
+- Scope rules: platform grants cover narrower scopes; tenant, jurisdiction and resource grants match only the same type and exact identifier.
+- Delegation requires the grantor to hold both `admin.roles.assign` and the permission being delegated at the requested scope; self-grant is denied.
+- Unknown permissions, unsupported scopes, inactive grants and expired/future grants deny.
+- `AdminApprovalPolicy`: requires distinct requester/approver principals, approved and unexpired state, and exact SHA-256 payload-digest match.
+- Added unit tests for scope isolation, platform coverage, grant status/validity, delegation and approval invariants.
+- Added `Backend/identity/docs/admin-policy-primitives.md` documenting the exact implementation boundary.
+
+**Deliberate non-goals:** no admin REST endpoints, no operator/grant repositories, no migrations, no role seeding, no JWT role claims and no audit implementation were added. The Identity module still uses in-memory account/session maps and has no selected durable persistence adapter for these records. The new policy classes are not wired into live requests. Production integration remains blocked on database/migration selection, transactional audit/outbox, account-reference constraints, trusted scope resolution, bootstrap/recovery, approval lifecycle and security integration tests.
+
+Maven tests were added but have not been run in this environment. Run from `Backend/`: `./mvnw -pl identity -am test`.
