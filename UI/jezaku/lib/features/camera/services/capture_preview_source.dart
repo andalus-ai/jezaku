@@ -20,10 +20,15 @@ Future<Uint8List?> captureRenderedPreview({
   SafeCapturePreviewService renderer = const SafeCapturePreviewService(),
   DateTime Function()? now,
 }) async {
-  final liveBytes = await captureLive()?.timeout(
-    timeout,
-    onTimeout: () => null,
-  );
+  final live = captureLive();
+  // Re-wrap so the timeout's `null` is valid whatever the runtime type of the
+  // camera's future is (a `Future<Uint8List>` would reject it).
+  final liveBytes = live == null
+      ? null
+      : await Future<Uint8List?>.value(live).timeout(
+          timeout,
+          onTimeout: () => null,
+        );
   if (liveBytes != null && liveBytes.isNotEmpty) {
     return liveBytes;
   }
