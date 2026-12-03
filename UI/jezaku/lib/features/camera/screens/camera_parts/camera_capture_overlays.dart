@@ -1,36 +1,5 @@
 part of '../camera_screen.dart';
 
-class _ImportCandidateTile extends StatelessWidget {
-  const _ImportCandidateTile({
-    required this.candidate,
-    required this.onTap,
-  });
-
-  final ImportedCaptureCandidate candidate;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: CircleAvatar(
-        backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-        child: Icon(
-          Icons.photo_library_outlined,
-          color: Theme.of(context).colorScheme.onPrimaryContainer,
-        ),
-      ),
-      title: Text(candidate.title),
-      subtitle: Text(
-        '${candidate.description}\n${candidate.metadataSummary}',
-      ),
-      isThreeLine: true,
-      trailing: const Icon(Icons.chevron_right),
-      onTap: onTap,
-    );
-  }
-}
-
 class _CaptureARObjectsOverlay extends StatelessWidget {
   const _CaptureARObjectsOverlay({
     required this.anchors,
