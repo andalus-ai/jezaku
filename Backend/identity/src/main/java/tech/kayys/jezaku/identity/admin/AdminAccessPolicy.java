@@ -110,7 +110,7 @@ public final class AdminAccessPolicy {
             Map.entry("admin.operators.read", EnumSet.of(ScopeType.PLATFORM)),
             Map.entry("admin.operators.manage", EnumSet.of(ScopeType.PLATFORM)),
             Map.entry("admin.roles.read", EnumSet.of(ScopeType.PLATFORM)),
-            Map.entry("admin.roles.assign", EnumSet.of(ScopeType.PLATFORM, ScopeType.TENANT)),
+            Map.entry("admin.roles.assign", EnumSet.allOf(ScopeType.class)),
             Map.entry("admin.audit.read", EnumSet.allOf(ScopeType.class)),
             Map.entry("admin.moderation.read", EnumSet.of(ScopeType.TENANT, ScopeType.RESOURCE)),
             Map.entry("admin.moderation.review", EnumSet.of(ScopeType.TENANT, ScopeType.RESOURCE)),
