@@ -119,6 +119,7 @@ public class AdminAuditWriter {
         requireOptional(event.targetId(), "targetId", 256);
         requireOptional(event.justification(), "justification", 500);
         requireOptional(event.requestId(), "requestId", 128);
+        require(event.outcome(), "outcome", 16);
         if (!Set.of("ALLOWED", "DENIED", "FAILED").contains(event.outcome())) {
             throw new IllegalArgumentException("outcome must be ALLOWED, DENIED, or FAILED");
         }
