@@ -1,6 +1,6 @@
 # Identity Service: Administrative Access Control
 
-This document defines the intended identity-service responsibilities for Jezaku administration. It does not describe implemented endpoints.
+This document defines the intended identity-service responsibilities for Jezaku administration. It does not describe implemented endpoints. Pure Java authorization and approval policy primitives are now implemented; durable storage, application services and protected admin endpoints remain unimplemented. See [admin-policy-primitives.md](admin-policy-primitives.md).
 
 ## Ownership
 
@@ -31,7 +31,7 @@ Follow [the admin identity/access/audit contract](../../../docs/admin-identity-a
 - Use durable migrations and test revocation across multiple application instances.
 - Keep service-to-service scopes separate from human operator grants.
 
-## Implementation prerequisites
+## Current implementation status\n\nThe module contains framework-free `AdminAccessPolicy` and `AdminApprovalPolicy` classes with unit tests. They evaluate only caller-supplied trusted inputs and do not load or persist grants. They are not wired into `IdentityResource`, `AuthFilter` or any live endpoint. This is intentional until durable repositories and service-level authorization are in place.\n\n## Implementation prerequisites
 
 Before adding runtime entities/resources:
 1. Select and document the identity service's durable persistence and migration approach.
