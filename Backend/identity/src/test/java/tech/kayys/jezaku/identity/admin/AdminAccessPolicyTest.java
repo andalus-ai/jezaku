@@ -77,6 +77,16 @@ class AdminAccessPolicyTest {
                 "admin.moderation.review", TENANT_B, grants, NOW).allowed());
         assertFalse(AdminAccessPolicy.canDelegate("operator-1", "operator-1",
                 "admin.moderation.review", TENANT_A, grants, NOW).allowed());
+
+        var jurisdiction = new AdminAccessPolicy.ResourceScope(
+                AdminAccessPolicy.ScopeType.JURISDICTION, "jurisdiction-7");
+        var jurisdictionGrants = List.of(
+                grant("operator-1", "admin.roles.assign", PLATFORM,
+                        AdminAccessPolicy.GrantStatus.ACTIVE, NOW.minusSeconds(60), null),
+                grant("operator-1", "admin.safety.restrictions.propose", jurisdiction,
+                        AdminAccessPolicy.GrantStatus.ACTIVE, NOW.minusSeconds(60), null));
+        assertTrue(AdminAccessPolicy.canDelegate("operator-1", "operator-3",
+                "admin.safety.restrictions.propose", jurisdiction, jurisdictionGrants, NOW).allowed());
     }
 
     @Test
