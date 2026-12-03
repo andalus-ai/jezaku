@@ -1,6 +1,6 @@
 # Jezaku Admin Identity, Access Control and Audit Contract
 
-> **Status:** Design contract for Phase 2. This is not an implementation claim. Runtime role grants, durable audit storage, and admin endpoints are not yet present.
+> **Status:** Design contract for Phase 2. Pure Java policy primitives for permission/scope evaluation and approval validation now exist in the Identity module. Runtime role grants, durable persistence, audit storage, operator lifecycle and admin endpoints are not yet present.
 
 ## 1. Existing foundation and gaps
 
@@ -235,7 +235,7 @@ All collection routes require bounded pagination and allowlisted filters/sorts. 
 - No secrets or sensitive user content in audit/log responses.
 - Pagination, export and batch endpoints enforce identical scope checks.
 
-## 11. Delivery order
+## 11. Current code status\n\nImplemented in `Backend/identity`: framework-free `AdminAccessPolicy` and `AdminApprovalPolicy` primitives with unit tests for exact scope matching, platform coverage, grant status/expiry, delegation boundaries, independent approval and payload digest binding. See [Identity admin policy primitives](../Backend/identity/docs/admin-policy-primitives.md). These classes are not connected to HTTP resources or persistence and must not be treated as production authorization until trusted repositories, domain scope resolution and audit transactions are implemented.\n\n## 12. Delivery order
 
 1. Choose durable persistence and migration conventions for identity.
 2. Implement permission/scope policy primitives and test them independently.
