@@ -85,4 +85,22 @@ class AdminAccessPolicyTest {
         assertTrue(AdminAccessPolicy.requiresIndependentApproval("admin.configuration.propose"));
         assertFalse(AdminAccessPolicy.requiresIndependentApproval("admin.audit.read"));
     }
+    @Test
+    void futureDatedGrantDoesNotAuthorizeBeforeItsStart() {
+        var future = grant("operator-1", "admin.moderation.review", TENANT_A,
+                AdminAccessPolicy.GrantStatus.ACTIVE, NOW.plusSeconds(1), null);
+        assertEquals(AdminAccessPolicy.DenialReason.NO_MATCHING_GRANT,
+                AdminAccessPolicy.evaluate("operator-1", "admin.moderation.review",
+                        TENANT_A, List.of(future), NOW).reason());
+    }
+
+    @Test
+    void malformedScopeAndGrantExpiryAreRejectedAtConstruction() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new AdminAccessPolicy.ResourceScope(AdminAccessPolicy.ScopeType.TENANT, " "));
+        assertThrows(IllegalArgumentException.class, () ->
+                new AdminAccessPolicy.AdminGrant("operator-1", "admin.audit.read", PLATFORM,
+                        AdminAccessPolicy.GrantStatus.ACTIVE, NOW, NOW));
+    }
+
 }
