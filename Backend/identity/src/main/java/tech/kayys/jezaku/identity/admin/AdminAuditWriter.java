@@ -10,6 +10,7 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -76,7 +77,7 @@ public class AdminAuditWriter {
              PreparedStatement audit = connection.prepareStatement(auditSql);
              PreparedStatement outbox = connection.prepareStatement(outboxSql)) {
             audit.setObject(1, eventId);
-            audit.setObject(2, occurredAt);
+            audit.setTimestamp(2, Timestamp.from(occurredAt));
             audit.setString(3, input.actorSubjectId());
             audit.setString(4, input.clientId());
             audit.setString(5, input.action());
@@ -96,8 +97,8 @@ public class AdminAuditWriter {
             outbox.setObject(1, outboxId);
             outbox.setObject(2, eventId);
             outbox.setString(3, "admin.audit.recorded");
-            outbox.setObject(4, occurredAt);
-            outbox.setObject(5, occurredAt);
+            outbox.setTimestamp(4, Timestamp.from(occurredAt));
+            outbox.setTimestamp(5, Timestamp.from(occurredAt));
             outbox.executeUpdate();
             return new AppendResult(eventId, occurredAt);
         } catch (SQLException exception) {
@@ -122,7 +123,7 @@ public class AdminAuditWriter {
             throw new IllegalArgumentException("outcome must be ALLOWED, DENIED, or FAILED");
         }
         if ((event.scopeType() == null) != (event.scopeId() == null)
-                && !"PLATFORM".equals(event.scopeType())) {
+                || ("PLATFORM".equals(event.scopeType()) && event.scopeId() != null)) {
             throw new IllegalArgumentException("scope type and identifier must be supplied together");
         }
         if (event.scopeType() != null) {
