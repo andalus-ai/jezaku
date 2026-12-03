@@ -1,6 +1,6 @@
 # Jezaku Admin Identity, Access Control and Audit Contract
 
-> **Status:** Design contract for Phase 2. Pure Java policy primitives for permission/scope evaluation and approval validation now exist in the Identity module. Runtime role grants, durable persistence, audit storage, operator lifecycle and admin endpoints are not yet present.
+> **Status:** Design contract with UX-A5 policy primitives and the initial UX-A6 PostgreSQL schema/audit writer implemented. Grant lifecycle services, account persistence, outbox dispatch and admin endpoints remain unimplemented.
 
 ## 1. Existing foundation and gaps
 
@@ -247,3 +247,8 @@ All collection routes require bounded pagination and allowlisted filters/sorts. 
 8. Add deployment bootstrap/recovery runbook and security review.
 
 Do not ship UI mutations before steps 1–5 are complete.
+
+
+## UX-A6 implementation status
+
+Identity now has a PostgreSQL/Flyway migration for operator profiles, role/permission catalogues, scoped grants, approvals, append-only audit events and an outbox table. `AdminAuditWriter` writes the audit row and outbox reference in one transaction. The Identity account/session model remains in-memory, so subject references are not database foreign keys. The migration is enabled for production startup only; dev/test database activation is intentionally disabled pending fixtures. No grant repositories, lifecycle services, dispatcher or admin REST endpoints were added. See [Identity persistence and audit foundation](../Backend/identity/docs/admin-persistence-and-audit.md) for schema details and release gates.
