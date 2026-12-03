@@ -64,3 +64,10 @@ The policy validates SHA-256 hexadecimal digest shape but does not compute or pe
 7. Add resource-server integration tests for anonymous, non-operator, wrong-permission, wrong-scope, revoked-grant and audit-failure paths.
 
 Until these gates are met, the policy classes must not be wired into live admin endpoints.
+
+
+## UX-A6 persistence foundation
+
+The Identity module now includes a PostgreSQL/Flyway V1 schema for operator profiles, permission and role catalogues, scoped grants, approval evidence, append-only audit events and outbox delivery state. `AdminAuditWriter` inserts an audit record and its outbox reference in one transaction, with server-generated IDs/timestamps and an allowlist for metadata. This does not yet persist or execute grant/approval workflows, and no admin endpoint invokes the writer. See [admin-persistence-and-audit.md](admin-persistence-and-audit.md).
+
+The current account/session model remains in-memory, so operator subject IDs are logical references rather than database foreign keys to accounts. Dev/test datasource activation remains disabled; PostgreSQL migration and integration tests still need to be exercised in a database-enabled environment.
