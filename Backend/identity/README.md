@@ -84,3 +84,7 @@ Monitor your application's health using SmallRye Health
 \n\n## Jezaku Admin access-control design
 
 The Identity module currently includes pure Java policy primitives for scoped permission evaluation and independent approval validation. They are not wired to persistence or HTTP endpoints. Read [admin-policy-primitives.md](docs/admin-policy-primitives.md) for the exact implementation boundary and production gates.\n\nThe identity service is the intended owner of operator profiles, scoped admin grants, role lifecycle and operator session controls. These capabilities are not implemented yet. Read [admin-access-control.md](docs/admin-access-control.md) and the [repository-wide contract](../../docs/admin-identity-and-access.md) before adding admin endpoints. In particular, do not persist grants or audit events in the current in-memory maps, and do not treat browser-supplied roles or JWT role claims as authorization.\n
+
+## Administrative persistence and audit foundation
+
+Identity now has a PostgreSQL/Flyway schema foundation and a transactional audit/outbox writer. See [admin-persistence-and-audit.md](docs/admin-persistence-and-audit.md) for migration, configuration, security boundaries and remaining production gates. Operator/grant repositories, approval lifecycle, outbox dispatch and admin endpoints are not yet implemented.
