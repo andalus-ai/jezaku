@@ -46,3 +46,8 @@ Adapt to the existing package conventions when implementation begins:
 - `admin`: operator profiles, grants, roles, approvals, resources and service layer.
 - `audit`: append-only audit event model and persistence.
 - `auth`: shared authentication remains in `common`; do not duplicate JWT verification.
+
+
+## Persistence implementation status
+
+The initial PostgreSQL/Flyway schema and transactional audit/outbox append primitive are now implemented. The schema includes operator profiles, role/permission catalogues, scoped grants, approvals, audit events and outbox delivery state. It deliberately does not create an account foreign key because Identity accounts remain in-memory. No grant/approval repository, lifecycle service, dispatcher or admin HTTP endpoint exists yet. See [admin-persistence-and-audit.md](admin-persistence-and-audit.md) for the exact boundary and remaining gates.
