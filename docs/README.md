@@ -20,7 +20,8 @@ This directory contains product direction, target architecture, implementation g
 - [Admin console architecture](admin-console-architecture.md) — operator personas, service ownership, authorization, audit, security and console boundaries.
 - [Admin console implementation plan](admin-console-implementation-plan.md) — phased delivery from secure shell to access, safety, commerce, extensions and operations.
 - [Admin identity, access and audit contract](admin-identity-and-access.md) — RBAC, scoped grants, approvals, persistence, endpoint and audit contracts.
-- [Identity admin policy primitives](../Backend/identity/docs/admin-policy-primitives.md) — implemented pure Java scope/permission and approval policy rules, tests and production integration gates. — RBAC, scoped grants, approvals, persistence, endpoint and audit contracts.
+- [Identity admin policy primitives](../Backend/identity/docs/admin-policy-primitives.md) — implemented pure Java scope/permission and approval policy rules, tests and production integration gates.
+- [Identity admin persistence and audit foundation](../Backend/identity/docs/admin-persistence-and-audit.md) — PostgreSQL/Flyway schema, transactional audit/outbox writer, configuration and remaining production gates. — RBAC, scoped grants, approvals, persistence, endpoint and audit contracts.
 - [ADR-0003: Admin authorization and audit ownership](decisions/ADR-0003-admin-authorization-and-audit.md) — preserves JWT identity semantics and domain-service authorization ownership.
 - [Alhambra platform integration](alhambra-platform-integration.md) — shared Flutter foundation, product boundaries, security constraints and staged adoption.
 - [Jezaku–Alhambra extension contract](jezaku-alhambra-extension-contract.md) — capability mapping, manifest schema, lifecycle, trust boundaries and execution policy.
