@@ -1,43 +1,5 @@
 part of '../camera_screen.dart';
 
-String? _wallRouteLabelFor({
-  required List<CaptureMinimapDot> dots,
-  required Map<String, List<String>> wallTitlesByMemoryId,
-}) {
-  if (dots.length < 2) {
-    return null;
-  }
-
-  final wallStopCounts = <String, int>{};
-  for (final dot in dots) {
-    final titles = wallTitlesByMemoryId[dot.memoryId] ?? const <String>[];
-    for (final title in titles.toSet()) {
-      wallStopCounts.update(title, (count) => count + 1, ifAbsent: () => 1);
-    }
-  }
-
-  if (wallStopCounts.isEmpty) {
-    return null;
-  }
-
-  final wallsByCoverage = wallStopCounts.entries.toList()
-    ..sort((a, b) {
-      final countComparison = b.value.compareTo(a.value);
-      if (countComparison != 0) {
-        return countComparison;
-      }
-      return a.key.compareTo(b.key);
-    });
-  final primaryWall = wallsByCoverage.first.key;
-  final extraWallCount = wallsByCoverage.length - 1;
-  if (extraWallCount == 0) {
-    return primaryWall;
-  }
-
-  return '$primaryWall + $extraWallCount '
-      'wall${extraWallCount == 1 ? '' : 's'}';
-}
-
 enum _CaptureMinimapFilter {
   all,
   privateAnchors,
@@ -107,7 +69,7 @@ class _CaptureMinimap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!isExpanded) {
-      return _RoundCameraButton(
+      return RoundCameraButton(
         tooltip: 'Show minimap',
         icon: Icons.radar,
         onPressed: onToggle,
@@ -134,7 +96,7 @@ class _CaptureMinimap extends StatelessWidget {
       dots,
       wallLinkedMemoryIds: wallLinkedMemoryIds,
     );
-    final wallRouteLabel = _wallRouteLabelFor(
+    final wallRouteLabel = wallRouteLabelFor(
       dots: dots,
       wallTitlesByMemoryId: wallTitlesByMemoryId,
     );
