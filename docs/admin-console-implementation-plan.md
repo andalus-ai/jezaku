@@ -252,3 +252,15 @@ Implemented in `Backend/identity/`:
 **Deliberate non-goals:** no admin REST endpoints, no operator/grant repositories, no migrations, no role seeding, no JWT role claims and no audit implementation were added. The Identity module still uses in-memory account/session maps and has no selected durable persistence adapter for these records. The new policy classes are not wired into live requests. Production integration remains blocked on database/migration selection, transactional audit/outbox, account-reference constraints, trusted scope resolution, bootstrap/recovery, approval lifecycle and security integration tests.
 
 Maven tests were added but have not been run in this environment. Run from `Backend/`: `./mvnw -pl identity -am test`.
+
+
+## UX-A6 — Durable Identity storage and audit foundation
+
+Implemented initial source foundation:
+- Added Identity PostgreSQL JDBC, Flyway PostgreSQL and Narayana transaction dependencies, matching the established Safety/Commerce service stack.
+- Added production-only datasource configuration using `JEZAKU_DB_URL`, `JEZAKU_DB_USERNAME` and `JEZAKU_DB_PASSWORD`; dev/test datasource and automatic migrations remain disabled until database fixtures are configured.
+- Added V1 schema for operator profiles, permission/role catalogues, role-permission mappings, scoped grants, independent approval evidence, append-only audit events and an audit outbox with lease/retry fields.
+- Added `AdminAuditWriter`, which validates a bounded event envelope, filters metadata through a strict allowlist, and inserts the audit event plus outbox reference in one transaction.
+- Added [Identity persistence and audit foundation](../Backend/identity/docs/admin-persistence-and-audit.md) with migration/configuration and production gates.
+
+Deliberate boundaries: existing accounts and sessions are still in-memory; operator subject IDs are not yet backed by account foreign keys. Grant/approval repositories and lifecycle services, permission seeding, outbox dispatcher, API integration and account persistence are not included. No admin REST endpoints were exposed. Maven compilation, migration execution and PostgreSQL integration tests have not been run.
