@@ -1,40 +1,31 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/app/navigation/app_routes.dart';
-import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_runtime_permission_service.dart';
 import 'package:jejaku/features/ar_viewer/states/ar_capability_providers.dart';
 import 'package:jejaku/features/camera/models/capture_minimap_dot.dart';
 import 'package:jejaku/features/camera/models/capture_sensor_snapshot.dart';
 import 'package:jejaku/features/camera/models/imported_capture_candidate.dart';
-import 'package:jejaku/features/camera/services/capture_import_service.dart';
 import 'package:jejaku/features/camera/presentation/camera_presentation.dart';
-import 'package:jejaku/features/camera/services/capture_minimap_service.dart';
+import 'package:jejaku/features/camera/presentation/capture_minimap_filter.dart';
+import 'package:jejaku/features/camera/services/capture_import_service.dart';
 import 'package:jejaku/features/camera/services/capture_preview_source.dart';
 import 'package:jejaku/features/camera/states/capture_session_provider.dart';
 import 'package:jejaku/features/camera/widgets/anchor_setup_sheet.dart';
 import 'package:jejaku/features/camera/widgets/camera_bottom_controls.dart';
-import 'package:jejaku/features/camera/widgets/camera_buttons.dart';
+import 'package:jejaku/features/camera/widgets/camera_grid.dart';
 import 'package:jejaku/features/camera/widgets/camera_preview_fallback.dart';
 import 'package:jejaku/features/camera/widgets/camera_settings_sheet.dart';
 import 'package:jejaku/features/camera/widgets/camera_top_controls.dart';
+import 'package:jejaku/features/camera/widgets/capture_ar_objects_overlay.dart';
+import 'package:jejaku/features/camera/widgets/capture_minimap.dart';
+import 'package:jejaku/features/camera/widgets/capture_telemetry.dart';
 import 'package:jejaku/features/camera/widgets/import_picker_sheet.dart';
 import 'package:jejaku/features/camera/widgets/live_camera_preview.dart';
-import 'package:jejaku/features/home/models/anchor_memory.dart';
-import 'package:jejaku/features/home/services/anchor_media_resolver.dart';
 import 'package:jejaku/features/home/states/anchor_providers.dart';
-import 'package:jejaku/features/home/widgets/anchor_media_pill.dart';
-import 'package:jejaku/features/trails/models/ar_trail_route.dart';
 import 'package:jejaku/features/virtual_wall/states/wall_providers.dart';
-
-part 'camera_parts/camera_capture_overlays.dart';
-part 'camera_parts/camera_controls.dart';
-part 'camera_parts/camera_minimap.dart';
-part 'camera_parts/camera_minimap_widgets.dart';
-part 'camera_parts/camera_telemetry.dart';
 
 /// The capture camera: live preview with AR memory cards over it, an optional
 /// navigation cockpit (telemetry, grid, level, minimap), the shutter, photo
@@ -60,7 +51,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
   bool _didAutoRequestARPermissions = false;
   CameraCockpitState _cockpit = const CameraCockpitState();
   bool _isMinimapExpanded = false;
-  _CaptureMinimapFilter _minimapFilter = _CaptureMinimapFilter.all;
+  CaptureMinimapFilter _minimapFilter = CaptureMinimapFilter.all;
   bool _isCaptured = false;
   bool _isCapturing = false;
   double _exposure = 0;
@@ -151,18 +142,18 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
             ),
             Positioned.fill(
               child: IgnorePointer(
-                child: _CaptureARObjectsOverlay(
+                child: CaptureArObjectsOverlay(
                   anchors: projectedObjects,
                   wallTitlesByMemoryId: wallTitles,
                 ),
               ),
             ),
             if (_cockpit.isVisible && _cockpit.isGridVisible)
-              const Positioned.fill(child: _CameraGrid()),
+              const Positioned.fill(child: CameraGrid()),
             if (_cockpit.isVisible && _cockpit.isLevelVisible)
               const Align(
                 alignment: Alignment.center,
-                child: _LevelIndicator(),
+                child: LevelIndicator(),
               ),
             Positioned(
               top: 12,
@@ -196,7 +187,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
                 top: 72,
                 left: 16,
                 right: 16,
-                child: _CaptureTelemetry(
+                child: CaptureTelemetry(
                   snapshot: captureSession.previewSnapshot,
                   statusLabel: captureSession.statusLabel,
                 ),
@@ -221,7 +212,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen> {
               Positioned(
                 top: minimapTop,
                 right: 16,
-                child: _CaptureMinimap(
+                child: CaptureMinimap(
                   snapshot: captureSession.previewSnapshot,
                   anchors: anchors,
                   wallLinkedMemoryIds: wallLinkedMemoryIds,

@@ -4,6 +4,7 @@ import 'package:jejaku/features/camera/models/capture_minimap_dot.dart';
 import 'package:jejaku/features/camera/models/capture_sensor_snapshot.dart';
 import 'package:jejaku/features/camera/states/capture_session_provider.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
+import 'package:jejaku/features/trails/models/ar_trail_route.dart';
 import 'package:jejaku/features/trails/models/ar_trail_session.dart';
 import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
 import 'package:jezaku_ar/jezaku_ar.dart';
@@ -176,4 +177,23 @@ IconData iconForAnchorPreset(CaptureAnchorPreset preset) {
     CaptureAnchorPreset.area => Icons.crop_free,
     CaptureAnchorPreset.perimeter => Icons.explore_outlined,
   };
+}
+
+/// The route points the trail service measures for [dots], in order.
+List<ARTrailRoutePoint> trailRoutePointsForDots(
+  List<CaptureMinimapDot> dots,
+) {
+  return [
+    for (final dot in dots)
+      ARTrailRoutePoint(
+        memoryId: dot.memoryId,
+        title: dot.title,
+        latitude: dot.latitude,
+        longitude: dot.longitude,
+        distanceFromOriginMeters: dot.distanceMeters,
+        bearingFromOriginDegrees: dot.bearingDegrees,
+        isPrivate: dot.isPrivate,
+        needsCalibrationReview: dot.needsCalibrationReview,
+      ),
+  ];
 }

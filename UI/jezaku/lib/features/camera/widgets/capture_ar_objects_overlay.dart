@@ -1,7 +1,16 @@
-part of '../camera_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
+import 'package:jejaku/features/home/models/anchor_memory.dart';
+import 'package:jejaku/features/home/services/anchor_media_resolver.dart';
+import 'package:jejaku/features/home/widgets/anchor_media_pill.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
 
-class _CaptureARObjectsOverlay extends StatelessWidget {
-  const _CaptureARObjectsOverlay({
+/// Cards for the nearest memories drawn over the camera preview where they
+/// would be seen from the capture position.
+class CaptureArObjectsOverlay extends StatelessWidget {
+  const CaptureArObjectsOverlay({
+    super.key,
     required this.anchors,
     required this.wallTitlesByMemoryId,
   });
@@ -89,7 +98,7 @@ class _CaptureARObjectCard extends ConsumerWidget {
       width: 174,
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.46),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(JzRadius.sm),
         border: Border.all(color: borderColor, width: 1.4),
         boxShadow: [
           BoxShadow(
@@ -157,7 +166,7 @@ class _CaptureARObjectCard extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 12,
+                      fontSize: JzTypography.label,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -219,10 +228,10 @@ class _CaptureARObjectDistanceBadge extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.58),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(JzRadius.pill),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: JzSpacing.sm, vertical: JzSpacing.xs),
         child: Text(
           '${projection.distanceLabel} • ${projection.directionLabel}',
           maxLines: 1,
@@ -230,7 +239,7 @@ class _CaptureARObjectDistanceBadge extends StatelessWidget {
           textAlign: TextAlign.center,
           style: const TextStyle(
             color: Colors.white,
-            fontSize: 11,
+            fontSize: JzTypography.caption,
             fontWeight: FontWeight.w700,
           ),
         ),
