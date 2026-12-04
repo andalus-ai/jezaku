@@ -37,6 +37,9 @@ class CaptureSessionController extends Notifier<CaptureSessionState> {
   @override
   CaptureSessionState build() {
     final snapshot = ref.read(captureMetadataServiceProvider).previewSnapshot();
+    _restoreARDiagnosticsCache();
+    return CaptureSessionState(previewSnapshot: snapshot);
+  }
 
   void refreshPreview() {
     final snapshot = ref.read(captureMetadataServiceProvider).previewSnapshot();
@@ -254,3 +257,4 @@ class CaptureSessionController extends Notifier<CaptureSessionState> {
       ..clear()
       ..putAll(restoredCache.values);
   }
+}
