@@ -1,23 +1,20 @@
-part of '../ar_viewer_screen.dart';
+import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_placement_quality_color.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_hud_controls.dart';
+import 'package:jejaku/features/home/models/anchor_memory.dart';
+import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
+import 'package:jezaku_ar/jezaku_ar.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
+import 'package:material_ui/material_ui.dart';
 
-Color _radarDotColor(ARMemoryProjection anchor, bool isFocused) {
-  if (isFocused) {
-    return Colors.cyanAccent.shade100;
-  }
-  if (anchor.memory.needsCalibrationReview) {
-    return Colors.redAccent.shade100;
-  }
-  if (anchor.memory.isPrivate) {
-    return Colors.amberAccent;
-  }
-  if (anchor.projection.isVisible) {
-    return Colors.lightBlueAccent;
-  }
-  return Colors.white54;
-}
-
-class _FocusedAnchorPanel extends StatelessWidget {
-  const _FocusedAnchorPanel({
+/// The panel for the frame the viewer is aiming at: how far and which way it
+/// is, how healthy its placement is, and the actions the viewer may take.
+///
+/// Owner-only actions ([onDetails], [onCalibrate], [onRehang],
+/// [onChangeFrame]) are null for other people's frames, so they never render.
+class FocusedAnchorPanel extends StatelessWidget {
+  const FocusedAnchorPanel({
+    super.key,
     required this.anchor,
     required this.linkedWalls,
     required this.onOpenPhoto,
@@ -62,11 +59,11 @@ class _FocusedAnchorPanel extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.62),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(JzRadius.sm),
         border: Border.all(color: Colors.cyanAccent.shade100),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(JzSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
@@ -75,39 +72,39 @@ class _FocusedAnchorPanel extends StatelessWidget {
               'Focused anchor',
               style: TextStyle(
                 color: Colors.cyanAccent,
-                fontSize: 12,
+                fontSize: JzTypography.label,
                 fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: JzSpacing.xs),
             Text(
               memory.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 16,
+                fontSize: JzTypography.bodyLarge,
                 fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             Wrap(
               spacing: 6,
               runSpacing: 6,
               children: [
-                _HudPill(
+                HudPill(
                   icon: Icons.straighten,
                   label: projection.distanceLabel,
                   color: Colors.cyanAccent.shade100,
                   tooltip: 'Distance to focused anchor',
                 ),
-                _HudPill(
+                HudPill(
                   icon: Icons.explore_outlined,
                   label: projection.directionLabel,
                   color: Colors.lightBlueAccent.shade100,
                   tooltip: 'Direction to focused anchor',
                 ),
-                _HudPill(
+                HudPill(
                   icon: memory.needsCalibrationReview
                       ? Icons.warning_amber
                       : Icons.check_circle_outline,
@@ -115,7 +112,7 @@ class _FocusedAnchorPanel extends StatelessWidget {
                   color: healthColor,
                   tooltip: 'Anchor health',
                 ),
-                _HudPill(
+                HudPill(
                   icon: switch (projection.quality) {
                     JejakuPlacementQuality.stable => Icons.verified_outlined,
                     JejakuPlacementQuality.usable => Icons.gps_not_fixed,
@@ -131,7 +128,7 @@ class _FocusedAnchorPanel extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             Semantics(
               liveRegion: true,
               child: Text(
@@ -151,19 +148,19 @@ class _FocusedAnchorPanel extends StatelessWidget {
                 },
                 style: TextStyle(
                   color: arPlacementQualityColor(projection.quality),
-                  fontSize: 12,
+                  fontSize: JzTypography.label,
                   fontWeight: FontWeight.w700,
                 ),
               ),
             ),
             if (onRehang != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: JzSpacing.sm),
               _RehangPrompt(onRehang: onRehang!),
             ],
             if (onCalibrate != null &&
                 (memory.needsCalibrationReview ||
                     memory.captureMetadata.hasManualCorrection)) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: JzSpacing.sm),
               _FocusedAnchorCalibrationLine(
                 memory: memory,
                 onCalibrate: onCalibrate!,
@@ -176,14 +173,14 @@ class _FocusedAnchorPanel extends StatelessWidget {
                 key: ValueKey('ar_linked_walls_label'),
                 style: TextStyle(
                   color: Colors.white70,
-                  fontSize: 12,
+                  fontSize: JzTypography.label,
                   fontWeight: FontWeight.w800,
                 ),
               ),
               const SizedBox(height: 6),
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: JzSpacing.sm,
+                runSpacing: JzSpacing.sm,
                 children: [
                   for (final wall in linkedWalls)
                     ActionChip(
@@ -218,7 +215,7 @@ class _FocusedAnchorPanel extends StatelessWidget {
               ),
             ),
             if (onChangeFrame != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: JzSpacing.sm),
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
@@ -229,7 +226,7 @@ class _FocusedAnchorPanel extends StatelessWidget {
                 ),
               ),
             ],
-            const SizedBox(height: 8),
+            const SizedBox(height: JzSpacing.sm),
             LayoutBuilder(
               builder: (context, constraints) {
                 final compact = constraints.maxWidth < 360;
@@ -254,8 +251,8 @@ class _FocusedAnchorPanel extends StatelessWidget {
                 }
                 if (compact) {
                   return Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                    spacing: JzSpacing.sm,
+                    runSpacing: JzSpacing.sm,
                     children: [detailsButton, recenterButton],
                   );
                 }
@@ -292,19 +289,19 @@ class _RehangPrompt extends StatelessWidget {
           color: Colors.amberAccent.shade100,
           size: 18,
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: JzSpacing.sm),
         Expanded(
           child: Text(
             'Placed from GPS, so it may not sit on the wall. '
             'Aim at the wall and re-hang it.',
             style: TextStyle(
               color: Colors.amberAccent.shade100,
-              fontSize: 12,
+              fontSize: JzTypography.label,
               fontWeight: FontWeight.w700,
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: JzSpacing.sm),
         FilledButton.tonalIcon(
           key: const ValueKey('focused_anchor_rehang_button'),
           onPressed: onRehang,
@@ -347,7 +344,7 @@ class _FocusedAnchorCalibrationLine extends StatelessWidget {
           color: statusColor,
           size: 18,
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: JzSpacing.sm),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -359,7 +356,7 @@ class _FocusedAnchorCalibrationLine extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: statusColor,
-                  fontSize: 12,
+                  fontSize: JzTypography.label,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -367,7 +364,7 @@ class _FocusedAnchorCalibrationLine extends StatelessWidget {
                 subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
+                style: const TextStyle(color: Colors.white70, fontSize: JzTypography.label),
               ),
             ],
           ),
@@ -383,299 +380,5 @@ class _FocusedAnchorCalibrationLine extends StatelessWidget {
         ),
       ],
     );
-  }
-}
-
-class _GlassIconButton extends StatelessWidget {
-  const _GlassIconButton({
-    super.key,
-    required this.tooltip,
-    required this.icon,
-    required this.onPressed,
-  });
-
-  final String tooltip;
-  final IconData icon;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: tooltip,
-      child: IconButton(
-        onPressed: onPressed,
-        icon: Icon(icon),
-        color: Colors.white,
-        style: IconButton.styleFrom(
-          backgroundColor: Colors.black.withValues(alpha: 0.35),
-        ),
-      ),
-    );
-  }
-}
-
-/// Labelled variant of [_GlassIconButton] for actions that must be
-/// discoverable by text, such as hiding and showing the whole HUD.
-class _GlassPillButton extends StatelessWidget {
-  const _GlassPillButton({
-    super.key,
-    required this.label,
-    required this.icon,
-    required this.onPressed,
-  });
-
-  final String label;
-  final IconData icon;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextButton.icon(
-      onPressed: onPressed,
-      icon: Icon(icon, size: 20),
-      label: Text(label),
-      style: TextButton.styleFrom(
-        foregroundColor: Colors.white,
-        backgroundColor: Colors.black.withValues(alpha: 0.35),
-        minimumSize: const Size(48, 48),
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        shape: const StadiumBorder(),
-        textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
-      ),
-    );
-  }
-}
-
-class _HudPill extends StatelessWidget {
-  const _HudPill({
-    super.key,
-    required this.icon,
-    required this.label,
-    required this.color,
-    this.tooltip,
-    this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color color;
-  final String? tooltip;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget pill = DecoratedBox(
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.48),
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: color, size: 16),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    final handleTap = onTap;
-    if (handleTap != null) {
-      pill = Semantics(
-        button: true,
-        onTap: handleTap,
-        hint: 'Activate',
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: handleTap,
-            child: pill,
-          ),
-        ),
-      );
-    }
-    final message = tooltip;
-    if (message == null || message.isEmpty) {
-      return pill;
-    }
-    return Tooltip(
-      message: message,
-      child: pill,
-    );
-  }
-}
-
-class _DiagnosticsRow extends StatelessWidget {
-  const _DiagnosticsRow({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.valueColor,
-  });
-
-  final IconData icon;
-  final String label;
-  final String value;
-  final Color? valueColor;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: Colors.white54, size: 18),
-          const SizedBox(width: 10),
-          SizedBox(
-            width: 74,
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white60,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: TextStyle(
-                color: valueColor ?? Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _DiagnosticsIssueTile extends StatelessWidget {
-  const _DiagnosticsIssueTile({
-    required this.issue,
-    this.onTap,
-  });
-
-  final ARMemoryCloudAnchorIssue issue;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final handleTap = onTap;
-    Widget tile = Container(
-      key: ValueKey('ar_scene_diagnostics_issue_${issue.memoryId}'),
-      width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.white12),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.warning_amber,
-            color: Colors.redAccent.shade100,
-            size: 18,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  issue.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  issue.reasonLabel,
-                  style: TextStyle(
-                    color: Colors.redAccent.shade100,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.tips_and_updates_outlined,
-                      color: Colors.cyanAccent.shade100,
-                      size: 14,
-                    ),
-                    const SizedBox(width: 5),
-                    Expanded(
-                      child: Text(
-                        issue.actionLabel,
-                        style: TextStyle(
-                          color: Colors.cyanAccent.shade100,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  issue.memoryId,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white54,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (handleTap != null) ...[
-            const SizedBox(width: 8),
-            Icon(
-              Icons.center_focus_strong,
-              color: Colors.cyanAccent.shade100,
-              size: 18,
-            ),
-          ],
-        ],
-      ),
-    );
-    if (handleTap == null) {
-      return tile;
-    }
-    tile = Semantics(
-      button: true,
-      onTap: handleTap,
-      hint: 'Double tap to focus this diagnostic anchor',
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: handleTap,
-          child: tile,
-        ),
-      ),
-    );
-    return tile;
   }
 }

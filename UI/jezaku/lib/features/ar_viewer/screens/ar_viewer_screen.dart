@@ -18,6 +18,7 @@ import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capture_readiness_trend.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capability_pills.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_diagnostics_labels.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_radar_colors.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_session_report_comparison.dart';
 import 'package:jejaku/features/ar_viewer/models/ar_scene_diagnostics_export_bundle.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_debug_log.dart';
@@ -62,13 +63,16 @@ import 'package:jejaku/features/ar_viewer/states/ar_scene_diagnostics_provider.d
 import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_sheet.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_camera_backdrop.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_debug_log_controls.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_diagnostics_tiles.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_dock.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_hud_controls.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_edge_scrim.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_placement_quality_chip.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_session_interruption_panel.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_snapshot_review_dialog.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_tracking_recovery_hint.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_trail_launch_conflict_dialog.dart';
+import 'package:jejaku/features/ar_viewer/widgets/focused_anchor_panel.dart';
 import 'package:jejaku/features/camera/models/capture_sensor_snapshot.dart';
 import 'package:jejaku/features/camera/states/capture_session_provider.dart';
 import 'package:jejaku/features/home/models/anchor_journey_step.dart';
@@ -92,7 +96,6 @@ part 'ar_viewer_parts/ar_viewer_bottom_panel.dart';
 part 'ar_viewer_parts/ar_viewer_capture_controls.dart';
 part 'ar_viewer_parts/ar_viewer_snapshot_capture.dart';
 part 'ar_viewer_parts/ar_viewer_visibility.dart';
-part 'ar_viewer_parts/ar_viewer_focus_and_hud.dart';
 part 'ar_viewer_parts/ar_viewer_frame.dart';
 part 'ar_viewer_parts/ar_viewer_geo_helpers.dart';
 part 'ar_viewer_parts/ar_viewer_journey_panel.dart';
@@ -1644,7 +1647,7 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
         sceneDiagnostics,
         colors,
       ))
-        _HudPill(
+        HudPill(
           icon: pill.icon,
           label: pill.label,
           color: pill.color,

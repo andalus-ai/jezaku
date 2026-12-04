@@ -53,13 +53,13 @@ extension _ARViewerTopBar on _ARViewerScreenState {
       left: 16,
       child: Row(
         children: [
-          _GlassIconButton(
+          GlassIconButton(
             tooltip: 'Back',
             icon: Icons.arrow_back,
             onPressed: () => Navigator.maybePop(context),
           ),
           const SizedBox(width: 8),
-          _GlassPillButton(
+          GlassPillButton(
             key: const ValueKey('ar_hud_visibility_button'),
             label: _hud.masterVisible ? 'Hide UI' : 'Show UI',
             icon: _hud.masterVisible
@@ -69,7 +69,7 @@ extension _ARViewerTopBar on _ARViewerScreenState {
           ),
           if (_hud.masterVisible) ...[
             const SizedBox(width: 8),
-            _GlassIconButton(
+            GlassIconButton(
               key: const ValueKey('ar_hud_settings_button'),
               tooltip: 'HUD settings',
               icon: Icons.tune,
@@ -98,7 +98,7 @@ extension _ARViewerTopBar on _ARViewerScreenState {
                 key: const ValueKey('ar_placement_quality_chip'),
                 assessment: assessment,
               ),
-              _HudPill(
+              HudPill(
                 key: const ValueKey('ar_pose_source_status'),
                 icon: _poseSourceIcon(),
                 label: _poseSourceShortLabel(),
@@ -119,14 +119,14 @@ extension _ARViewerTopBar on _ARViewerScreenState {
       right: 16,
       child: Row(
         children: [
-          _GlassIconButton(
+          GlassIconButton(
             tooltip: 'Recenter anchors',
             icon: Icons.my_location,
             onPressed: () =>
                 _recenterOnNearest(activeProjectedAnchors),
           ),
           const SizedBox(width: 8),
-          _GlassIconButton(
+          GlassIconButton(
             tooltip: _hud.isEnabled(ARHudPanel.anchors) ? 'Hide photo cards' : 'Show photo cards',
             icon: _hud.isEnabled(ARHudPanel.anchors)
                 ? Icons.image_outlined
