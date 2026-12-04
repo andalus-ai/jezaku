@@ -1,7 +1,12 @@
-part of '../camera_screen.dart';
+import 'package:jejaku/features/camera/models/capture_sensor_snapshot.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
 
-class _CaptureTelemetry extends StatelessWidget {
-  const _CaptureTelemetry({
+/// The sensor readout over the camera: location, compass, attitude and
+/// capture readiness.
+class CaptureTelemetry extends StatelessWidget {
+  const CaptureTelemetry({
+    super.key,
     required this.snapshot,
     required this.statusLabel,
   });
@@ -16,7 +21,7 @@ class _CaptureTelemetry extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: Colors.black.withValues(alpha: 0.42),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(JzRadius.sm),
           border: Border.all(color: Colors.white24),
         ),
         child: Padding(
@@ -43,9 +48,9 @@ class _CaptureTelemetry extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: JzSpacing.sm),
               _CaptureReadinessPanel(snapshot: snapshot),
-              const SizedBox(height: 8),
+              const SizedBox(height: JzSpacing.sm),
               Wrap(
                 alignment: WrapAlignment.center,
                 spacing: 8,
@@ -113,11 +118,11 @@ class _CaptureReadinessPanel extends StatelessWidget {
       key: const ValueKey('capture_readiness_panel'),
       decoration: BoxDecoration(
         color: accentColor.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(JzRadius.sm),
         border: Border.all(color: accentColor.withValues(alpha: 0.42)),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: JzSpacing.sm),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,14 +144,14 @@ class _CaptureReadinessPanel extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 12,
+                      fontSize: JzTypography.label,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: JzSpacing.xs),
             Text(
               snapshot.captureGuidanceLabel,
               key: const ValueKey('capture_guidance_label'),
@@ -154,7 +159,7 @@ class _CaptureReadinessPanel extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.82),
-                fontSize: 11,
+                fontSize: JzTypography.caption,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -214,12 +219,12 @@ class _SensorStatusChip extends StatelessWidget {
         border: Border.all(color: Colors.white12),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: JzSpacing.xs),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, color: Colors.white70, size: 13),
-            const SizedBox(width: 4),
+            const SizedBox(width: JzSpacing.xs),
             Text(
               label,
               maxLines: 1,
@@ -251,10 +256,10 @@ class _TelemetryBadge extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(JzRadius.lg),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: JzSpacing.sm, vertical: 5),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -264,7 +269,7 @@ class _TelemetryBadge extends StatelessWidget {
               label,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 12,
+                fontSize: JzTypography.label,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -297,7 +302,7 @@ class _TelemetryMetric extends StatelessWidget {
           border: Border.all(color: Colors.white12),
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          padding: const EdgeInsets.symmetric(horizontal: JzSpacing.sm, vertical: 6),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -324,7 +329,7 @@ class _TelemetryMetric extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 12,
+                        fontSize: JzTypography.label,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

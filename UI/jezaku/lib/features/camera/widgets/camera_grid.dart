@@ -1,7 +1,9 @@
-part of '../camera_screen.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
-class _CameraGrid extends StatelessWidget {
-  const _CameraGrid();
+/// A rule-of-thirds grid over the camera preview.
+class CameraGrid extends StatelessWidget {
+  const CameraGrid({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -28,8 +30,9 @@ class _CameraGridPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-class _LevelIndicator extends StatelessWidget {
-  const _LevelIndicator();
+/// A horizontal level line at the middle of the camera preview.
+class LevelIndicator extends StatelessWidget {
+  const LevelIndicator({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +48,7 @@ class _LevelIndicator extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.horizontal_rule, color: Colors.greenAccent),
-          SizedBox(width: 8),
+          SizedBox(width: JzSpacing.sm),
           Text('Level', style: TextStyle(color: Colors.white)),
         ],
       ),
