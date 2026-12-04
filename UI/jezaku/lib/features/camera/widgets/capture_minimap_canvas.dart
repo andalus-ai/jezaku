@@ -1,4 +1,4 @@
-import 'dart:math as math';
+import 'dart:math' as math;
 
 import 'package:jejaku/features/camera/models/capture_minimap_dot.dart';
 import 'package:material_ui/material_ui.dart';
