@@ -237,8 +237,12 @@ void main() {
         ),
       );
 
-      expect(find.text('Memory a'), findsWidgets);
-      expect(find.text('Memory b'), findsWidgets);
+      expect(find.text('Stop 1 Memory a'), findsOneWidget);
+      expect(find.text('Stop 2 Memory b'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('trail_preview_stop_a')),
+        findsOneWidget,
+      );
       expect(
         find.byKey(const ValueKey('minimap_confirm_ar_trail_button')),
         findsOneWidget,
