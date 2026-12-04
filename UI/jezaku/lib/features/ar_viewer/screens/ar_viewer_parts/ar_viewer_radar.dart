@@ -24,7 +24,7 @@ class _ARRadar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!isExpanded) {
-      return _GlassIconButton(
+      return GlassIconButton(
         tooltip: 'Show AR radar',
         icon: Icons.radar,
         onPressed: onToggle,
@@ -247,7 +247,7 @@ class _ARRadarDotHitTarget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dotColor = _radarDotColor(anchor, isFocused);
+    final dotColor = radarDotColor(anchor, isFocused);
     final stopNumber = this.stopNumber;
 
     return Positioned(

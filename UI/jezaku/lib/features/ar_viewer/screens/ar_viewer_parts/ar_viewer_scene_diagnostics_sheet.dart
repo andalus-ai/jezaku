@@ -113,53 +113,53 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                     Chip(
                       visualDensity: VisualDensity.compact,
                       avatar: Icon(
-                        _sceneDiagnosticsIcon(diagnostics),
+                        ARDiagnosticsPresentation.sceneIcon(diagnostics),
                         size: 16,
                       ),
                       label: Text(diagnostics.hudStatusLabel),
-                      backgroundColor: _sceneDiagnosticsColor(diagnostics, colors),
+                      backgroundColor: ARDiagnosticsPresentation.sceneColor(diagnostics, colors),
                     ),
                     sectionHeading('OVERVIEW'),
-                    _DiagnosticsRow(
+                    DiagnosticsRow(
                       icon: Icons.timeline,
                       label: 'Session',
                       value: diagnostics.sessionStatusLabel,
                     ),
-                    _DiagnosticsRow(
-                      icon: _sessionHealthIcon(diagnostics),
+                    DiagnosticsRow(
+                      icon: ARDiagnosticsPresentation.sessionHealthIcon(diagnostics),
                       label: 'Tracking',
                       value: diagnostics.sessionHealthStatusLabel,
                       valueColor: diagnostics.hasSessionHealthIssue
-                          ? _sessionHealthColor(diagnostics, colors)
+                          ? ARDiagnosticsPresentation.sessionHealthColor(diagnostics, colors)
                           : null,
                     ),
                     if (diagnostics.sessionReadiness != null)
-                      _DiagnosticsRow(
+                      DiagnosticsRow(
                         icon: Icons.fact_check_outlined,
                         label: 'Readiness',
                         value: diagnostics.sessionReadinessLabel,
                         valueColor: diagnostics.isSessionReadyForPlacement
                             ? null
-                            : _sessionHealthColor(diagnostics, colors),
+                            : ARDiagnosticsPresentation.sessionHealthColor(diagnostics, colors),
                       ),
-                    _DiagnosticsRow(
+                    DiagnosticsRow(
                       icon: Icons.add_location_alt_outlined,
                       label: 'Placement',
                       value: diagnostics.nativePlacementStatusLabel,
                       valueColor: diagnostics.isNativePlacementDeferred
-                          ? _sessionHealthColor(diagnostics, colors)
+                          ? ARDiagnosticsPresentation.sessionHealthColor(diagnostics, colors)
                           : null,
                     ),
                     if (diagnostics.hasSessionHealthIssue &&
                         diagnostics.sessionHealthGuidance != null)
-                      _DiagnosticsRow(
+                      DiagnosticsRow(
                         icon: Icons.tips_and_updates_outlined,
                         label: 'Guidance',
                         value: diagnostics.sessionHealthGuidanceLabel,
-                        valueColor: _sessionHealthColor(diagnostics, colors),
+                        valueColor: ARDiagnosticsPresentation.sessionHealthColor(diagnostics, colors),
                       ),
                     sectionHeading('RUNTIME & SYNCHRONIZATION'),
-                    _DiagnosticsRow(
+                    DiagnosticsRow(
                       icon: Icons.tune,
                       label: 'Config',
                       value: diagnostics.sessionConfigStatusLabel,
@@ -167,7 +167,7 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                           ? colors.tertiary
                           : null,
                     ),
-                    _DiagnosticsRow(
+                    DiagnosticsRow(
                       icon: Icons.sensors,
                       label: 'Sync',
                       value: diagnostics.syncStatusLabel,
@@ -176,21 +176,21 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                           : null,
                     ),
                     if (diagnostics.hasNativeSceneFailure)
-                      _DiagnosticsRow(
+                      DiagnosticsRow(
                         icon: Icons.error_outline,
                         label: 'Native error',
                         value: diagnostics.nativeSceneFailureMessage ??
                             'Unknown native scene sync error',
                         valueColor: colors.error,
                       ),
-                    _DiagnosticsRow(
+                    DiagnosticsRow(
                       icon: Icons.view_in_ar,
                       label: 'Scene',
                       value: diagnostics.sceneChangeLabel,
                     ),
                     sectionHeading('ASSETS & CACHE'),
                     if (diagnostics.hasModelPreflight)
-                      _DiagnosticsRow(
+                      DiagnosticsRow(
                         icon: Icons.view_in_ar_outlined,
                         label: 'Models',
                         value: diagnostics.modelPreflightStatusLabel,
@@ -199,13 +199,13 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                             : null,
                       ),
                     if (diagnostics.modelPreflight.hasRevalidatedModels)
-                      _DiagnosticsRow(
+                      DiagnosticsRow(
                         icon: Icons.cached_outlined,
                         label: 'Model net',
                         value: ARDiagnosticsLabels.modelRevalidation(diagnostics),
                       ),
                     if (diagnostics.modelPreflight.hasStaleCacheFallbacks)
-                      _DiagnosticsRow(
+                      DiagnosticsRow(
                         icon: Icons.cloud_off_outlined,
                         label: 'Model cache',
                         value: ARDiagnosticsLabels.modelStaleCacheFallback(
@@ -213,7 +213,7 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                         ),
                         valueColor: colors.tertiary,
                       ),
-                    _DiagnosticsRow(
+                    DiagnosticsRow(
                       icon: Icons.cloud_queue,
                       label: 'Cloud',
                       value: diagnostics.cloudAnchorStatusLabel,
@@ -221,12 +221,12 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                           ? colors.error
                           : null,
                     ),
-                    _DiagnosticsRow(
+                    DiagnosticsRow(
                       icon: Icons.sync,
                       label: 'Retry',
                       value: diagnostics.retryStatusLabel,
                     ),
-                    _DiagnosticsRow(
+                    DiagnosticsRow(
                       icon: Icons.event_available,
                       label: 'Care',
                       value: diagnostics.maintenanceStatusLabel,
@@ -241,7 +241,7 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      _DiagnosticsRow(
+                      DiagnosticsRow(
                         icon: Icons.monitor_heart_outlined,
                         label: 'Report',
                         value: sessionDiagnosticsReport.statusLabel,
@@ -249,7 +249,7 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                           sessionDiagnosticsReport,
                         ),
                       ),
-                      _DiagnosticsRow(
+                      DiagnosticsRow(
                         icon: Icons.memory_outlined,
                         label: 'Runtime',
                         value: diagnostics.runtimeDiagnosticsStatusLabel,
@@ -260,7 +260,7 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                             : null,
                       ),
                       if (diagnostics.hasRuntimeDiagnosticsIssue)
-                        _DiagnosticsRow(
+                        DiagnosticsRow(
                           icon: Icons.info_outline,
                           label: 'Runtime detail',
                           value: diagnostics.runtimeDiagnosticsDetailLabel,
@@ -269,7 +269,7 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                           ),
                         ),
                       if (diagnostics.runtimeDiagnosticsGuidanceLabel != null)
-                        _DiagnosticsRow(
+                        DiagnosticsRow(
                           icon: Icons.tips_and_updates_outlined,
                           label: 'Runtime action',
                           value: diagnostics.runtimeDiagnosticsGuidanceLabel!,
@@ -277,14 +277,14 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                             sessionDiagnosticsReport,
                           ),
                         ),
-                      _DiagnosticsRow(
+                      DiagnosticsRow(
                         icon: Icons.event_note_outlined,
                         label: 'Events',
                         value: ARDiagnosticsLabels.reportEvents(
                           sessionDiagnosticsReport,
                         ),
                       ),
-                      _DiagnosticsRow(
+                      DiagnosticsRow(
                         icon: Icons.schedule,
                         label: 'Generated',
                         value: ARDiagnosticsLabels.time(
@@ -292,7 +292,7 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                         ),
                       ),
                       if (diagnostics.hasSessionDiagnosticsReportHistory)
-                        _DiagnosticsRow(
+                        DiagnosticsRow(
                           icon: Icons.history,
                           label: 'History',
                           value: diagnostics
@@ -300,7 +300,7 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                         ),
                       if (sessionDiagnosticsLatestDiff != null &&
                           sessionDiagnosticsLatestDiff.hasChanges)
-                        _DiagnosticsRow(
+                        DiagnosticsRow(
                           icon: Icons.compare_arrows,
                           label: 'Trend',
                           value: sessionDiagnosticsLatestDiff.statusLabel,
@@ -311,7 +311,7 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                       for (var index = 0;
                           index < sessionDiagnosticsHistoryReports.length;
                           index += 1)
-                        _DiagnosticsRow(
+                        DiagnosticsRow(
                           icon: Icons.timeline,
                           label: ARDiagnosticsLabels.historyRow(index),
                           value: ARDiagnosticsLabels.historyReport(
@@ -322,7 +322,7 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                           ),
                         ),
                       if (sessionDiagnosticsLatestWarning != null)
-                        _DiagnosticsRow(
+                        DiagnosticsRow(
                           icon: Icons.warning_amber,
                           label: 'Latest warning',
                           value: sessionDiagnosticsLatestWarning.displayLabel,
@@ -331,7 +331,7 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                           ),
                         ),
                       for (final label in sessionDiagnosticsReportFacetLabels)
-                        _DiagnosticsRow(
+                        DiagnosticsRow(
                           icon: Icons.label_outline,
                           label: 'Facet',
                           value: label,
@@ -361,7 +361,7 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      _DiagnosticsRow(
+                      DiagnosticsRow(
                         icon: Icons.add_a_photo_outlined,
                         label: 'Capture',
                         value: latestCaptureDiagnostics.summaryLabel,
@@ -371,7 +371,7 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                             ? colors.error
                             : null,
                       ),
-                      _DiagnosticsRow(
+                      DiagnosticsRow(
                         icon: Icons.schedule,
                         label: 'Captured',
                         value: ARDiagnosticsLabels.time(
@@ -380,7 +380,7 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                       ),
                       if (latestCaptureDiagnostics.captureCapabilityLabel !=
                           null)
-                        _DiagnosticsRow(
+                        DiagnosticsRow(
                           icon: Icons.verified_outlined,
                           label: 'Capture gate',
                           value:
@@ -389,25 +389,25 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                       if (latestCaptureDiagnostics
                               .captureReadinessGuidanceLabel !=
                           null)
-                        _DiagnosticsRow(
+                        DiagnosticsRow(
                           icon: Icons.tips_and_updates_outlined,
                           label: 'Capture hint',
                           value: latestCaptureDiagnostics
                               .captureReadinessGuidanceLabel!,
                         ),
-                      _DiagnosticsRow(
+                      DiagnosticsRow(
                         icon: Icons.input,
                         label: 'Source',
                         value: latestCaptureDiagnostics.source,
                       ),
                       if (latestCaptureSurfaceLabel != null)
-                        _DiagnosticsRow(
+                        DiagnosticsRow(
                           icon: Icons.wallpaper_outlined,
                           label: 'Surface',
                           value: latestCaptureSurfaceLabel,
                         ),
                       for (final label in latestCaptureDetailLabels)
-                        _DiagnosticsRow(
+                        DiagnosticsRow(
                           icon: Icons.label_outline,
                           label: 'Detail',
                           value: label,
@@ -422,7 +422,7 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                           ),
                         ),
                         const SizedBox(height: 8),
-                        _DiagnosticsRow(
+                        DiagnosticsRow(
                           icon: Icons.monitor_heart_outlined,
                           label: 'Report',
                           value:
@@ -431,14 +431,14 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                             latestCaptureSessionDiagnosticsReport,
                           ),
                         ),
-                        _DiagnosticsRow(
+                        DiagnosticsRow(
                           icon: Icons.event_note_outlined,
                           label: 'Events',
                           value: ARDiagnosticsLabels.reportEvents(
                             latestCaptureSessionDiagnosticsReport,
                           ),
                         ),
-                        _DiagnosticsRow(
+                        DiagnosticsRow(
                           icon: Icons.schedule,
                           label: 'Generated',
                           value: ARDiagnosticsLabels.time(
@@ -447,7 +447,7 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                         ),
                         if (latestCaptureSessionDiagnosticsLatestWarning !=
                             null)
-                          _DiagnosticsRow(
+                          DiagnosticsRow(
                             icon: Icons.warning_amber,
                             label: 'Latest warning',
                             value: latestCaptureSessionDiagnosticsLatestWarning
@@ -485,7 +485,7 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                       Column(
                         children: [
                           for (final issue in cloudAnchorIssues.take(6))
-                            _DiagnosticsIssueTile(
+                            DiagnosticsIssueTile(
                               issue: issue,
                               onTap: anchorMemoryIds.contains(issue.memoryId)
                                   ? () {

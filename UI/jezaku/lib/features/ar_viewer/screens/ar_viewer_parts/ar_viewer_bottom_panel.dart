@@ -196,7 +196,7 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
           const SizedBox(height: 12),
         ],
         if (showInfoDashboard && focusedAnchor != null) ...[
-          _FocusedAnchorPanel(
+          FocusedAnchorPanel(
             anchor: focusedAnchor,
             linkedWalls: linkedWalls,
             onOpenPhoto: () => Navigator.pushNamed(
@@ -286,7 +286,7 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
             spacing: 8,
             runSpacing: 8,
             children: [
-              _HudPill(
+              HudPill(
                 key: const ValueKey('ar_pose_source_hud'),
                 icon: _poseSourceIcon(),
                 label:
@@ -294,37 +294,37 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
                 color: _poseSourceColor(colors),
                 tooltip: _poseSourceDetailLabel(),
               ),
-              _HudPill(
+              HudPill(
                 icon: Icons.photo_camera,
                 label: isWallTrail
                     ? '$visibleCount/$displayTotal trail in view'
                     : '$visibleCount/$displayTotal in view',
                 color: colors.primary,
               ),
-              _HudPill(
+              HudPill(
                 icon: Icons.verified,
                 label: '$reliableCount reliable',
                 color: colors.tertiary,
               ),
               if (sceneDiagnostics.hasSessionHealth)
-                _HudPill(
+                HudPill(
                   key: const ValueKey('ar_session_health_hud'),
-                  icon: _sessionHealthIcon(sceneDiagnostics),
+                  icon: ARDiagnosticsPresentation.sessionHealthIcon(sceneDiagnostics),
                   label: sceneDiagnostics.sessionHealthHudLabel,
-                  color: _sessionHealthColor(sceneDiagnostics, colors),
+                  color: ARDiagnosticsPresentation.sessionHealthColor(sceneDiagnostics, colors),
                   tooltip: sceneDiagnostics.sessionHealthDetailLabel,
                 ),
               if (reviewCount > 0)
-                _HudPill(
+                HudPill(
                   icon: Icons.warning_amber,
                   label: '$reviewCount review',
                   color: Colors.redAccent.shade100,
                 ),
-              _HudPill(
+              HudPill(
                 key: const ValueKey('ar_scene_diagnostics_hud'),
-                icon: _sceneDiagnosticsIcon(sceneDiagnostics),
+                icon: ARDiagnosticsPresentation.sceneIcon(sceneDiagnostics),
                 label: sceneDiagnostics.hudStatusLabel,
-                color: _sceneDiagnosticsColor(sceneDiagnostics, colors),
+                color: ARDiagnosticsPresentation.sceneColor(sceneDiagnostics, colors),
                 tooltip: sceneDiagnostics.detailStatusLabel,
                 onTap: () => _showSceneDiagnosticsSheet(
                   context,
