@@ -113,11 +113,11 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                     Chip(
                       visualDensity: VisualDensity.compact,
                       avatar: Icon(
-                        _sceneDiagnosticsIcon(diagnostics),
+                        ARDiagnosticsPresentation.sceneIcon(diagnostics),
                         size: 16,
                       ),
                       label: Text(diagnostics.hudStatusLabel),
-                      backgroundColor: _sceneDiagnosticsColor(diagnostics, colors),
+                      backgroundColor: ARDiagnosticsPresentation.sceneColor(diagnostics, colors),
                     ),
                     sectionHeading('OVERVIEW'),
                     DiagnosticsRow(
@@ -126,11 +126,11 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                       value: diagnostics.sessionStatusLabel,
                     ),
                     DiagnosticsRow(
-                      icon: _sessionHealthIcon(diagnostics),
+                      icon: ARDiagnosticsPresentation.sessionHealthIcon(diagnostics),
                       label: 'Tracking',
                       value: diagnostics.sessionHealthStatusLabel,
                       valueColor: diagnostics.hasSessionHealthIssue
-                          ? _sessionHealthColor(diagnostics, colors)
+                          ? ARDiagnosticsPresentation.sessionHealthColor(diagnostics, colors)
                           : null,
                     ),
                     if (diagnostics.sessionReadiness != null)
@@ -140,14 +140,14 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                         value: diagnostics.sessionReadinessLabel,
                         valueColor: diagnostics.isSessionReadyForPlacement
                             ? null
-                            : _sessionHealthColor(diagnostics, colors),
+                            : ARDiagnosticsPresentation.sessionHealthColor(diagnostics, colors),
                       ),
                     DiagnosticsRow(
                       icon: Icons.add_location_alt_outlined,
                       label: 'Placement',
                       value: diagnostics.nativePlacementStatusLabel,
                       valueColor: diagnostics.isNativePlacementDeferred
-                          ? _sessionHealthColor(diagnostics, colors)
+                          ? ARDiagnosticsPresentation.sessionHealthColor(diagnostics, colors)
                           : null,
                     ),
                     if (diagnostics.hasSessionHealthIssue &&
@@ -156,7 +156,7 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
                         icon: Icons.tips_and_updates_outlined,
                         label: 'Guidance',
                         value: diagnostics.sessionHealthGuidanceLabel,
-                        valueColor: _sessionHealthColor(diagnostics, colors),
+                        valueColor: ARDiagnosticsPresentation.sessionHealthColor(diagnostics, colors),
                       ),
                     sectionHeading('RUNTIME & SYNCHRONIZATION'),
                     DiagnosticsRow(

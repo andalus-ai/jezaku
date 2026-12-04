@@ -309,9 +309,9 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
               if (sceneDiagnostics.hasSessionHealth)
                 HudPill(
                   key: const ValueKey('ar_session_health_hud'),
-                  icon: _sessionHealthIcon(sceneDiagnostics),
+                  icon: ARDiagnosticsPresentation.sessionHealthIcon(sceneDiagnostics),
                   label: sceneDiagnostics.sessionHealthHudLabel,
-                  color: _sessionHealthColor(sceneDiagnostics, colors),
+                  color: ARDiagnosticsPresentation.sessionHealthColor(sceneDiagnostics, colors),
                   tooltip: sceneDiagnostics.sessionHealthDetailLabel,
                 ),
               if (reviewCount > 0)
@@ -322,9 +322,9 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
                 ),
               HudPill(
                 key: const ValueKey('ar_scene_diagnostics_hud'),
-                icon: _sceneDiagnosticsIcon(sceneDiagnostics),
+                icon: ARDiagnosticsPresentation.sceneIcon(sceneDiagnostics),
                 label: sceneDiagnostics.hudStatusLabel,
-                color: _sceneDiagnosticsColor(sceneDiagnostics, colors),
+                color: ARDiagnosticsPresentation.sceneColor(sceneDiagnostics, colors),
                 tooltip: sceneDiagnostics.detailStatusLabel,
                 onTap: () => _showSceneDiagnosticsSheet(
                   context,

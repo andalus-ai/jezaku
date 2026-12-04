@@ -1618,24 +1618,6 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     ).toMap();
   }
 
-  IconData _sceneDiagnosticsIcon(ARMemorySceneDiagnostics diagnostics) =>
-      ARDiagnosticsPresentation.sceneIcon(diagnostics);
-
-  Color _sceneDiagnosticsColor(
-    ARMemorySceneDiagnostics diagnostics,
-    ColorScheme colors,
-  ) =>
-      ARDiagnosticsPresentation.sceneColor(diagnostics, colors);
-
-  IconData _sessionHealthIcon(ARMemorySceneDiagnostics diagnostics) =>
-      ARDiagnosticsPresentation.sessionHealthIcon(diagnostics);
-
-  Color _sessionHealthColor(
-    ARMemorySceneDiagnostics diagnostics,
-    ColorScheme colors,
-  ) =>
-      ARDiagnosticsPresentation.sessionHealthColor(diagnostics, colors);
-
   List<Widget> _capabilityHudPills(
     AsyncValue<JejakuARSessionPlan> arSessionPlan,
     ARMemorySceneDiagnostics sceneDiagnostics,
