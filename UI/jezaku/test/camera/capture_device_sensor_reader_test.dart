@@ -82,12 +82,27 @@ void main() {
   });
 
   group('CaptureDeviceSensorReader', () {
-    test('answers null instead of throwing without device sensors', () async {
+    test('answers null instead of throwing without a location plugin',
+        () async {
       final reader = CaptureDeviceSensorReader();
       addTearDown(reader.dispose);
 
       expect(await reader.readLocationFix(_fallback), isNull);
-      expect(await reader.readOrientationFix(_fallback), isNull);
+    });
+
+    test('an orientation read completes without throwing', () async {
+      final reader = CaptureDeviceSensorReader();
+      addTearDown(reader.dispose);
+
+      final fix = await reader.readOrientationFix(_fallback);
+
+      // The test environment may or may not emit sensor events; either way
+      // the read answers a fix or null, never an error.
+      if (fix != null) {
+        expect(fix.headingDegrees.isFinite, isTrue);
+        expect(fix.pitchDegrees.isFinite, isTrue);
+        expect(fix.rollDegrees.isFinite, isTrue);
+      }
     });
   });
 }
