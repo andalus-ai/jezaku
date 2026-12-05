@@ -20,7 +20,6 @@ import 'package:jejaku/features/ar_viewer/presentation/ar_capability_pills.dart'
 import 'package:jejaku/features/ar_viewer/presentation/ar_diagnostics_labels.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_hud_counts.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_pose_source_presentation.dart';
-import 'package:jejaku/features/ar_viewer/presentation/ar_radar_colors.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_radar_geometry.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_troubleshooting_summary.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_session_report_comparison.dart';
