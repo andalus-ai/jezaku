@@ -567,4 +567,16 @@ extension _ARViewerSceneDiagnosticsSheet on _ARViewerScreenState {
       },
     );
   }
+
+  String? _captureDiagnosticsExtraString(
+    ARCaptureDiagnostics? diagnostics,
+    String key,
+  ) {
+    final value = diagnostics?.extra[key];
+    if (value is! String) {
+      return null;
+    }
+    final trimmed = value.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
 }

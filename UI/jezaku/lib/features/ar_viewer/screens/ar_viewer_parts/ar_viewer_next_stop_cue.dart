@@ -42,7 +42,7 @@ class _NextStopDirectionCue extends StatelessWidget {
       return const SizedBox.shrink();
     }
 
-    final relativeDegrees = _relativeBearingDegrees(
+    final relativeDegrees = relativeBearingDegrees(
       bearingDegrees,
       headingDegrees,
     );
@@ -72,7 +72,7 @@ class _NextStopDirectionCue extends StatelessWidget {
             const SizedBox(width: 6),
             Flexible(
               child: Text(
-                '${_turnLabel(relativeDegrees)} toward $directionLabel',
+                '${turnLabel(relativeDegrees)} toward $directionLabel',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -87,43 +87,4 @@ class _NextStopDirectionCue extends StatelessWidget {
       ),
     );
   }
-}
-
-double _relativeBearingDegrees(double bearingDegrees, double headingDegrees) {
-  return ((bearingDegrees - headingDegrees + 540) % 360) - 180;
-}
-
-String _turnLabel(double relativeDegrees) {
-  final absoluteDegrees = relativeDegrees.abs();
-  if (absoluteDegrees <= 15) {
-    return 'Ahead';
-  }
-  if (absoluteDegrees <= 60) {
-    return relativeDegrees >= 0 ? 'Slight right' : 'Slight left';
-  }
-  if (absoluteDegrees <= 125) {
-    return relativeDegrees >= 0 ? 'Turn right' : 'Turn left';
-  }
-  return 'Behind you';
-}
-
-Offset _arRadarOffsetFor({
-  required Size size,
-  required double radiusFraction,
-  required double bearingDegrees,
-}) {
-  final center = Offset(size.width / 2, size.height / 2);
-  final radius = (math.min(size.width, size.height) / 2 - 9) * radiusFraction;
-  final radians = bearingDegrees * math.pi / 180;
-  return center +
-      Offset(math.sin(radians) * radius, -math.cos(radians) * radius);
-}
-
-double _radarRadiusFraction(
-  ARMemoryProjection anchor,
-  double radiusMeters,
-) {
-  return (anchor.projection.horizontalDistanceMeters / radiusMeters)
-      .clamp(0.12, 1)
-      .toDouble();
 }
