@@ -22,22 +22,12 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
     required bool showRecordingPanel,
   }) {
     final colors = Theme.of(context).colorScheme;
-    final isWallTrail = trailStopNumbers.isNotEmpty;
-    final hudAnchors = isWallTrail
-        ? anchors
-            .where((anchor) => trailStopNumbers.containsKey(anchor.memory.id))
-            .toList()
-        : anchors;
-    final displayTotal = isWallTrail ? hudAnchors.length : totalAnchors;
-    final visibleCount = hudAnchors.where((anchor) {
-      return anchor.projection.isVisible;
-    }).length;
-    final reliableCount = hudAnchors.where((anchor) {
-      return anchor.projection.assessment.isReliable;
-    }).length;
-    final reviewCount = hudAnchors.where((anchor) {
-      return anchor.memory.needsCalibrationReview;
-    }).length;
+    final counts = ARHudCounts.of(
+      anchors: anchors,
+      totalAnchors: totalAnchors,
+      trailStopNumbers: trailStopNumbers,
+    );
+    final isWallTrail = counts.isWallTrail;
     final missingTrailAnchor = _firstMissingTrailAnchor(
       trailProgress,
       _eligibleAnchors,
@@ -56,48 +46,7 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
       sceneDiagnostics,
       arCapture,
     );
-    final hasTroubleshootingIssue = sceneDiagnostics.hasSessionHealthIssue ||
-        sceneDiagnostics.hasRuntimeDiagnosticsIssue ||
-        sceneDiagnostics.hasNativeSceneFailure ||
-        sceneDiagnostics.hasCloudAnchorFailures ||
-        sceneDiagnostics.hasModelPreflightIssues ||
-        sceneDiagnostics.hasSessionConfigDowngrades;
-    final healthGuidance = sceneDiagnostics.sessionHealthGuidance;
-    final troubleshootingTitle = sceneDiagnostics.hasSessionHealthIssue
-        ? sceneDiagnostics.sessionHealthStatusLabel
-        : sceneDiagnostics.hasRuntimeDiagnosticsIssue
-            ? sceneDiagnostics.runtimeDiagnosticsStatusLabel
-            : sceneDiagnostics.hasNativeSceneFailure
-                ? 'Scene synchronization issue'
-                : sceneDiagnostics.hasCloudAnchorFailures
-                    ? 'Cloud anchor needs attention'
-                    : sceneDiagnostics.hasModelPreflightIssues
-                        ? 'Some anchor models need attention'
-                        : 'Device capability limitation';
-    final troubleshootingMessage =
-        healthGuidance?.message ??
-        sceneDiagnostics.runtimeDiagnosticsGuidanceLabel ??
-        (sceneDiagnostics.hasNativeSceneFailure
-            ? sceneDiagnostics.nativeSceneFailureMessage
-            : null) ??
-        (sceneDiagnostics.hasCloudAnchorFailures
-            ? sceneDiagnostics.cloudAnchorStatusLabel
-            : null) ??
-        (sceneDiagnostics.hasModelPreflightIssues
-            ? sceneDiagnostics.modelPreflightStatusLabel
-            : null) ??
-        (sceneDiagnostics.hasSessionConfigDowngrades
-            ? 'This device cannot provide: '
-                '${sceneDiagnostics.unsupportedSessionFeatureLabels.join(', ')}. '
-                'AR viewing remains available with reduced capabilities.'
-            : null) ??
-        sceneDiagnostics.sessionHealthDetailLabel;
-    final isDeviceLimitation = sceneDiagnostics.hasSessionConfigDowngrades &&
-        !sceneDiagnostics.hasSessionHealthIssue &&
-        !sceneDiagnostics.hasRuntimeDiagnosticsIssue &&
-        !sceneDiagnostics.hasNativeSceneFailure &&
-        !sceneDiagnostics.hasCloudAnchorFailures &&
-        !sceneDiagnostics.hasModelPreflightIssues;
+    final troubleshooting = ARTroubleshootingSummary.evaluate(sceneDiagnostics);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -112,85 +61,16 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
           ),
           const SizedBox(height: 8),
         ],
-        if (showInfoDashboard && hasTroubleshootingIssue) ...[
-          Material(
-            color: Colors.black.withValues(alpha: 0.78),
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              key: const ValueKey('ar_troubleshooting_summary'),
-              borderRadius: BorderRadius.circular(12),
-              onTap: () => _showSceneDiagnosticsSheet(
-                context,
-                sceneDiagnostics,
-                anchors,
-                latestCaptureDiagnostics: ref
-                    .read(captureSessionProvider.notifier)
-                    .latestArDiagnostics,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      isDeviceLimitation
-                          ? Icons.info_outline
-                          : Icons.build_circle_outlined,
-                      color: isDeviceLimitation
-                          ? colors.secondary
-                          : colors.tertiary,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            troubleshootingTitle,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 12,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            troubleshootingMessage,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 11,
-                              height: 1.3,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            isDeviceLimitation
-                                ? 'DEVICE LIMITATION · View details'
-                                : 'TROUBLESHOOT · View details',
-                            style: TextStyle(
-                              color: isDeviceLimitation
-                                  ? colors.secondary
-                                  : colors.tertiary,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 0.35,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Icon(
-                      Icons.chevron_right,
-                      color: Colors.white70,
-                      size: 20,
-                    ),
-                  ],
-                ),
-              ),
+        if (showInfoDashboard && troubleshooting != null) ...[
+          ARTroubleshootingBanner(
+            summary: troubleshooting,
+            onTap: () => _showSceneDiagnosticsSheet(
+              context,
+              sceneDiagnostics,
+              anchors,
+              latestCaptureDiagnostics: ref
+                  .read(captureSessionProvider.notifier)
+                  .latestArDiagnostics,
             ),
           ),
           const SizedBox(height: 12),
@@ -296,14 +176,12 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
               ),
               HudPill(
                 icon: Icons.photo_camera,
-                label: isWallTrail
-                    ? '$visibleCount/$displayTotal trail in view'
-                    : '$visibleCount/$displayTotal in view',
+                label: counts.inViewLabel,
                 color: colors.primary,
               ),
               HudPill(
                 icon: Icons.verified,
-                label: '$reliableCount reliable',
+                label: counts.reliableLabel,
                 color: colors.tertiary,
               ),
               if (sceneDiagnostics.hasSessionHealth)
@@ -314,10 +192,10 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
                   color: ARDiagnosticsPresentation.sessionHealthColor(sceneDiagnostics, colors),
                   tooltip: sceneDiagnostics.sessionHealthDetailLabel,
                 ),
-              if (reviewCount > 0)
+              if (counts.review > 0)
                 HudPill(
                   icon: Icons.warning_amber,
-                  label: '$reviewCount review',
+                  label: counts.reviewLabel,
                   color: Colors.redAccent.shade100,
                 ),
               HudPill(
@@ -392,5 +270,25 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
         ],
       ],
     );
+  }
+
+  List<Widget> _capabilityHudPills(
+    AsyncValue<JejakuARSessionPlan> arSessionPlan,
+    ARMemorySceneDiagnostics sceneDiagnostics,
+    ColorScheme colors,
+  ) {
+    return [
+      for (final pill in ARCapabilityPills.forPlan(
+        arSessionPlan,
+        sceneDiagnostics,
+        colors,
+      ))
+        HudPill(
+          icon: pill.icon,
+          label: pill.label,
+          color: pill.color,
+          tooltip: pill.tooltip,
+        ),
+    ];
   }
 }
