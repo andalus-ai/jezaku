@@ -18,7 +18,9 @@ import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capture_readiness_trend.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capability_pills.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_diagnostics_labels.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_hud_counts.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_radar_colors.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_troubleshooting_summary.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_session_report_comparison.dart';
 import 'package:jejaku/features/ar_viewer/models/ar_scene_diagnostics_export_bundle.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_debug_log.dart';
@@ -72,6 +74,7 @@ import 'package:jejaku/features/ar_viewer/widgets/ar_session_interruption_panel.
 import 'package:jejaku/features/ar_viewer/widgets/ar_snapshot_review_dialog.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_tracking_recovery_hint.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_trail_launch_conflict_dialog.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_troubleshooting_banner.dart';
 import 'package:jejaku/features/ar_viewer/widgets/focused_anchor_panel.dart';
 import 'package:jejaku/features/camera/models/capture_sensor_snapshot.dart';
 import 'package:jejaku/features/camera/states/capture_session_provider.dart';
@@ -1616,38 +1619,6 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
           'modelPreflight': diagnostics.modelPreflight.toMap(),
       },
     ).toMap();
-  }
-
-  List<Widget> _capabilityHudPills(
-    AsyncValue<JejakuARSessionPlan> arSessionPlan,
-    ARMemorySceneDiagnostics sceneDiagnostics,
-    ColorScheme colors,
-  ) {
-    return [
-      for (final pill in ARCapabilityPills.forPlan(
-        arSessionPlan,
-        sceneDiagnostics,
-        colors,
-      ))
-        HudPill(
-          icon: pill.icon,
-          label: pill.label,
-          color: pill.color,
-          tooltip: pill.tooltip,
-        ),
-    ];
-  }
-
-  String? _captureDiagnosticsExtraString(
-    ARCaptureDiagnostics? diagnostics,
-    String key,
-  ) {
-    final value = diagnostics?.extra[key];
-    if (value is! String) {
-      return null;
-    }
-    final trimmed = value.trim();
-    return trimmed.isEmpty ? null : trimmed;
   }
 
   ARDiagnosticsReport? _captureSessionDiagnosticsReport(
