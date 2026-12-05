@@ -5,35 +5,6 @@ part of '../ar_viewer_screen.dart';
 /// Everything except Back and the Hide/Show UI button is hidden while
 /// `_hud.masterVisible` is false.
 extension _ARViewerTopBar on _ARViewerScreenState {
-  String _poseSourceShortLabel() {
-    if (_hasFreshARPose()) {
-      return 'AR tracking';
-    }
-    if (_isRelocalizing()) {
-      return 'Relocalizing · GPS';
-    }
-    return _lastARCameraFrameAt == null ? 'GPS fallback' : 'AR stale · GPS';
-  }
-
-  IconData _poseSourceIcon() {
-    if (_hasFreshARPose()) {
-      return Icons.view_in_ar;
-    }
-    if (_isRelocalizing()) {
-      return Icons.center_focus_weak;
-    }
-    return Icons.explore_outlined;
-  }
-
-  Color _poseSourceColor(ColorScheme colors) {
-    if (_hasFreshARPose()) {
-      return colors.primary;
-    }
-    return _lastARCameraFrameAt == null
-        ? colors.tertiary
-        : colors.error;
-  }
-
   void _showHudSettingsSheet(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,
@@ -51,32 +22,11 @@ extension _ARViewerTopBar on _ARViewerScreenState {
     return Positioned(
       top: 16,
       left: 16,
-      child: Row(
-        children: [
-          GlassIconButton(
-            tooltip: 'Back',
-            icon: Icons.arrow_back,
-            onPressed: () => Navigator.maybePop(context),
-          ),
-          const SizedBox(width: 8),
-          GlassPillButton(
-            key: const ValueKey('ar_hud_visibility_button'),
-            label: _hud.masterVisible ? 'Hide UI' : 'Show UI',
-            icon: _hud.masterVisible
-                ? Icons.fullscreen
-                : Icons.fullscreen_exit,
-            onPressed: _toggleHudVisibility,
-          ),
-          if (_hud.masterVisible) ...[
-            const SizedBox(width: 8),
-            GlassIconButton(
-              key: const ValueKey('ar_hud_settings_button'),
-              tooltip: 'HUD settings',
-              icon: Icons.tune,
-              onPressed: () => _showHudSettingsSheet(context),
-            ),
-          ],
-        ],
+      child: ARTopLeftControls(
+        isHudVisible: _hud.masterVisible,
+        onBack: () => Navigator.maybePop(context),
+        onToggleHud: _toggleHudVisibility,
+        onOpenSettings: () => _showHudSettingsSheet(context),
       ),
     );
   }
@@ -90,6 +40,7 @@ extension _ARViewerTopBar on _ARViewerScreenState {
       child: ValueListenableBuilder<JejakuGeospatialAssessment>(
         valueListenable: _placementAssessment,
         builder: (context, assessment, _) {
+          final poseStatus = _poseStatus();
           return Wrap(
             spacing: 6,
             runSpacing: 6,
@@ -100,10 +51,10 @@ extension _ARViewerTopBar on _ARViewerScreenState {
               ),
               HudPill(
                 key: const ValueKey('ar_pose_source_status'),
-                icon: _poseSourceIcon(),
-                label: _poseSourceShortLabel(),
-                color: _poseSourceColor(Theme.of(context).colorScheme),
-                tooltip: _poseSourceDetailLabel(),
+                icon: poseStatus.icon,
+                label: poseStatus.shortLabel,
+                color: poseStatus.color(Theme.of(context).colorScheme),
+                tooltip: poseStatus.sourceDetail,
               ),
             ],
           );
@@ -117,23 +68,10 @@ extension _ARViewerTopBar on _ARViewerScreenState {
     return Positioned(
       top: 16,
       right: 16,
-      child: Row(
-        children: [
-          GlassIconButton(
-            tooltip: 'Recenter anchors',
-            icon: Icons.my_location,
-            onPressed: () =>
-                _recenterOnNearest(activeProjectedAnchors),
-          ),
-          const SizedBox(width: 8),
-          GlassIconButton(
-            tooltip: _hud.isEnabled(ARHudPanel.anchors) ? 'Hide photo cards' : 'Show photo cards',
-            icon: _hud.isEnabled(ARHudPanel.anchors)
-                ? Icons.image_outlined
-                : Icons.hide_image_outlined,
-            onPressed: _toggleAnchorCards,
-          ),
-        ],
+      child: ARTopRightControls(
+        areCardsShown: _hud.isEnabled(ARHudPanel.anchors),
+        onRecenter: () => _recenterOnNearest(activeProjectedAnchors),
+        onToggleCards: _toggleAnchorCards,
       ),
     );
   }

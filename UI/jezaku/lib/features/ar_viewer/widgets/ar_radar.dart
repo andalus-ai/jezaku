@@ -1,7 +1,18 @@
-part of '../ar_viewer_screen.dart';
+import 'dart:math' as math;
 
-class _ARRadar extends StatelessWidget {
-  const _ARRadar({
+import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_radar_colors.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_radar_geometry.dart';
+import 'package:jejaku/features/ar_viewer/visibility/frame_physical_radius_rule.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_hud_controls.dart';
+import 'package:jezaku_ds/jezaku_ds.dart'
+    show JzRadius, JzSpacing, JzTypography;
+import 'package:material_ui/material_ui.dart';
+
+/// The AR radar: a top-down map of nearby frames around the viewer, rotated to
+/// the heading, with tappable dots. Collapses to a single button.
+class ARRadar extends StatelessWidget {
+  const ARRadar({
     required this.anchors,
     required this.focusedMemoryId,
     required this.headingDegrees,
@@ -40,7 +51,7 @@ class _ARRadar extends StatelessWidget {
       key: ValueKey(isWallTrail ? 'ar_trail_radar' : 'ar_anchor_radar'),
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.52),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(JzRadius.sm),
         border: Border.all(color: Colors.white24),
       ),
       child: SizedBox(
@@ -62,7 +73,7 @@ class _ARRadar extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 12,
+                        fontSize: JzTypography.label,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -81,7 +92,7 @@ class _ARRadar extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 2),
+              const SizedBox(height: JzSpacing.xxs),
               Text(
                 isWallTrail
                     ? '$visibleCount/${anchors.length} stops in view'
@@ -95,7 +106,7 @@ class _ARRadar extends StatelessWidget {
                 ),
               ),
               if (focusedAnchor != null) ...[
-                const SizedBox(height: 2),
+                const SizedBox(height: JzSpacing.xxs),
                 Text(
                   'Focused ${focusedAnchor.memory.title}',
                   maxLines: 1,
@@ -103,7 +114,7 @@ class _ARRadar extends StatelessWidget {
                   style: const TextStyle(color: Colors.white70, fontSize: 10),
                 ),
               ],
-              const SizedBox(height: 8),
+              const SizedBox(height: JzSpacing.sm),
               SizedBox.square(
                 dimension: 108,
                 child: Stack(
@@ -130,10 +141,10 @@ class _ARRadar extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: JzSpacing.sm),
               Wrap(
-                spacing: 8,
-                runSpacing: 4,
+                spacing: JzSpacing.sm,
+                runSpacing: JzSpacing.xs,
                 children: [
                   const _ARRadarLegend(color: Colors.white, label: 'You'),
                   if (focusedAnchor != null)
@@ -211,10 +222,10 @@ class _ARRadarDotHitTargets extends StatelessWidget {
             for (final anchor in anchors.reversed)
               _ARRadarDotHitTarget(
                 anchor: anchor,
-                point: _arRadarOffsetFor(
+                point: arRadarOffsetFor(
                   size: size,
-                  radiusFraction: _radarRadiusFraction(anchor, radiusMeters),
-                  bearingDegrees: _relativeBearingDegrees(
+                  radiusFraction: radarRadiusFraction(anchor, radiusMeters),
+                  bearingDegrees: relativeBearingDegrees(
                     anchor.projection.bearingDegrees,
                     headingDegrees,
                   ),
@@ -316,7 +327,7 @@ class _ARRadarLegend extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
           child: const SizedBox.square(dimension: 6),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: JzSpacing.xs),
         Text(
           label,
           style: const TextStyle(color: Colors.white70, fontSize: 9),

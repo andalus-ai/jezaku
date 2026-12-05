@@ -180,16 +180,16 @@ extension _ARViewerFrameDeriver on _ARViewerScreenState {
         ),
       if (_hud.masterVisible &&
           _arController != null &&
-          !_hasFreshARPose())
+          !_poseStatus().hasFreshPose)
         Positioned(
           key: const ValueKey('ar_tracking_recovery_guidance'),
           top: ARHudLayout.bannerTop,
           right: ARHudLayout.edgeInset,
           child: ARTrackingRecoveryHint(
-            isRelocalizing: _isRelocalizing(),
-            guidance: _poseRecoveryGuidance(),
+            isRelocalizing: _poseStatus().isRelocalizing,
+            guidance: _poseStatus().recoveryGuidance,
             iconColor:
-                _poseSourceColor(Theme.of(context).colorScheme),
+                _poseStatus().color(Theme.of(context).colorScheme),
           ),
         ),
       if (_hud.isShown(ARHudPanel.quickTools))
@@ -198,7 +198,7 @@ extension _ARViewerFrameDeriver on _ARViewerScreenState {
         Positioned(
           top: ARHudLayout.bannerTop,
           left: ARHudLayout.edgeInset,
-          child: _ARRadar(
+          child: ARRadar(
             anchors: activeProjectedAnchors,
             focusedMemoryId: _focusedMemoryId,
             headingDegrees: _headingDegrees,
