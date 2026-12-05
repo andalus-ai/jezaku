@@ -19,7 +19,9 @@ import 'package:jejaku/features/ar_viewer/presentation/ar_capture_readiness_tren
 import 'package:jejaku/features/ar_viewer/presentation/ar_capability_pills.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_diagnostics_labels.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_hud_counts.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_pose_source_presentation.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_radar_colors.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_radar_geometry.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_troubleshooting_summary.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_session_report_comparison.dart';
 import 'package:jejaku/features/ar_viewer/models/ar_scene_diagnostics_export_bundle.dart';
@@ -69,12 +71,14 @@ import 'package:jejaku/features/ar_viewer/widgets/ar_diagnostics_tiles.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_dock.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_controls.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_edge_scrim.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_radar.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_placement_quality_chip.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_session_interruption_panel.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_snapshot_review_dialog.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_tracking_recovery_hint.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_trail_launch_conflict_dialog.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_troubleshooting_banner.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_top_controls.dart';
 import 'package:jejaku/features/ar_viewer/widgets/focused_anchor_panel.dart';
 import 'package:jejaku/features/camera/models/capture_sensor_snapshot.dart';
 import 'package:jejaku/features/camera/states/capture_session_provider.dart';
@@ -104,7 +108,6 @@ part 'ar_viewer_parts/ar_viewer_geo_helpers.dart';
 part 'ar_viewer_parts/ar_viewer_journey_panel.dart';
 part 'ar_viewer_parts/ar_viewer_next_stop_cue.dart';
 part 'ar_viewer_parts/ar_viewer_scene_diagnostics_sheet.dart';
-part 'ar_viewer_parts/ar_viewer_radar.dart';
 part 'ar_viewer_parts/ar_viewer_debug_hooks.dart';
 part 'ar_viewer_parts/ar_viewer_diagnostics_export.dart';
 part 'ar_viewer_parts/ar_viewer_rehang.dart';
@@ -467,7 +470,7 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     // Native AR pose is the primary source while tracking is healthy. Sensor
     // polling remains more frequent during startup, relocalization, and GPS
     // fallback, then backs off once fresh AR frames are flowing.
-    return _hasFreshARPose()
+    return _poseStatus().hasFreshPose
         ? const Duration(seconds: 8)
         : const Duration(seconds: 3);
   }
@@ -1702,14 +1705,6 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
         lastFrameAt: _lastARCameraFrameAt,
         now: DateTime.now().toUtc(),
       );
-
-  bool _hasFreshARPose() => _poseStatus().hasFreshPose;
-
-  bool _isRelocalizing() => _poseStatus().isRelocalizing;
-
-  String _poseRecoveryGuidance() => _poseStatus().recoveryGuidance;
-
-  String _poseSourceDetailLabel() => _poseStatus().sourceDetail;
 
   ARMemoryProjection? _focusedAnchor(List<ARMemoryProjection> anchors) {
     return const ARRoutePlanner().focusedAnchor(anchors, _focusedMemoryId);

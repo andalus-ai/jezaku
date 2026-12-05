@@ -22,6 +22,7 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
     required bool showRecordingPanel,
   }) {
     final colors = Theme.of(context).colorScheme;
+    final poseStatus = _poseStatus();
     final counts = ARHudCounts.of(
       anchors: anchors,
       totalAnchors: totalAnchors,
@@ -168,11 +169,11 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
             children: [
               HudPill(
                 key: const ValueKey('ar_pose_source_hud'),
-                icon: _poseSourceIcon(),
+                icon: poseStatus.icon,
                 label:
-                    '${_headingDegrees.round()} deg · ${_poseSourceShortLabel()}',
-                color: _poseSourceColor(colors),
-                tooltip: _poseSourceDetailLabel(),
+                    '${_headingDegrees.round()} deg · ${poseStatus.shortLabel}',
+                color: poseStatus.color(colors),
+                tooltip: poseStatus.sourceDetail,
               ),
               HudPill(
                 icon: Icons.photo_camera,
