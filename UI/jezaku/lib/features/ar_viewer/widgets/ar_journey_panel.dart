@@ -1,7 +1,20 @@
-part of '../ar_viewer_screen.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_journey_presentation.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_next_stop_direction_cue.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_trail_progress_widgets.dart';
+import 'package:jejaku/features/home/models/anchor_journey_step.dart';
+import 'package:jejaku/features/home/models/anchor_memory.dart';
+import 'package:jejaku/features/trails/models/ar_trail_session.dart';
+import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
+import 'package:jezaku_ds/jezaku_ds.dart'
+    show JzRadius, JzSpacing, JzTypography;
+import 'package:material_ui/material_ui.dart';
 
-class _ARJourneyPanel extends StatelessWidget {
-  const _ARJourneyPanel({
+/// The journey card above the HUD: title and progress, source-wall context,
+/// trail timeline and the cue that fits where the viewer is in the trail,
+/// plus previous/next (and wall / finish) buttons.
+class ARJourneyPanel extends StatelessWidget {
+  const ARJourneyPanel({
+    super.key,
     required this.step,
     required this.title,
     required this.trailProgress,
@@ -41,28 +54,28 @@ class _ARJourneyPanel extends StatelessWidget {
     final trailProgress = this.trailProgress;
     final sourceWall = this.sourceWall;
     final onOpenSourceWall = this.onOpenSourceWall;
-    final isSourceTrail = title != null;
-    final isAtRouteEnd = isSourceTrail && step.nextMemory == null;
-    final hasReachedAllStops = _hasReachedAllTrailStops(
-      trailProgress,
-      step.total,
+    final status = ARJourneyStatus.of(
+      step: step,
+      title: title,
+      progress: trailProgress,
     );
-    final isTrailComplete = isAtRouteEnd && hasReachedAllStops;
-    final hasUnreachedStopsAtEnd = isAtRouteEnd && !hasReachedAllStops;
-    final unreachedStopCount = _unreachedTrailStopCount(
-      trailProgress,
-      step.total,
-    );
+    final isSourceTrail = status.isSourceTrail;
+    final isTrailComplete = status.isTrailComplete;
+    final hasUnreachedStopsAtEnd = status.hasUnreachedStopsAtEnd;
+    final unreachedStopCount = status.unreachedStopCount;
 
     return DecoratedBox(
       key: const ValueKey('ar_journey_panel'),
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.56),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(JzRadius.sm),
         border: Border.all(color: Colors.white24),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: const EdgeInsets.symmetric(
+          horizontal: JzSpacing.md,
+          vertical: 10,
+        ),
         child: Row(
           children: [
             Icon(Icons.route_outlined, color: Colors.cyanAccent.shade100),
@@ -73,7 +86,7 @@ class _ARJourneyPanel extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    title ?? 'Journey ${step.progressLabel}',
+                    status.headline(step, title),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -81,23 +94,15 @@ class _ARJourneyPanel extends StatelessWidget {
                       fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: JzSpacing.xxs),
                   Text(
-                    !isSourceTrail
-                        ? '${step.spatialLabel} from your position'
-                        : isTrailComplete
-                            ? '${step.progressLabel} - Trail complete'
-                            : hasUnreachedStopsAtEnd
-                                ? '${step.progressLabel} - '
-                                    '${_unreachedStopsLabel(unreachedStopCount)}'
-                                : '${step.progressLabel} - ${step.spatialLabel} '
-                                    'from your position',
+                    status.subtitle(step),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: Colors.white70),
                   ),
                   if (sourceWall != null) ...[
-                    const SizedBox(height: 4),
+                    const SizedBox(height: JzSpacing.xs),
                     _JourneySourceWallChip(
                       wall: sourceWall,
                       stopCount: sourceWallStopCount,
@@ -106,7 +111,7 @@ class _ARJourneyPanel extends StatelessWidget {
                       onTap: onOpenSourceWall,
                     ),
                     if (extraWalls.isNotEmpty) ...[
-                      const SizedBox(height: 2),
+                      const SizedBox(height: JzSpacing.xxs),
                       _JourneyExtraWallsRow(
                         walls: extraWalls,
                         onOpenWall: onOpenExtraWall,
@@ -115,13 +120,13 @@ class _ARJourneyPanel extends StatelessWidget {
                   ],
                   if (isSourceTrail) ...[
                     const SizedBox(height: 6),
-                    _TrailProgressTimeline(
+                    ARTrailProgressTimeline(
                       step: step,
                       progress: trailProgress,
                     ),
                   ],
                   if (isSourceTrail && trailProgress != null) ...[
-                    const SizedBox(height: 4),
+                    const SizedBox(height: JzSpacing.xs),
                     Text(
                       'Session ${trailProgress.progressLabel}',
                       key: const ValueKey('ar_journey_session_progress'),
@@ -129,15 +134,13 @@ class _ARJourneyPanel extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.8),
-                        fontSize: 12,
+                        fontSize: JzTypography.label,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
-                  if (isSourceTrail &&
-                      !isTrailComplete &&
-                      !hasUnreachedStopsAtEnd) ...[
-                    const SizedBox(height: 4),
+                  if (status.isRouteInProgress) ...[
+                    const SizedBox(height: JzSpacing.xs),
                     Text(
                       step.nextLegLabel,
                       key: const ValueKey('ar_journey_route_progress'),
@@ -145,11 +148,11 @@ class _ARJourneyPanel extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: Colors.cyanAccent.shade100,
-                        fontSize: 12,
+                        fontSize: JzTypography.label,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    const SizedBox(height: 2),
+                    const SizedBox(height: JzSpacing.xxs),
                     Text(
                       step.remainingEffortLabel,
                       key: const ValueKey('ar_journey_remaining_effort'),
@@ -157,23 +160,21 @@ class _ARJourneyPanel extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.8),
-                        fontSize: 12,
+                        fontSize: JzTypography.label,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
-                  if (isSourceTrail &&
-                      !isTrailComplete &&
-                      !hasUnreachedStopsAtEnd) ...[
+                  if (status.isRouteInProgress) ...[
                     const SizedBox(height: 6),
-                    _NextStopDirectionCue(
+                    ARNextStopDirectionCue(
                       step: step,
                       headingDegrees: headingDegrees,
                     ),
                   ],
                   if (isSourceTrail && hasUnreachedStopsAtEnd) ...[
                     const SizedBox(height: 6),
-                    _TrailIncompleteCue(
+                    ARTrailIncompleteCue(
                       remainingStopCount: unreachedStopCount,
                       missingStopMemory: missingStopMemory,
                       missingStopSpatialLabel: missingStopSpatialLabel,
@@ -182,7 +183,7 @@ class _ARJourneyPanel extends StatelessWidget {
                   ],
                   if (isSourceTrail && isTrailComplete) ...[
                     const SizedBox(height: 6),
-                    _TrailCompletionCue(stopCount: step.total),
+                    ARTrailCompletionCue(stopCount: step.total),
                   ],
                 ],
               ),
@@ -241,7 +242,7 @@ class _JourneySourceWallChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final coverageLabel = _wallCoverageLabel(
+    final coverageLabel = wallCoverageLabel(
       stopCount: stopCount,
       totalStops: totalStops,
       extraWallCount: extraWallCount,
@@ -273,7 +274,7 @@ class _JourneySourceWallChip extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: foreground,
-                    fontSize: 12,
+                    fontSize: JzTypography.label,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -306,7 +307,7 @@ class _JourneyExtraWallsRow extends StatelessWidget {
             'Also',
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.72),
-              fontSize: 11,
+              fontSize: JzTypography.caption,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -316,7 +317,7 @@ class _JourneyExtraWallsRow extends StatelessWidget {
               wall: walls[index],
               onTap: () => onOpenWall(walls[index]),
             ),
-            if (index < walls.length - 1) const SizedBox(width: 4),
+            if (index < walls.length - 1) const SizedBox(width: JzSpacing.xs),
           ],
         ],
       ),
@@ -344,7 +345,7 @@ class _JourneyExtraWallChip extends StatelessWidget {
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: Colors.white.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(JzRadius.pill),
             border: Border.all(color: Colors.white24),
           ),
           child: Padding(
@@ -364,47 +365,4 @@ class _JourneyExtraWallChip extends StatelessWidget {
       ),
     );
   }
-}
-
-String? _wallCoverageLabel({
-  required int? stopCount,
-  required int totalStops,
-  required int extraWallCount,
-}) {
-  final resolvedStopCount = stopCount;
-  if (resolvedStopCount == null || resolvedStopCount <= 0 || totalStops <= 0) {
-    return null;
-  }
-
-  final stopLabel = resolvedStopCount == 1 ? 'stop' : 'stops';
-  final coverageLabel = '$resolvedStopCount/$totalStops $stopLabel';
-  if (extraWallCount <= 0) {
-    return coverageLabel;
-  }
-
-  final wallLabel = extraWallCount == 1 ? 'wall' : 'walls';
-  return '$coverageLabel + $extraWallCount $wallLabel';
-}
-
-bool _hasReachedAllTrailStops(
-  ARTrailProgress? progress,
-  int totalStops,
-) {
-  return progress == null || progress.completedStopCount >= totalStops;
-}
-
-int _unreachedTrailStopCount(
-  ARTrailProgress? progress,
-  int totalStops,
-) {
-  if (progress == null) {
-    return 0;
-  }
-  final remainingStopCount = totalStops - progress.completedStopCount;
-  return remainingStopCount < 0 ? 0 : remainingStopCount;
-}
-
-String _unreachedStopsLabel(int count) {
-  final stopLabel = count == 1 ? 'stop' : 'stops';
-  return '$count $stopLabel left';
 }
