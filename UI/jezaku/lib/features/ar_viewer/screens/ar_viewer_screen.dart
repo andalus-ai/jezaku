@@ -20,7 +20,6 @@ import 'package:jejaku/features/ar_viewer/presentation/ar_capability_pills.dart'
 import 'package:jejaku/features/ar_viewer/presentation/ar_diagnostics_labels.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_hud_counts.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_pose_source_presentation.dart';
-import 'package:jejaku/features/ar_viewer/presentation/ar_radar_geometry.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_troubleshooting_summary.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_session_report_comparison.dart';
 import 'package:jejaku/features/ar_viewer/models/ar_scene_diagnostics_export_bundle.dart';
@@ -68,6 +67,7 @@ import 'package:jejaku/features/ar_viewer/widgets/ar_camera_backdrop.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_debug_log_controls.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_diagnostics_tiles.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_dock.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_journey_panel.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_controls.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_edge_scrim.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_radar.dart';
@@ -104,15 +104,12 @@ part 'ar_viewer_parts/ar_viewer_snapshot_capture.dart';
 part 'ar_viewer_parts/ar_viewer_visibility.dart';
 part 'ar_viewer_parts/ar_viewer_frame.dart';
 part 'ar_viewer_parts/ar_viewer_geo_helpers.dart';
-part 'ar_viewer_parts/ar_viewer_journey_panel.dart';
-part 'ar_viewer_parts/ar_viewer_next_stop_cue.dart';
 part 'ar_viewer_parts/ar_viewer_scene_diagnostics_sheet.dart';
 part 'ar_viewer_parts/ar_viewer_debug_hooks.dart';
 part 'ar_viewer_parts/ar_viewer_diagnostics_export.dart';
 part 'ar_viewer_parts/ar_viewer_rehang.dart';
 part 'ar_viewer_parts/ar_viewer_screen_widget.dart';
 part 'ar_viewer_parts/ar_viewer_top_bar.dart';
-part 'ar_viewer_parts/ar_viewer_trail_progress.dart';
 
 class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     with WidgetsBindingObserver {
