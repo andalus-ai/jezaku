@@ -156,7 +156,7 @@ extension _ARViewerFrameDeriver on _ARViewerScreenState {
       if (_hud.isShown(ARHudPanel.aimGuide))
         const Positioned.fill(
           child: IgnorePointer(
-            child: Center(child: _HangingFrameAimPreview()),
+            child: Center(child: HangingFrameAimPreview()),
           ),
         ),
       // Subtle edge scrims keep controls and status readable
