@@ -220,7 +220,7 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
           if (showCaptureControls) const SizedBox(height: 12),
         ],
         if (showCaptureControls) ...[
-          _ARCaptureControls(
+          ARCaptureControls(
             state: arCapture,
             readinessTrend: captureReadinessTrend,
             onSnapshot: _captureARSnapshot,
