@@ -17,7 +17,6 @@ import 'package:jejaku/features/ar_viewer/models/ar_memory_scene_diagnostics.dar
 import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capture_readiness_trend.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capability_pills.dart';
-import 'package:jejaku/features/ar_viewer/presentation/ar_diagnostics_labels.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_hud_counts.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_pose_source_presentation.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_troubleshooting_summary.dart';
@@ -64,13 +63,12 @@ import 'package:jejaku/features/ar_viewer/states/ar_scene_diagnostics_provider.d
 import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_bubble.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_sheet.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_camera_backdrop.dart';
-import 'package:jejaku/features/ar_viewer/widgets/ar_debug_log_controls.dart';
-import 'package:jejaku/features/ar_viewer/widgets/ar_diagnostics_tiles.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_dock.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_journey_panel.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_controls.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_edge_scrim.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_radar.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_scene_diagnostics_sheet.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_placement_quality_chip.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_session_interruption_panel.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_snapshot_review_dialog.dart';
@@ -1617,14 +1615,6 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
           'modelPreflight': diagnostics.modelPreflight.toMap(),
       },
     ).toMap();
-  }
-
-  ARDiagnosticsReport? _captureSessionDiagnosticsReport(
-    ARCaptureDiagnostics? diagnostics,
-  ) {
-    return ARDiagnosticsReport.tryFromMap(
-      diagnostics?.extra['sessionDiagnosticsReport'],
-    );
   }
 
   void _recenterOnNearest(List<ARMemoryProjection> anchors) {
