@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -15,14 +14,16 @@ import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/app/utils/bounded_timers.dart';
 import 'package:jejaku/features/ar_viewer/models/ar_memory_scene_diagnostics.dart';
 import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_capture_diagnostics_snapshot.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capture_readiness_trend.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_diagnostics_export_payloads.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_viewer_frame.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capability_pills.dart';
-import 'package:jejaku/features/ar_viewer/presentation/ar_diagnostics_labels.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_hud_counts.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_pose_source_presentation.dart';
-import 'package:jejaku/features/ar_viewer/presentation/ar_radar_geometry.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_troubleshooting_summary.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_session_report_comparison.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_snapshot_staging.dart';
 import 'package:jejaku/features/ar_viewer/models/ar_scene_diagnostics_export_bundle.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_debug_log.dart';
 import 'package:jejaku/features/ar_viewer/hud/ar_hud_settings_sheet.dart';
@@ -33,7 +34,6 @@ import 'package:jejaku/features/ar_viewer/widgets/frame_radius_empty_hint.dart';
 import 'package:jejaku/features/frame_styles/widgets/frame_style_sheet.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_debug_log_provider.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_model_asset_cache_provider.dart';
-import 'package:jejaku/features/ar_viewer/presentation/ar_placement_quality_color.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_overlay_anchor_selector.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_overlay_layout.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_viewer_performance_monitor.dart';
@@ -64,14 +64,18 @@ import 'package:jejaku/features/ar_viewer/services/ar_runtime_permission_service
 import 'package:jejaku/features/ar_viewer/states/ar_capture_provider.dart';
 import 'package:jejaku/features/ar_viewer/states/ar_capability_providers.dart';
 import 'package:jejaku/features/ar_viewer/states/ar_scene_diagnostics_provider.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_bubble.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_sheet.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_camera_backdrop.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_capture_controls.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_debug_log_controls.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_diagnostics_tiles.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_dock.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_journey_panel.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_controls.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_edge_scrim.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_radar.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_scene_diagnostics_sheet.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_placement_quality_chip.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_session_interruption_panel.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_snapshot_review_dialog.dart';
@@ -80,6 +84,7 @@ import 'package:jejaku/features/ar_viewer/widgets/ar_trail_launch_conflict_dialo
 import 'package:jejaku/features/ar_viewer/widgets/ar_troubleshooting_banner.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_top_controls.dart';
 import 'package:jejaku/features/ar_viewer/widgets/focused_anchor_panel.dart';
+import 'package:jejaku/features/ar_viewer/widgets/hanging_frame_aim_preview.dart';
 import 'package:jejaku/features/camera/models/capture_sensor_snapshot.dart';
 import 'package:jejaku/features/camera/states/capture_session_provider.dart';
 import 'package:jejaku/features/home/models/anchor_journey_step.dart';
@@ -87,7 +92,6 @@ import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/home/services/anchor_media_resolver.dart';
 import 'package:jejaku/features/home/services/anchor_spatial_journey_service.dart';
 import 'package:jejaku/features/home/states/anchor_providers.dart';
-import 'package:jejaku/features/home/widgets/anchor_media_pill.dart';
 import 'package:jejaku/features/publish/services/capture_publisher.dart';
 import 'package:jejaku/features/remote_frames/states/viewer_anchors_provider.dart';
 import 'package:jejaku/features/trails/models/ar_trail_session.dart';
@@ -98,13 +102,10 @@ import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
 import 'package:jejaku/features/virtual_wall/states/wall_providers.dart';
 import 'package:jezaku_ar/jezaku_ar.dart';
 
-part 'ar_viewer_parts/ar_viewer_anchor_widgets.dart';
 part 'ar_viewer_parts/ar_viewer_bottom_panel.dart';
-part 'ar_viewer_parts/ar_viewer_capture_controls.dart';
 part 'ar_viewer_parts/ar_viewer_snapshot_capture.dart';
 part 'ar_viewer_parts/ar_viewer_visibility.dart';
 part 'ar_viewer_parts/ar_viewer_frame.dart';
-part 'ar_viewer_parts/ar_viewer_geo_helpers.dart';
 part 'ar_viewer_parts/ar_viewer_journey_panel.dart';
 part 'ar_viewer_parts/ar_viewer_next_stop_cue.dart';
 part 'ar_viewer_parts/ar_viewer_scene_diagnostics_sheet.dart';
@@ -113,7 +114,6 @@ part 'ar_viewer_parts/ar_viewer_diagnostics_export.dart';
 part 'ar_viewer_parts/ar_viewer_rehang.dart';
 part 'ar_viewer_parts/ar_viewer_screen_widget.dart';
 part 'ar_viewer_parts/ar_viewer_top_bar.dart';
-part 'ar_viewer_parts/ar_viewer_trail_progress.dart';
 
 class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     with WidgetsBindingObserver {
@@ -1296,7 +1296,7 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
                 isFocused: placement.isFocused,
                 projected: placement.item.projection.scale,
               ),
-              child: _AnchorBubble(
+              child: ARAnchorBubble(
                 anchor: placement.item,
                 isFocused: placement.isFocused,
                 stopNumber: trailStopNumbers[placement.item.memory.id],
@@ -1487,77 +1487,10 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
   }
 
   Map<String, Object?> _captureDiagnosticsSnapshot(DateTime capturedAt) {
-    final diagnostics = ref.read(arMemorySceneDiagnosticsProvider);
-    final unsupportedFeatureKeys =
-        diagnostics.unsupportedSessionFeatureKeys.toList()..sort();
-    final sessionReadiness = diagnostics.sessionReadiness;
-    final nativePlacementReadiness = diagnostics.nativePlacementReadiness;
-    final sessionHealthAssessment = diagnostics.sessionHealthAssessment;
-    final sessionDiagnosticsReport = diagnostics.sessionDiagnosticsReport;
-    final captureState = ref.read(arViewerCaptureProvider);
-    final captureCapability = captureState.captureCapability;
-    final latestReportDiff = ARSessionReportComparison.latestDiff(diagnostics);
-    final captureReadinessTrend = ARCaptureReadinessTrend.evaluate(
-      diagnostics,
-      captureState,
-    );
-    return ARCaptureDiagnostics(
+    return ARCaptureDiagnosticsSnapshot.build(
+      diagnostics: ref.read(arMemorySceneDiagnosticsProvider),
+      captureState: ref.read(arViewerCaptureProvider),
       capturedAt: capturedAt,
-      source: 'jezaku_ar_viewer',
-      sessionId: diagnostics.sessionId,
-      sessionStartedAt: diagnostics.sessionStartedAt,
-      lastSyncedAt: diagnostics.lastSyncedAt,
-      hudStatusLabel: diagnostics.hudStatusLabel,
-      detailStatusLabel: diagnostics.detailStatusLabel,
-      syncStatusLabel: diagnostics.syncStatusLabel,
-      sessionHealthStatusLabel: diagnostics.sessionHealthStatusLabel,
-      sessionReadinessLabel: diagnostics.sessionReadinessLabel,
-      nativePlacementStatusLabel: diagnostics.nativePlacementStatusLabel,
-      cloudAnchorStatusLabel: diagnostics.cloudAnchorStatusLabel,
-      cloudAnchorsEnabled: diagnostics.cloudAnchorsEnabled,
-      activeMemoryCount: diagnostics.activeMemoryCount,
-      sceneChangeCount: diagnostics.sceneChangeCount,
-      hasNativeSceneFailure: diagnostics.hasNativeSceneFailure,
-      hasCloudAnchorFailures: diagnostics.hasCloudAnchorFailures,
-      unsupportedSessionFeatureKeys: unsupportedFeatureKeys,
-      nativeSceneFailureMessage: diagnostics.nativeSceneFailureMessage,
-      sessionReadiness: sessionReadiness,
-      nativePlacementReadiness: nativePlacementReadiness,
-      sessionHealthAssessment: sessionHealthAssessment,
-      captureCapability: captureCapability,
-      extra: <String, Object?>{
-        if (sessionDiagnosticsReport != null)
-          'sessionDiagnosticsReport': sessionDiagnosticsReport.toSyncableMap(),
-        if (latestReportDiff != null)
-          'sessionDiagnosticsReportDiff': latestReportDiff.toMap(),
-        if (captureReadinessTrend != null)
-          'captureReadinessTrendLabel': captureReadinessTrend.label,
-        'runtimeDiagnosticsStatusLabel':
-            diagnostics.runtimeDiagnosticsStatusLabel,
-        'runtimeDiagnosticsDetailLabel':
-            diagnostics.runtimeDiagnosticsDetailLabel,
-        'hasRuntimeDiagnosticsIssue': diagnostics.hasRuntimeDiagnosticsIssue,
-        if (diagnostics.runtimeDiagnosticsCode != null)
-          'runtimeDiagnosticsCode': diagnostics.runtimeDiagnosticsCode,
-        if (diagnostics.runtimeDiagnosticsSource != null)
-          'runtimeDiagnosticsSource': diagnostics.runtimeDiagnosticsSource,
-        if (diagnostics.runtimeDiagnosticsBackendLabel != null)
-          'runtimeDiagnosticsBackendLabel':
-              diagnostics.runtimeDiagnosticsBackendLabel,
-        if (diagnostics.runtimeDiagnosticsGuidanceLabel != null)
-          'runtimeDiagnosticsGuidanceLabel':
-              diagnostics.runtimeDiagnosticsGuidanceLabel,
-        if (diagnostics.hasModelPreflight)
-          'modelPreflight': diagnostics.modelPreflight.toMap(),
-      },
-    ).toMap();
-  }
-
-  ARDiagnosticsReport? _captureSessionDiagnosticsReport(
-    ARCaptureDiagnostics? diagnostics,
-  ) {
-    return ARDiagnosticsReport.tryFromMap(
-      diagnostics?.extra['sessionDiagnosticsReport'],
     );
   }
 
