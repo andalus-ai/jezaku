@@ -1,32 +1,15 @@
-part of '../ar_viewer_screen.dart';
+import 'dart:math' as math;
 
-enum _TrailTimelineStatus {
-  completed,
-  current,
-  missing,
-  upcoming;
+import 'package:jejaku/features/ar_viewer/presentation/ar_radar_geometry.dart';
+import 'package:jejaku/features/home/models/anchor_journey_step.dart';
+import 'package:jezaku_ds/jezaku_ds.dart'
+    show JzRadius, JzSpacing, JzTypography;
+import 'package:material_ui/material_ui.dart';
 
-  String get key {
-    return switch (this) {
-      _TrailTimelineStatus.completed => 'completed',
-      _TrailTimelineStatus.current => 'current',
-      _TrailTimelineStatus.missing => 'missing',
-      _TrailTimelineStatus.upcoming => 'upcoming',
-    };
-  }
-
-  String stopLabel(int stopNumber) {
-    return switch (this) {
-      _TrailTimelineStatus.completed => 'Stop $stopNumber completed',
-      _TrailTimelineStatus.current => 'Stop $stopNumber current',
-      _TrailTimelineStatus.missing => 'Stop $stopNumber missing before finish',
-      _TrailTimelineStatus.upcoming => 'Stop $stopNumber upcoming',
-    };
-  }
-}
-
-class _NextStopDirectionCue extends StatelessWidget {
-  const _NextStopDirectionCue({
+/// Arrow and words telling the viewer which way to turn for the next stop.
+class ARNextStopDirectionCue extends StatelessWidget {
+  const ARNextStopDirectionCue({
+    super.key,
     required this.step,
     required this.headingDegrees,
   });
@@ -51,13 +34,16 @@ class _NextStopDirectionCue extends StatelessWidget {
       key: const ValueKey('ar_journey_direction_cue'),
       decoration: BoxDecoration(
         color: Colors.cyanAccent.shade100.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(JzRadius.sm),
         border: Border.all(
           color: Colors.cyanAccent.shade100.withValues(alpha: 0.5),
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: const EdgeInsets.symmetric(
+          horizontal: JzSpacing.sm,
+          vertical: 6,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -77,7 +63,7 @@ class _NextStopDirectionCue extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: Colors.cyanAccent.shade100,
-                  fontSize: 12,
+                  fontSize: JzTypography.label,
                   fontWeight: FontWeight.w900,
                 ),
               ),

@@ -118,7 +118,7 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
         if (showInfoDashboard &&
             journeyStep != null &&
             journeyStep.total > 1) ...[
-          _ARJourneyPanel(
+          ARJourneyPanel(
             step: journeyStep,
             title: journeyTitle,
             trailProgress: trailProgress,
