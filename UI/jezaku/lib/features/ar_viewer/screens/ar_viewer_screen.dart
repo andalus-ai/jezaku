@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -16,6 +15,7 @@ import 'package:jejaku/app/utils/bounded_timers.dart';
 import 'package:jejaku/features/ar_viewer/models/ar_memory_scene_diagnostics.dart';
 import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capture_readiness_trend.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_diagnostics_export_payloads.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_viewer_frame.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capability_pills.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_hud_counts.dart';

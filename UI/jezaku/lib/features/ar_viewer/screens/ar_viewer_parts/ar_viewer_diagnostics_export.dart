@@ -10,10 +10,9 @@ extension _ARViewerDiagnosticsExport on _ARViewerScreenState {
       sceneDiagnostics: diagnostics,
       latestCaptureDiagnostics: latestCaptureDiagnostics,
     );
-    final payload = const JsonEncoder.withIndent('  ').convert(
-      bundle.toMap(),
+    await Clipboard.setData(
+      ClipboardData(text: ARDiagnosticsExportPayloads.bundle(bundle)),
     );
-    await Clipboard.setData(ClipboardData(text: payload));
     ref.read(arSceneDiagnosticsExportBundleCacheStoreProvider).saveBundle(
           bundle,
         );
@@ -21,77 +20,40 @@ extension _ARViewerDiagnosticsExport on _ARViewerScreenState {
     if (!mounted) {
       return;
     }
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        const SnackBar(content: Text('AR diagnostics bundle copied')),
-      );
+    _showSnack(ARDiagnosticsExportPayloads.bundleCopiedMessage);
   }
 
   Future<void> _copySceneDiagnostics(
     ARMemorySceneDiagnostics diagnostics,
-  ) async {
-    final payload = const JsonEncoder.withIndent('  ').convert(
-      diagnostics.toMap(),
+  ) {
+    return _copyToClipboard(
+      ARDiagnosticsExportPayloads.scene(diagnostics),
+      ARDiagnosticsExportPayloads.sceneCopiedMessage,
     );
-    await Clipboard.setData(ClipboardData(text: payload));
-    if (!mounted) {
-      return;
-    }
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        const SnackBar(content: Text('AR diagnostics copied')),
-      );
   }
 
-  Future<void> _copyCaptureDiagnostics(
-    ARCaptureDiagnostics diagnostics,
-  ) async {
-    final payload = const JsonEncoder.withIndent('  ').convert(
-      diagnostics.toSyncableMap() ?? diagnostics.toMap(),
+  Future<void> _copyCaptureDiagnostics(ARCaptureDiagnostics diagnostics) {
+    return _copyToClipboard(
+      ARDiagnosticsExportPayloads.capture(diagnostics),
+      ARDiagnosticsExportPayloads.captureCopiedMessage,
     );
-    await Clipboard.setData(ClipboardData(text: payload));
-    if (!mounted) {
-      return;
-    }
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        const SnackBar(content: Text('AR capture diagnostics copied')),
-      );
   }
 
-  Future<void> _copySessionDiagnosticsReport(
-    ARDiagnosticsReport report,
-  ) async {
-    final payload = const JsonEncoder.withIndent('  ').convert(
-      report.toSyncableMap(),
+  Future<void> _copySessionDiagnosticsReport(ARDiagnosticsReport report) {
+    return _copyToClipboard(
+      ARDiagnosticsExportPayloads.sessionReport(report),
+      ARDiagnosticsExportPayloads.sessionReportCopiedMessage,
     );
-    await Clipboard.setData(ClipboardData(text: payload));
-    if (!mounted) {
-      return;
-    }
-    ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        const SnackBar(content: Text('AR session report copied')),
-      );
   }
 
   /// Copies the persisted debug log (survives a dropped debug connection).
   Future<void> _copyDebugLog() async {
-    final log = ref.read(arDebugLogProvider);
-    final text = await log.export();
+    final text = await ref.read(arDebugLogProvider).export();
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) {
       return;
     }
-    _showSnack(
-      text.isEmpty
-          ? 'Debug log is empty. Turn it on and reproduce the problem.'
-          : 'Debug log copied (${text.split('\n').length} lines)',
-    );
+    _showSnack(ARDiagnosticsExportPayloads.debugLogCopiedMessage(text));
   }
 
   Future<void> _clearDebugLog() async {
@@ -99,7 +61,15 @@ extension _ARViewerDiagnosticsExport on _ARViewerScreenState {
     if (!mounted) {
       return;
     }
-    _showSnack('Debug log cleared');
+    _showSnack(ARDiagnosticsExportPayloads.debugLogClearedMessage);
+  }
+
+  Future<void> _copyToClipboard(String payload, String confirmation) async {
+    await Clipboard.setData(ClipboardData(text: payload));
+    if (!mounted) {
+      return;
+    }
+    _showSnack(confirmation);
   }
 
   /// Primary capture action: photograph the live AR view, or say why not.
