@@ -123,7 +123,7 @@ void main() {
     final opacity = tester.widget<Opacity>(find.byType(Opacity).first);
     final scale = tester.widget<Transform>(find.byType(Transform).first);
     expect(opacity.opacity, 1.0);
-    expect(scale.transform.getMaxScaleOnAxis(), closeTo(1.0, 1e-9));
+    expect(scale.transform.entry(0, 0), closeTo(1.0, 1e-9));
   });
 
   testWidgets('a distant card fades and shrinks with its projection', (
@@ -152,7 +152,7 @@ void main() {
     );
     expect(opacity.opacity, lessThan(1.0));
     expect(
-      scale.transform.getMaxScaleOnAxis(),
+      scale.transform.entry(0, 0),
       closeTo(anchor.projection.scale, 1e-9),
     );
   });
