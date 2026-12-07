@@ -5,6 +5,13 @@ import org.junit.jupiter.api.Test;
 import tech.kayys.jezaku.spatial.SpatialDtos.GeoPoint;
 
 import java.net.URI;
+import java.net.InetSocketAddress;
+import java.net.http.HttpClient;
+import java.time.Clock;
+import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
+import com.sun.net.httpserver.HttpServer;
+import tech.kayys.jezaku.auth.ServiceTokenSource;
 import java.util.List;
 import java.util.Optional;
 
@@ -213,4 +220,65 @@ class HttpSpatialSafetyRouteTest {
 
         assertEquals(503, failure.getResponse().getStatus());
     }
+
+    @Test
+    void readsPolicyFeedUsingServiceBearerTokenAndExpectedCursor() throws Exception {
+        AtomicReference<String> authorization = new AtomicReference<>();
+        AtomicReference<String> requestUri = new AtomicReference<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/safety/spatial/changes", exchange -> {
+            authorization.set(exchange.getRequestHeaders().getFirst("Authorization"));
+            requestUri.set(exchange.getRequestURI().toString());
+            byte[] body = "{\\"currentRevision\\":12,\\"afterRevision\\":12,\\"count\\":0,\\"events\\":[]}"
+                    .getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            try (var output = exchange.getResponseBody()) {
+                output.write(body);
+            }
+        });
+        server.start();
+        try {
+            ServiceTokenSource tokens = new ServiceTokenSource("spatial-trails-places",
+                    "test-only-secret-that-is-long-enough-for-hs256-signing",
+                    Set.of("spatial:policy-changes-read"), Clock.systemUTC());
+            HttpSpatialSafety safety = new HttpSpatialSafety(true,
+                    Optional.of("http://127.0.0.1:" + server.getAddress().getPort()), 2,
+                    HttpClient.newHttpClient(), tokens);
+
+            var page = safety.readPolicyChanges(12, 10);
+
+            assertEquals(12, page.currentRevision());
+            assertEquals("/safety/spatial/changes?afterRevision=12&limit=10", requestUri.get());
+            assertTrue(authorization.get() != null && authorization.get().startsWith("Bearer "));
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void policyFeedUpstreamFailureIsUnavailableRatherThanAnEmptyPage() throws Exception {
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/safety/spatial/changes", exchange -> {
+            exchange.sendResponseHeaders(503, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            ServiceTokenSource tokens = new ServiceTokenSource("spatial-trails-places",
+                    "test-only-secret-that-is-long-enough-for-hs256-signing",
+                    Set.of("spatial:policy-changes-read"), Clock.systemUTC());
+            HttpSpatialSafety safety = new HttpSpatialSafety(true,
+                    Optional.of("http://127.0.0.1:" + server.getAddress().getPort()), 2,
+                    HttpClient.newHttpClient(), tokens);
+
+            WebApplicationException failure = assertThrows(WebApplicationException.class,
+                    () -> safety.readPolicyChanges(12, 10));
+
+            assertEquals(503, failure.getResponse().getStatus());
+        } finally {
+            server.stop(0);
+        }
+    }
+
 }
