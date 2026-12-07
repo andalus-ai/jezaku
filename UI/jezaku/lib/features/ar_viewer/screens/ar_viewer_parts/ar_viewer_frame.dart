@@ -1,53 +1,12 @@
 part of '../ar_viewer_screen.dart';
 
-/// Everything one build of the viewer derives from providers and state: the
-/// projected, visible and active anchors, the focused anchor with its walls and
-/// journey step, and the AR capability/capture snapshots the panels render.
-///
-/// Computed once per build by [_ARViewerFrameDeriver._deriveFrame] so the
-/// widget tree below only reads it.
-class _ARViewerFrame {
-  const _ARViewerFrame({
-    required this.anchors,
-    required this.viewerOrigin,
-    required this.arCapabilities,
-    required this.arSessionPlan,
-    required this.arCapture,
-    required this.sceneDiagnostics,
-    required this.trailProgress,
-    required this.trailStopNumbers,
-    required this.viewable,
-    required this.activeProjectedAnchors,
-    required this.focusedAnchor,
-    required this.linkedWalls,
-    required this.journeyStep,
-    required this.wallTitlesByMemoryId,
-    required this.sourceWall,
-    required this.extraWalls,
-  });
-
-  final List<AnchorMemory> anchors;
-  final JejakuGeoOrigin viewerOrigin;
-  final AsyncValue<JejakuARCapabilities> arCapabilities;
-  final AsyncValue<JejakuARSessionPlan> arSessionPlan;
-  final ARViewerCaptureState arCapture;
-  final ARMemorySceneDiagnostics sceneDiagnostics;
-  final ARTrailProgress? trailProgress;
-  final Map<String, int> trailStopNumbers;
-  final List<ARMemoryProjection> viewable;
-  final List<ARMemoryProjection> activeProjectedAnchors;
-  final ARMemoryProjection? focusedAnchor;
-  final List<ARWall> linkedWalls;
-  final AnchorJourneyStep? journeyStep;
-  final Map<String, List<String>> wallTitlesByMemoryId;
-  final ARWall? sourceWall;
-  final List<ARWall> extraWalls;
-}
-
+/// Derives one build's [ARViewerFrame] from providers and state, and builds
+/// the overlay widgets from it. Both need the screen state (`ref`, HUD, AR
+/// controller), so they stay with the screen.
 extension _ARViewerFrameDeriver on _ARViewerScreenState {
   /// Watches the providers and projects, filters and focuses the anchors.
   /// Must be called from [build] because it uses `ref.watch`.
-  _ARViewerFrame _deriveFrame() {
+  ARViewerFrame _deriveFrame() {
     final anchors = ref.watch(viewerAnchorsProvider);
     final captureSession = ref.watch(captureSessionProvider);
     final viewerOrigin = _viewerOriginFor(captureSession.previewSnapshot);
@@ -92,7 +51,7 @@ extension _ARViewerFrameDeriver on _ARViewerScreenState {
         ? null
         : routePlanner.journeyStepFor(journeySteps, focusedAnchor.memory.id);
     final walls = ref.watch(arWallsProvider);
-    final wallTitlesByMemoryId = _wallTitlesByMemoryId(walls);
+    final wallTitles = wallTitlesByMemoryId(walls);
     final route = routePlanner.resolveWalls(
       walls,
       routeMemoryIds: _journeyMemoryIds,
@@ -100,7 +59,7 @@ extension _ARViewerFrameDeriver on _ARViewerScreenState {
       trailSession: _trailSession,
     );
 
-    return _ARViewerFrame(
+    return ARViewerFrame(
       anchors: anchors,
       viewerOrigin: viewerOrigin,
       arCapabilities: arCapabilities,
@@ -114,7 +73,7 @@ extension _ARViewerFrameDeriver on _ARViewerScreenState {
       focusedAnchor: focusedAnchor,
       linkedWalls: linkedWalls,
       journeyStep: journeyStep,
-      wallTitlesByMemoryId: wallTitlesByMemoryId,
+      wallTitlesByMemoryId: wallTitles,
       sourceWall: route.sourceWall,
       extraWalls: route.extraWalls,
     );
@@ -124,7 +83,7 @@ extension _ARViewerFrameDeriver on _ARViewerScreenState {
   /// first. Lives inside the recording boundary so captures include it.
   List<Widget> _buildOverlayChildren(
     BuildContext context,
-    _ARViewerFrame frame,
+    ARViewerFrame frame,
   ) {
     final anchors = frame.anchors;
     final arCapabilities = frame.arCapabilities;
@@ -156,7 +115,7 @@ extension _ARViewerFrameDeriver on _ARViewerScreenState {
       if (_hud.isShown(ARHudPanel.aimGuide))
         const Positioned.fill(
           child: IgnorePointer(
-            child: Center(child: _HangingFrameAimPreview()),
+            child: Center(child: HangingFrameAimPreview()),
           ),
         ),
       // Subtle edge scrims keep controls and status readable

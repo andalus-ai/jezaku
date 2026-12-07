@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -17,11 +16,11 @@ import 'package:jejaku/features/ar_viewer/models/ar_memory_scene_diagnostics.dar
 import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capture_diagnostics_snapshot.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capture_readiness_trend.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_diagnostics_export_payloads.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_viewer_frame.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capability_pills.dart';
-import 'package:jejaku/features/ar_viewer/presentation/ar_diagnostics_labels.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_hud_counts.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_pose_source_presentation.dart';
-import 'package:jejaku/features/ar_viewer/presentation/ar_radar_geometry.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_troubleshooting_summary.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_session_report_comparison.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_snapshot_staging.dart';
@@ -35,9 +34,9 @@ import 'package:jejaku/features/ar_viewer/widgets/frame_radius_empty_hint.dart';
 import 'package:jejaku/features/frame_styles/widgets/frame_style_sheet.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_debug_log_provider.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_model_asset_cache_provider.dart';
-import 'package:jejaku/features/ar_viewer/presentation/ar_placement_quality_color.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_overlay_anchor_selector.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_overlay_layout.dart';
+import 'package:jejaku/features/ar_viewer/services/ar_viewer_performance_monitor.dart';
 import 'package:jejaku/features/ar_viewer/services/local_pose_validity.dart';
 import 'package:jejaku/features/ar_viewer/services/rehang_policy.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_memory_cloud_anchor_hosting_service.dart';
@@ -65,14 +64,18 @@ import 'package:jejaku/features/ar_viewer/services/ar_runtime_permission_service
 import 'package:jejaku/features/ar_viewer/states/ar_capture_provider.dart';
 import 'package:jejaku/features/ar_viewer/states/ar_capability_providers.dart';
 import 'package:jejaku/features/ar_viewer/states/ar_scene_diagnostics_provider.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_bubble.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_sheet.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_camera_backdrop.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_capture_controls.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_debug_log_controls.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_diagnostics_tiles.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_dock.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_journey_panel.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_controls.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_edge_scrim.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_radar.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_scene_diagnostics_sheet.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_placement_quality_chip.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_session_interruption_panel.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_snapshot_review_dialog.dart';
@@ -81,6 +84,7 @@ import 'package:jejaku/features/ar_viewer/widgets/ar_trail_launch_conflict_dialo
 import 'package:jejaku/features/ar_viewer/widgets/ar_troubleshooting_banner.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_top_controls.dart';
 import 'package:jejaku/features/ar_viewer/widgets/focused_anchor_panel.dart';
+import 'package:jejaku/features/ar_viewer/widgets/hanging_frame_aim_preview.dart';
 import 'package:jejaku/features/camera/models/capture_sensor_snapshot.dart';
 import 'package:jejaku/features/camera/states/capture_session_provider.dart';
 import 'package:jejaku/features/home/models/anchor_journey_step.dart';
@@ -88,7 +92,6 @@ import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/home/services/anchor_media_resolver.dart';
 import 'package:jejaku/features/home/services/anchor_spatial_journey_service.dart';
 import 'package:jejaku/features/home/states/anchor_providers.dart';
-import 'package:jejaku/features/home/widgets/anchor_media_pill.dart';
 import 'package:jejaku/features/publish/services/capture_publisher.dart';
 import 'package:jejaku/features/remote_frames/states/viewer_anchors_provider.dart';
 import 'package:jejaku/features/trails/models/ar_trail_session.dart';
@@ -99,13 +102,10 @@ import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
 import 'package:jejaku/features/virtual_wall/states/wall_providers.dart';
 import 'package:jezaku_ar/jezaku_ar.dart';
 
-part 'ar_viewer_parts/ar_viewer_anchor_widgets.dart';
 part 'ar_viewer_parts/ar_viewer_bottom_panel.dart';
-part 'ar_viewer_parts/ar_viewer_capture_controls.dart';
 part 'ar_viewer_parts/ar_viewer_snapshot_capture.dart';
 part 'ar_viewer_parts/ar_viewer_visibility.dart';
 part 'ar_viewer_parts/ar_viewer_frame.dart';
-part 'ar_viewer_parts/ar_viewer_geo_helpers.dart';
 part 'ar_viewer_parts/ar_viewer_journey_panel.dart';
 part 'ar_viewer_parts/ar_viewer_next_stop_cue.dart';
 part 'ar_viewer_parts/ar_viewer_scene_diagnostics_sheet.dart';
@@ -114,7 +114,6 @@ part 'ar_viewer_parts/ar_viewer_diagnostics_export.dart';
 part 'ar_viewer_parts/ar_viewer_rehang.dart';
 part 'ar_viewer_parts/ar_viewer_screen_widget.dart';
 part 'ar_viewer_parts/ar_viewer_top_bar.dart';
-part 'ar_viewer_parts/ar_viewer_trail_progress.dart';
 
 class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     with WidgetsBindingObserver {
@@ -235,14 +234,8 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
   ARCamera? _latestARCamera;
   DateTime? _lastARCameraFrameAt;
   DateTime? _lastARHeadingUpdateAt;
-  DateTime? _lastOverlayPerformanceLogAt;
-  DateTime? _lastFramePerformanceLogAt;
+  final ARViewerPerformanceMonitor _performance = ARViewerPerformanceMonitor();
   Duration _lastProjectionBuildDuration = Duration.zero;
-  int _frameTimingSampleCount = 0;
-  int _frameBuildMicrosTotal = 0;
-  int _frameRasterMicrosTotal = 0;
-  int _frameTotalMicrosTotal = 0;
-  int _frameTotalMicrosMax = 0;
 
   static String _createDiagnosticsSessionId() {
     final serial = _diagnosticsSessionSerial++;
@@ -1303,7 +1296,7 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
                 isFocused: placement.isFocused,
                 projected: placement.item.projection.scale,
               ),
-              child: _AnchorBubble(
+              child: ARAnchorBubble(
                 anchor: placement.item,
                 isFocused: placement.isFocused,
                 stopNumber: trailStopNumbers[placement.item.memory.id],
@@ -1317,7 +1310,7 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
         ),
     ];
     overlayStopwatch?.stop();
-    _logOverlayPerformance(
+    _performance.logOverlay(
       totalMemoryCount: totalMemoryCount,
       candidateCount: anchors.length,
       visibleCount: visibleAnchors.length,
@@ -1331,79 +1324,14 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
   }
 
   void _handleFrameTimings(List<ui.FrameTiming> timings) {
-    if (!kDebugMode || timings.isEmpty) {
-      return;
-    }
-    for (final timing in timings) {
-      final buildMicros = timing.buildDuration.inMicroseconds;
-      final rasterMicros = timing.rasterDuration.inMicroseconds;
-      final totalMicros = timing.totalSpan.inMicroseconds;
-      _frameTimingSampleCount++;
-      _frameBuildMicrosTotal += buildMicros;
-      _frameRasterMicrosTotal += rasterMicros;
-      _frameTotalMicrosTotal += totalMicros;
-      if (totalMicros > _frameTotalMicrosMax) {
-        _frameTotalMicrosMax = totalMicros;
-      }
-    }
-
-    final now = DateTime.now();
-    final lastLogAt = _lastFramePerformanceLogAt;
-    if (lastLogAt != null &&
-        now.difference(lastLogAt) < const Duration(seconds: 5)) {
-      return;
-    }
-    _lastFramePerformanceLogAt = now;
-    final samples = _frameTimingSampleCount;
-    if (samples == 0) {
-      return;
-    }
-    final averageBuildMs =
-        _frameBuildMicrosTotal / samples / 1000;
-    final averageRasterMs =
-        _frameRasterMicrosTotal / samples / 1000;
-    final averageTotalMs =
-        _frameTotalMicrosTotal / samples / 1000;
-    final maxTotalMs = _frameTotalMicrosMax / 1000;
-    debugPrint(
-      '[ARViewerPerf] frame samples=$samples '
-      'avgBuild=${averageBuildMs.toStringAsFixed(2)}ms '
-      'avgRaster=${averageRasterMs.toStringAsFixed(2)}ms '
-      'avgTotal=${averageTotalMs.toStringAsFixed(2)}ms '
-      'maxTotal=${maxTotalMs.toStringAsFixed(2)}ms',
-    );
-    _frameTimingSampleCount = 0;
-    _frameBuildMicrosTotal = 0;
-    _frameRasterMicrosTotal = 0;
-    _frameTotalMicrosTotal = 0;
-    _frameTotalMicrosMax = 0;
-  }
-
-  void _logOverlayPerformance({
-    required int totalMemoryCount,
-    required int candidateCount,
-    required int visibleCount,
-    required int renderedCount,
-    required Duration projectionDuration,
-    required Duration overlayDuration,
-  }) {
-    if (!kDebugMode) {
-      return;
-    }
-    final now = DateTime.now();
-    final lastLogAt = _lastOverlayPerformanceLogAt;
-    if (lastLogAt != null &&
-        now.difference(lastLogAt) < const Duration(seconds: 5)) {
-      return;
-    }
-    _lastOverlayPerformanceLogAt = now;
-    debugPrint(
-      '[ARViewerPerf] anchors total=$totalMemoryCount '
-      'candidates=$candidateCount visible=$visibleCount '
-      'rendered=$renderedCount '
-      'projection=${projectionDuration.inMicroseconds}us '
-      'overlayCompose=${overlayDuration.inMicroseconds}us',
-    );
+    _performance.recordFrames([
+      for (final timing in timings)
+        ARFrameSample(
+          build: timing.buildDuration,
+          raster: timing.rasterDuration,
+          total: timing.totalSpan,
+        ),
+    ]);
   }
 
   Future<void> _openPublishAndFocusPublishedMemory() async {
@@ -1563,14 +1491,6 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
       diagnostics: ref.read(arMemorySceneDiagnosticsProvider),
       captureState: ref.read(arViewerCaptureProvider),
       capturedAt: capturedAt,
-    );
-  }
-
-  ARDiagnosticsReport? _captureSessionDiagnosticsReport(
-    ARCaptureDiagnostics? diagnostics,
-  ) {
-    return ARDiagnosticsReport.tryFromMap(
-      diagnostics?.extra['sessionDiagnosticsReport'],
     );
   }
 
