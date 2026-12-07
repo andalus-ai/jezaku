@@ -32,7 +32,6 @@ import 'package:jejaku/features/ar_viewer/widgets/frame_radius_empty_hint.dart';
 import 'package:jejaku/features/frame_styles/widgets/frame_style_sheet.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_debug_log_provider.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_model_asset_cache_provider.dart';
-import 'package:jejaku/features/ar_viewer/presentation/ar_placement_quality_color.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_overlay_anchor_selector.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_overlay_layout.dart';
 import 'package:jejaku/features/ar_viewer/services/local_pose_validity.dart';
@@ -62,6 +61,7 @@ import 'package:jejaku/features/ar_viewer/services/ar_runtime_permission_service
 import 'package:jejaku/features/ar_viewer/states/ar_capture_provider.dart';
 import 'package:jejaku/features/ar_viewer/states/ar_capability_providers.dart';
 import 'package:jejaku/features/ar_viewer/states/ar_scene_diagnostics_provider.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_bubble.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_sheet.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_camera_backdrop.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_debug_log_controls.dart';
@@ -79,6 +79,7 @@ import 'package:jejaku/features/ar_viewer/widgets/ar_trail_launch_conflict_dialo
 import 'package:jejaku/features/ar_viewer/widgets/ar_troubleshooting_banner.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_top_controls.dart';
 import 'package:jejaku/features/ar_viewer/widgets/focused_anchor_panel.dart';
+import 'package:jejaku/features/ar_viewer/widgets/hanging_frame_aim_preview.dart';
 import 'package:jejaku/features/camera/models/capture_sensor_snapshot.dart';
 import 'package:jejaku/features/camera/states/capture_session_provider.dart';
 import 'package:jejaku/features/home/models/anchor_journey_step.dart';
@@ -86,7 +87,6 @@ import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/home/services/anchor_media_resolver.dart';
 import 'package:jejaku/features/home/services/anchor_spatial_journey_service.dart';
 import 'package:jejaku/features/home/states/anchor_providers.dart';
-import 'package:jejaku/features/home/widgets/anchor_media_pill.dart';
 import 'package:jejaku/features/publish/services/capture_publisher.dart';
 import 'package:jejaku/features/remote_frames/states/viewer_anchors_provider.dart';
 import 'package:jejaku/features/trails/models/ar_trail_session.dart';
@@ -97,7 +97,6 @@ import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
 import 'package:jejaku/features/virtual_wall/states/wall_providers.dart';
 import 'package:jezaku_ar/jezaku_ar.dart';
 
-part 'ar_viewer_parts/ar_viewer_anchor_widgets.dart';
 part 'ar_viewer_parts/ar_viewer_bottom_panel.dart';
 part 'ar_viewer_parts/ar_viewer_capture_controls.dart';
 part 'ar_viewer_parts/ar_viewer_snapshot_capture.dart';
@@ -1298,7 +1297,7 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
                 isFocused: placement.isFocused,
                 projected: placement.item.projection.scale,
               ),
-              child: _AnchorBubble(
+              child: ARAnchorBubble(
                 anchor: placement.item,
                 isFocused: placement.isFocused,
                 stopNumber: trailStopNumbers[placement.item.memory.id],
