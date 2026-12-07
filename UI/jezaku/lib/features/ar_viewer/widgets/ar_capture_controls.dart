@@ -1,7 +1,16 @@
-part of '../ar_viewer_screen.dart';
+import 'package:ar_engine/ar_engine.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_capture_readiness_trend.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_capture_status_presentation.dart';
+import 'package:jejaku/features/ar_viewer/states/ar_capture_provider.dart';
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
+import 'package:material_ui/material_ui.dart';
 
-class _ARCaptureControls extends StatelessWidget {
-  const _ARCaptureControls({
+/// Status line and snapshot / record / pause / cancel buttons of the AR
+/// viewer's capture strip. Owns no capture logic: it draws [state] and
+/// forwards presses.
+class ARCaptureControls extends StatelessWidget {
+  const ARCaptureControls({
+    super.key,
     required this.state,
     required this.readinessTrend,
     required this.onSnapshot,
@@ -35,22 +44,22 @@ class _ARCaptureControls extends StatelessWidget {
       key: const ValueKey('ar_capture_controls'),
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.52),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(JzRadius.sm),
         border: Border.all(color: Colors.white24),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: JzSpacing.sm),
         child: Row(
           children: [
             Tooltip(
               message: state.errorMessage ?? state.statusLabel,
               child: Icon(
-                _captureStatusIcon(state),
-                color: _captureStatusColor(state),
+                captureStatusIcon(state),
+                color: captureStatusColor(state),
                 size: 20,
               ),
             ),
-            const SizedBox(width: 8),
+            const SizedBox(width: JzSpacing.sm),
             Expanded(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -63,7 +72,7 @@ class _ARCaptureControls extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 12,
+                      fontSize: JzTypography.label,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -139,8 +148,8 @@ class _ARCaptureControls extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(width: 8),
-            _ARCaptureIconButton(
+            const SizedBox(width: JzSpacing.sm),
+            ARCaptureIconButton(
               key: const ValueKey('ar_capture_snapshot_button'),
               tooltip: state.canCaptureSnapshot
                   ? 'Capture AR snapshot'
@@ -150,8 +159,8 @@ class _ARCaptureControls extends StatelessWidget {
               onPressed:
                   state.canCaptureSnapshot && !state.isBusy ? onSnapshot : null,
             ),
-            const SizedBox(width: 4),
-            _ARCaptureIconButton(
+            const SizedBox(width: JzSpacing.xs),
+            ARCaptureIconButton(
               key: const ValueKey('ar_capture_record_button'),
               tooltip: state.canStopRecording
                   ? 'Stop AR screen recording'
@@ -167,8 +176,8 @@ class _ARCaptureControls extends StatelessWidget {
               emphasized: isActiveRecording,
               onPressed: canToggleRecord ? onRecord : null,
             ),
-            const SizedBox(width: 4),
-            _ARCaptureIconButton(
+            const SizedBox(width: JzSpacing.xs),
+            ARCaptureIconButton(
               key: const ValueKey('ar_capture_pause_button'),
               tooltip: isPaused
                   ? 'Resume AR screen recording'
@@ -177,8 +186,8 @@ class _ARCaptureControls extends StatelessWidget {
               color: Colors.amberAccent.shade100,
               onPressed: pauseAction,
             ),
-            const SizedBox(width: 4),
-            _ARCaptureIconButton(
+            const SizedBox(width: JzSpacing.xs),
+            ARCaptureIconButton(
               key: const ValueKey('ar_capture_cancel_button'),
               tooltip: 'Discard AR screen recording',
               icon: Icons.close,
@@ -192,8 +201,9 @@ class _ARCaptureControls extends StatelessWidget {
   }
 }
 
-class _ARCaptureIconButton extends StatelessWidget {
-  const _ARCaptureIconButton({
+/// Compact translucent icon button used by [ARCaptureControls].
+class ARCaptureIconButton extends StatelessWidget {
+  const ARCaptureIconButton({
     super.key,
     required this.tooltip,
     required this.icon,
@@ -229,57 +239,3 @@ class _ARCaptureIconButton extends StatelessWidget {
   }
 }
 
-IconData _captureStatusIcon(ARViewerCaptureState state) {
-  if (state.errorMessage != null) {
-    return Icons.error_outline;
-  }
-  if (state.isAttaching) {
-    return Icons.hourglass_top;
-  }
-  if (!state.hasController) {
-    return Icons.sensors_off;
-  }
-  if (state.hasReadinessWarning) {
-    return state.activeReadiness?.isBlocked == true
-        ? Icons.block
-        : Icons.warning_amber_outlined;
-  }
-  if (state.isCapturingSnapshot) {
-    return Icons.camera;
-  }
-  if (state.isRecordingActionPending ||
-      state.recordingState == ARRecordingState.processing) {
-    return Icons.sync;
-  }
-  return switch (state.recordingState) {
-    ARRecordingState.recording => Icons.fiber_manual_record,
-    ARRecordingState.paused => Icons.pause_circle_outline,
-    ARRecordingState.idle => state.latestSnapshot?.succeeded == true
-        ? Icons.check_circle_outline
-        : Icons.photo_camera_outlined,
-    ARRecordingState.processing => Icons.sync,
-  };
-}
-
-Color _captureStatusColor(ARViewerCaptureState state) {
-  if (state.errorMessage != null) {
-    return Colors.redAccent.shade100;
-  }
-  if (!state.hasController) {
-    return Colors.white54;
-  }
-  if (state.hasReadinessWarning) {
-    return state.activeReadiness?.isBlocked == true
-        ? Colors.redAccent.shade100
-        : Colors.amberAccent.shade100;
-  }
-  return switch (state.recordingState) {
-    ARRecordingState.recording => Colors.redAccent.shade100,
-    ARRecordingState.paused => Colors.amberAccent.shade100,
-    ARRecordingState.processing => Colors.blueAccent.shade100,
-    ARRecordingState.idle => state.latestSnapshot?.succeeded == true ||
-            state.latestRecording?.succeeded == true
-        ? Colors.greenAccent.shade100
-        : Colors.cyanAccent.shade100,
-  };
-}
