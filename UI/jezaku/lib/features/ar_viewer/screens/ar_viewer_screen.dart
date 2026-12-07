@@ -36,6 +36,7 @@ import 'package:jejaku/features/ar_viewer/services/ar_model_asset_cache_provider
 import 'package:jejaku/features/ar_viewer/services/ar_overlay_anchor_selector.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_overlay_layout.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_viewer_performance_monitor.dart';
+import 'package:jejaku/features/ar_viewer/services/hanging_photo_pose_capturer.dart';
 import 'package:jejaku/features/ar_viewer/services/local_pose_validity.dart';
 import 'package:jejaku/features/ar_viewer/services/rehang_policy.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_memory_cloud_anchor_hosting_service.dart';
@@ -45,7 +46,6 @@ import 'package:jejaku/features/ar_viewer/services/cloud_anchor_host_coordinator
 import 'package:jejaku/features/ar_viewer/services/cloud_anchor_scheduler.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_geospatial_quality_monitor.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_scene_diagnostics_export_bundle_store.dart';
-import 'package:jejaku/features/ar_viewer/services/hanging_frame_capture.dart';
 import 'package:jejaku/features/ar_viewer/services/native_scene_diagnostics_policy.dart';
 import 'package:jejaku/features/ar_viewer/services/native_scene_sync_loop.dart';
 import 'package:jejaku/features/ar_viewer/services/native_scene_sync_runner.dart';
@@ -220,6 +220,10 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
   );
   Timer? _viewerPoseRefreshTimer;
   final BoundedTimers _boundedTimers = BoundedTimers();
+  late final HangingPhotoPoseCapturer _poseCapturer = HangingPhotoPoseCapturer(
+    timers: _boundedTimers,
+    log: (message) => _logFrame(message),
+  );
   late final ViewerPoseTracker _poseTracker = ViewerPoseTracker(
     onHeading: _applyLiveHeading,
     onPosition: _applyLivePosition,
@@ -1348,33 +1352,12 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     _sceneSync.schedule();
   }
 
-  Future<AnchorLocalPose?> _captureHangingPhotoLocalPose() async {
+  Future<AnchorLocalPose?> _captureHangingPhotoLocalPose() {
     final controller = _arController;
-    final camera = _latestARCamera;
-    if (controller == null || camera == null || !camera.isTracking) {
-      _logFrame(
-        'capture_pose skipped: '
-        'controller=${controller != null} camera=${camera != null} '
-        'tracking=${camera?.isTracking}',
-      );
-      return null;
-    }
-    try {
-      final hits = await _boundedTimers.run(
-        controller.hitTest(0.5, 0.5),
-        const Duration(milliseconds: 700),
-      );
-      final capture = HangingFrameCapture.fromHits(
-        camera: camera,
-        hits: hits,
-        capturedAt: DateTime.now().toUtc(),
-      );
-      _logFrame(capture.log);
-      return capture.pose;
-    } on Object catch (error) {
-      _logFrame('capture_pose failed: $error');
-      return null;
-    }
+    return _poseCapturer.capture(
+      hitTest: controller == null ? null : controller.hitTest,
+      camera: _latestARCamera,
+    );
   }
 
   late final ARVisualFrameCapturer _frameCapturer = ARVisualFrameCapturer(
