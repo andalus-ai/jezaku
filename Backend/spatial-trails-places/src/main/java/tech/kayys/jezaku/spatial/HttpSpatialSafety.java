@@ -7,7 +7,6 @@ import jakarta.ws.rs.WebApplicationException;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import tech.kayys.jezaku.auth.ServiceTokenSource;
 import tech.kayys.jezaku.spatial.SpatialDtos.GeoPoint;
-import tech.kayys.jezaku.auth.ServiceTokenSource;
 
 import java.io.IOException;
 import java.net.URI;
