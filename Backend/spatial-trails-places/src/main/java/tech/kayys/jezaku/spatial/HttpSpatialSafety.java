@@ -29,7 +29,8 @@ class HttpSpatialSafety implements SpatialSafety {
     private static final List<String> OUTCOMES =
             List.of("ALLOWED", "CAUTION", "RESTRICTED", "PROHIBITED", "EMERGENCY_LOCKDOWN");
 
-    private final HttpClient http = HttpClient.newHttpClient();
+    private final HttpClient http;
+    private final ServiceTokenSource serviceTokens;
     private final ObjectMapper json = new ObjectMapper();
     private final boolean enforced;
     private final Optional<String> safetyBaseUrl;
@@ -39,9 +40,16 @@ class HttpSpatialSafety implements SpatialSafety {
             @ConfigProperty(name = "jezaku.spatial.safety.enforced", defaultValue = "true") boolean enforced,
             @ConfigProperty(name = "jezaku.spatial.safety.base-url") Optional<String> safetyBaseUrl,
             @ConfigProperty(name = "jezaku.spatial.request-timeout-seconds", defaultValue = "3") int timeoutSeconds) {
+        this(enforced, safetyBaseUrl, timeoutSeconds, HttpClient.newHttpClient(), ServiceTokenSource.shared());
+    }
+
+    HttpSpatialSafety(boolean enforced, Optional<String> safetyBaseUrl, int timeoutSeconds,
+            HttpClient http, ServiceTokenSource serviceTokens) {
         this.enforced = enforced;
         this.safetyBaseUrl = safetyBaseUrl;
         this.timeout = Duration.ofSeconds(Math.max(1, timeoutSeconds));
+        this.http = java.util.Objects.requireNonNull(http);
+        this.serviceTokens = java.util.Objects.requireNonNull(serviceTokens);
     }
 
     @Override
@@ -73,7 +81,7 @@ class HttpSpatialSafety implements SpatialSafety {
                     .toList();
             String body = json.writeValueAsString(Map.of("requests", requests));
             HttpResponse<String> response = http.send(
-                    ServiceTokenSource.request(batchEvaluationUri())
+                    serviceTokens.authorize(HttpRequest.newBuilder(batchEvaluationUri()))
                             .timeout(timeout)
                             .header("content-type", "application/json")
                             .POST(HttpRequest.BodyPublishers.ofString(body))
@@ -126,7 +134,7 @@ class HttpSpatialSafety implements SpatialSafety {
                     "corridorBufferMeters", corridorBufferMeters,
                     "routes", routeRequests));
             HttpResponse<String> response = http.send(
-                    ServiceTokenSource.request(routeEvaluationUri())
+                    serviceTokens.authorize(HttpRequest.newBuilder(routeEvaluationUri()))
                             .timeout(timeout)
                             .header("content-type", "application/json")
                             .POST(HttpRequest.BodyPublishers.ofString(body))
@@ -209,7 +217,7 @@ class HttpSpatialSafety implements SpatialSafety {
         }
         try {
             HttpResponse<String> response = http.send(
-                    ServiceTokenSource.request(policyChangesUri(afterRevision, limit))
+                    serviceTokens.authorize(HttpRequest.newBuilder(policyChangesUri(afterRevision, limit)))
                             .timeout(timeout)
                             .GET()
                             .build(),
