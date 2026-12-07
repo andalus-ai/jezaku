@@ -63,6 +63,9 @@ import 'package:jejaku/features/ar_viewer/states/ar_scene_diagnostics_provider.d
 import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_bubble.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_sheet.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_camera_backdrop.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_capture_controls.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_debug_log_controls.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_diagnostics_tiles.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_dock.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_journey_panel.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_controls.dart';
@@ -96,7 +99,6 @@ import 'package:jejaku/features/virtual_wall/states/wall_providers.dart';
 import 'package:jezaku_ar/jezaku_ar.dart';
 
 part 'ar_viewer_parts/ar_viewer_bottom_panel.dart';
-part 'ar_viewer_parts/ar_viewer_capture_controls.dart';
 part 'ar_viewer_parts/ar_viewer_snapshot_capture.dart';
 part 'ar_viewer_parts/ar_viewer_visibility.dart';
 part 'ar_viewer_parts/ar_viewer_frame.dart';
