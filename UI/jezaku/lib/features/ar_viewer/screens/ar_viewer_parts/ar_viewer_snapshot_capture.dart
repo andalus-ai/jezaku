@@ -11,16 +11,17 @@ extension _ARViewerSnapshotCapture on _ARViewerScreenState {
       final snapshot = await _captureController.captureSnapshot();
       Uint8List? stagedBytes = snapshot.bytes;
       var stagedAt = snapshot.capturedAt;
-      var message = snapshot.succeeded
-          ? 'AR snapshot staged for publishing'
-          : snapshot.errorMessage ?? 'AR snapshot unavailable';
+      var usedVisualFallback = false;
       if (!snapshot.succeeded) {
         stagedBytes = await _frameCapturer.capturePng(requireCamera: true);
         stagedAt = DateTime.now().toUtc();
-        if (stagedBytes != null) {
-          message = 'AR visual snapshot staged for publishing';
-        }
+        usedVisualFallback = stagedBytes != null;
       }
+      final message = ARSnapshotStaging.message(
+        nativeSucceeded: snapshot.succeeded,
+        nativeErrorMessage: snapshot.errorMessage,
+        visualFallbackStaged: usedVisualFallback,
+      );
       if (!mounted) {
         return;
       }
@@ -34,11 +35,7 @@ extension _ARViewerSnapshotCapture on _ARViewerScreenState {
         placement: localPose,
         onPlacementChanged: (updated) => localPose = updated,
         cameraPosition: reviewCamera?.pose.position,
-        cameraForward: reviewCamera == null
-            ? const ARVector3(0, 0, -1)
-            : reviewCamera.pose.rotation
-                .rotateVector(ARVector3.forward)
-                .normalized,
+        cameraForward: ARSnapshotStaging.cameraForward(reviewCamera?.pose),
         needsCalibration: _snapshotNeedsCalibration,
       );
       if (!mounted ||
@@ -54,13 +51,7 @@ extension _ARViewerSnapshotCapture on _ARViewerScreenState {
         capturedAt: stagedAt,
         bytes: stagedBytes,
         localPose: reviewedPose,
-        arDiagnostics: <String, Object?>{
-          ...diagnostics,
-          if (reviewedPose != null) ...{
-            'localSurfacePose': reviewedPose.toMap(),
-            'localSurfacePoseLabel': reviewedPose.surfaceLabel,
-          },
-        },
+        arDiagnostics: ARSnapshotStaging.diagnostics(diagnostics, reviewedPose),
       );
       if (choice == ARSnapshotReviewResult.publishNow) {
         _publishStagedSnapshotNow();
@@ -77,7 +68,7 @@ extension _ARViewerSnapshotCapture on _ARViewerScreenState {
       messenger
         ..clearSnackBars()
         ..showSnackBar(
-          SnackBar(content: Text('AR snapshot failed: $error')),
+          SnackBar(content: Text(ARSnapshotStaging.failureMessage(error))),
         );
     }
   }
