@@ -36,6 +36,7 @@ import 'package:jejaku/features/ar_viewer/services/ar_model_asset_cache_provider
 import 'package:jejaku/features/ar_viewer/presentation/ar_placement_quality_color.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_overlay_anchor_selector.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_overlay_layout.dart';
+import 'package:jejaku/features/ar_viewer/services/ar_viewer_performance_monitor.dart';
 import 'package:jejaku/features/ar_viewer/services/local_pose_validity.dart';
 import 'package:jejaku/features/ar_viewer/services/rehang_policy.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_memory_cloud_anchor_hosting_service.dart';
@@ -233,14 +234,8 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
   ARCamera? _latestARCamera;
   DateTime? _lastARCameraFrameAt;
   DateTime? _lastARHeadingUpdateAt;
-  DateTime? _lastOverlayPerformanceLogAt;
-  DateTime? _lastFramePerformanceLogAt;
+  final ARViewerPerformanceMonitor _performance = ARViewerPerformanceMonitor();
   Duration _lastProjectionBuildDuration = Duration.zero;
-  int _frameTimingSampleCount = 0;
-  int _frameBuildMicrosTotal = 0;
-  int _frameRasterMicrosTotal = 0;
-  int _frameTotalMicrosTotal = 0;
-  int _frameTotalMicrosMax = 0;
 
   static String _createDiagnosticsSessionId() {
     final serial = _diagnosticsSessionSerial++;
@@ -1315,7 +1310,7 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
         ),
     ];
     overlayStopwatch?.stop();
-    _logOverlayPerformance(
+    _performance.logOverlay(
       totalMemoryCount: totalMemoryCount,
       candidateCount: anchors.length,
       visibleCount: visibleAnchors.length,
@@ -1329,79 +1324,14 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
   }
 
   void _handleFrameTimings(List<ui.FrameTiming> timings) {
-    if (!kDebugMode || timings.isEmpty) {
-      return;
-    }
-    for (final timing in timings) {
-      final buildMicros = timing.buildDuration.inMicroseconds;
-      final rasterMicros = timing.rasterDuration.inMicroseconds;
-      final totalMicros = timing.totalSpan.inMicroseconds;
-      _frameTimingSampleCount++;
-      _frameBuildMicrosTotal += buildMicros;
-      _frameRasterMicrosTotal += rasterMicros;
-      _frameTotalMicrosTotal += totalMicros;
-      if (totalMicros > _frameTotalMicrosMax) {
-        _frameTotalMicrosMax = totalMicros;
-      }
-    }
-
-    final now = DateTime.now();
-    final lastLogAt = _lastFramePerformanceLogAt;
-    if (lastLogAt != null &&
-        now.difference(lastLogAt) < const Duration(seconds: 5)) {
-      return;
-    }
-    _lastFramePerformanceLogAt = now;
-    final samples = _frameTimingSampleCount;
-    if (samples == 0) {
-      return;
-    }
-    final averageBuildMs =
-        _frameBuildMicrosTotal / samples / 1000;
-    final averageRasterMs =
-        _frameRasterMicrosTotal / samples / 1000;
-    final averageTotalMs =
-        _frameTotalMicrosTotal / samples / 1000;
-    final maxTotalMs = _frameTotalMicrosMax / 1000;
-    debugPrint(
-      '[ARViewerPerf] frame samples=$samples '
-      'avgBuild=${averageBuildMs.toStringAsFixed(2)}ms '
-      'avgRaster=${averageRasterMs.toStringAsFixed(2)}ms '
-      'avgTotal=${averageTotalMs.toStringAsFixed(2)}ms '
-      'maxTotal=${maxTotalMs.toStringAsFixed(2)}ms',
-    );
-    _frameTimingSampleCount = 0;
-    _frameBuildMicrosTotal = 0;
-    _frameRasterMicrosTotal = 0;
-    _frameTotalMicrosTotal = 0;
-    _frameTotalMicrosMax = 0;
-  }
-
-  void _logOverlayPerformance({
-    required int totalMemoryCount,
-    required int candidateCount,
-    required int visibleCount,
-    required int renderedCount,
-    required Duration projectionDuration,
-    required Duration overlayDuration,
-  }) {
-    if (!kDebugMode) {
-      return;
-    }
-    final now = DateTime.now();
-    final lastLogAt = _lastOverlayPerformanceLogAt;
-    if (lastLogAt != null &&
-        now.difference(lastLogAt) < const Duration(seconds: 5)) {
-      return;
-    }
-    _lastOverlayPerformanceLogAt = now;
-    debugPrint(
-      '[ARViewerPerf] anchors total=$totalMemoryCount '
-      'candidates=$candidateCount visible=$visibleCount '
-      'rendered=$renderedCount '
-      'projection=${projectionDuration.inMicroseconds}us '
-      'overlayCompose=${overlayDuration.inMicroseconds}us',
-    );
+    _performance.recordFrames([
+      for (final timing in timings)
+        ARFrameSample(
+          build: timing.buildDuration,
+          raster: timing.rasterDuration,
+          total: timing.totalSpan,
+        ),
+    ]);
   }
 
   Future<void> _openPublishAndFocusPublishedMemory() async {
