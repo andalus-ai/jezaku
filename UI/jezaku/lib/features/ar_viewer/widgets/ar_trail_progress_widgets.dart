@@ -1,7 +1,15 @@
-part of '../ar_viewer_screen.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_journey_presentation.dart';
+import 'package:jejaku/features/home/models/anchor_journey_step.dart';
+import 'package:jejaku/features/home/models/anchor_memory.dart';
+import 'package:jejaku/features/trails/models/ar_trail_session.dart';
+import 'package:jezaku_ds/jezaku_ds.dart'
+    show JzRadius, JzSpacing, JzTypography;
+import 'package:material_ui/material_ui.dart';
 
-class _TrailProgressTimeline extends StatelessWidget {
-  const _TrailProgressTimeline({
+/// One numbered dot per stop, joined by connectors, coloured by status.
+class ARTrailProgressTimeline extends StatelessWidget {
+  const ARTrailProgressTimeline({
+    super.key,
     required this.step,
     required this.progress,
   });
@@ -11,10 +19,7 @@ class _TrailProgressTimeline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statuses = [
-      for (var index = 0; index < step.total; index++)
-        _timelineStatusFor(index, step.index),
-    ];
+    final statuses = trailTimelineStatuses(step, progress);
 
     return SingleChildScrollView(
       key: const ValueKey('ar_journey_timeline'),
@@ -28,50 +33,21 @@ class _TrailProgressTimeline extends StatelessWidget {
               status: statuses[index],
             ),
             if (index < step.total - 1)
-              _TrailTimelineConnector(_isConnectorCompleted(statuses, index)),
+              _TrailTimelineConnector(
+                isTrailConnectorCompleted(statuses, index),
+              ),
           ],
         ],
       ),
     );
   }
-
-  _TrailTimelineStatus _timelineStatusFor(int index, int currentIndex) {
-    if (index == currentIndex) {
-      return _TrailTimelineStatus.current;
-    }
-    final progress = this.progress;
-    if (progress != null && index < progress.session.memoryIds.length) {
-      final memoryId = progress.session.memoryIds[index];
-      if (progress.completedMemoryIds.contains(memoryId)) {
-        return _TrailTimelineStatus.completed;
-      }
-      if (index < currentIndex) {
-        return _TrailTimelineStatus.missing;
-      }
-      return _TrailTimelineStatus.upcoming;
-    }
-    if (index < currentIndex) {
-      return _TrailTimelineStatus.completed;
-    }
-    return _TrailTimelineStatus.upcoming;
-  }
-
-  bool _isConnectorCompleted(
-    List<_TrailTimelineStatus> statuses,
-    int index,
-  ) {
-    return _isReachedTimelineStatus(statuses[index]) &&
-        _isReachedTimelineStatus(statuses[index + 1]);
-  }
-
-  bool _isReachedTimelineStatus(_TrailTimelineStatus status) {
-    return status == _TrailTimelineStatus.completed ||
-        status == _TrailTimelineStatus.current;
-  }
 }
 
-class _TrailIncompleteCue extends StatelessWidget {
-  const _TrailIncompleteCue({
+/// Shown at the end of a trail that still has unreached stops: how many are
+/// left and a shortcut to the next missing one.
+class ARTrailIncompleteCue extends StatelessWidget {
+  const ARTrailIncompleteCue({
+    super.key,
     required this.remainingStopCount,
     required this.missingStopMemory,
     required this.missingStopSpatialLabel,
@@ -85,9 +61,9 @@ class _TrailIncompleteCue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final stopLabel = _unreachedStopsLabel(remainingStopCount);
+    final stopLabel = unreachedStopsLabel(remainingStopCount);
     final missingStop = missingStopMemory;
-    final missingStopLabel = _nextMissingStopLabel(
+    final missingStopLabel = nextMissingStopLabel(
       missingStop,
       missingStopSpatialLabel,
     );
@@ -98,13 +74,16 @@ class _TrailIncompleteCue extends StatelessWidget {
       key: const ValueKey('ar_journey_route_incomplete'),
       decoration: BoxDecoration(
         color: Colors.amberAccent.shade100.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(JzRadius.sm),
         border: Border.all(
           color: Colors.amberAccent.shade100.withValues(alpha: 0.42),
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: const EdgeInsets.symmetric(
+          horizontal: JzSpacing.sm,
+          vertical: 6,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -126,7 +105,7 @@ class _TrailIncompleteCue extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: Colors.amberAccent.shade100,
-                      fontSize: 12,
+                      fontSize: JzTypography.label,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -139,7 +118,7 @@ class _TrailIncompleteCue extends StatelessWidget {
                       style: TextStyle(
                         color:
                             Colors.amberAccent.shade100.withValues(alpha: 0.82),
-                        fontSize: 11,
+                        fontSize: JzTypography.caption,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -154,7 +133,7 @@ class _TrailIncompleteCue extends StatelessWidget {
                 style: TextButton.styleFrom(
                   foregroundColor: Colors.amberAccent.shade100,
                   visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: JzSpacing.sm),
                 ),
                 icon: const Icon(Icons.near_me_outlined, size: 17),
                 label: const Text('Go'),
@@ -167,22 +146,9 @@ class _TrailIncompleteCue extends StatelessWidget {
   }
 }
 
-String? _nextMissingStopLabel(
-  AnchorMemory? missingStop,
-  String? spatialLabel,
-) {
-  if (missingStop == null) {
-    return null;
-  }
-  final trimmedSpatialLabel = spatialLabel?.trim();
-  if (trimmedSpatialLabel == null || trimmedSpatialLabel.isEmpty) {
-    return 'Next missing ${missingStop.title}';
-  }
-  return 'Next missing ${missingStop.title} - $trimmedSpatialLabel';
-}
-
-class _TrailCompletionCue extends StatelessWidget {
-  const _TrailCompletionCue({required this.stopCount});
+/// Shown once every stop of the trail was reached.
+class ARTrailCompletionCue extends StatelessWidget {
+  const ARTrailCompletionCue({super.key, required this.stopCount});
 
   final int stopCount;
 
@@ -192,13 +158,16 @@ class _TrailCompletionCue extends StatelessWidget {
       key: const ValueKey('ar_journey_completion_cue'),
       decoration: BoxDecoration(
         color: Colors.greenAccent.shade100.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(JzRadius.sm),
         border: Border.all(
           color: Colors.greenAccent.shade100.withValues(alpha: 0.48),
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+        padding: const EdgeInsets.symmetric(
+          horizontal: JzSpacing.sm,
+          vertical: 6,
+        ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -219,7 +188,7 @@ class _TrailCompletionCue extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: Colors.greenAccent.shade100,
-                      fontSize: 12,
+                      fontSize: JzTypography.label,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -231,7 +200,7 @@ class _TrailCompletionCue extends StatelessWidget {
                     style: TextStyle(
                       color:
                           Colors.greenAccent.shade100.withValues(alpha: 0.86),
-                      fontSize: 11,
+                      fontSize: JzTypography.caption,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -252,13 +221,13 @@ class _TrailTimelineStop extends StatelessWidget {
   });
 
   final int stopNumber;
-  final _TrailTimelineStatus status;
+  final TrailTimelineStatus status;
 
   @override
   Widget build(BuildContext context) {
-    final isCurrent = status == _TrailTimelineStatus.current;
-    final isCompleted = status == _TrailTimelineStatus.completed;
-    final isMissing = status == _TrailTimelineStatus.missing;
+    final isCurrent = status == TrailTimelineStatus.current;
+    final isCompleted = status == TrailTimelineStatus.completed;
+    final isMissing = status == TrailTimelineStatus.missing;
     final statusLabel = status.stopLabel(stopNumber);
 
     return Tooltip(
@@ -291,7 +260,7 @@ class _TrailTimelineStop extends StatelessWidget {
               color: isCurrent || isCompleted || isMissing
                   ? Colors.black87
                   : Colors.white70,
-              fontSize: 11,
+              fontSize: JzTypography.caption,
               fontWeight: FontWeight.w900,
             ),
           ),
