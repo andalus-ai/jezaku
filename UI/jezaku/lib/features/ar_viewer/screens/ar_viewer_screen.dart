@@ -17,6 +17,7 @@ import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capture_diagnostics_snapshot.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capture_readiness_trend.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_diagnostics_export_payloads.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_overlay_plan.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_viewer_frame.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capability_pills.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_hud_counts.dart';
@@ -29,12 +30,11 @@ import 'package:jejaku/features/ar_viewer/hud/ar_hud_settings_sheet.dart';
 import 'package:jejaku/features/ar_viewer/hud/ar_hud_state.dart';
 import 'package:jejaku/features/ar_viewer/hud/ar_hud_store.dart';
 import 'package:jejaku/features/ar_viewer/visibility/frame_visibility.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_overlay_card.dart';
 import 'package:jejaku/features/ar_viewer/widgets/frame_radius_empty_hint.dart';
 import 'package:jejaku/features/frame_styles/widgets/frame_style_sheet.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_debug_log_provider.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_model_asset_cache_provider.dart';
-import 'package:jejaku/features/ar_viewer/services/ar_overlay_anchor_selector.dart';
-import 'package:jejaku/features/ar_viewer/services/ar_overlay_layout.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_viewer_performance_monitor.dart';
 import 'package:jejaku/features/ar_viewer/services/hanging_photo_pose_capturer.dart';
 import 'package:jejaku/features/ar_viewer/services/local_pose_validity.dart';
@@ -63,7 +63,6 @@ import 'package:jejaku/features/ar_viewer/services/ar_runtime_permission_service
 import 'package:jejaku/features/ar_viewer/states/ar_capture_provider.dart';
 import 'package:jejaku/features/ar_viewer/states/ar_capability_providers.dart';
 import 'package:jejaku/features/ar_viewer/states/ar_scene_diagnostics_provider.dart';
-import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_bubble.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_sheet.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_camera_backdrop.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_capture_controls.dart';
@@ -1251,69 +1250,33 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     required int totalMemoryCount,
   }) {
     final overlayStopwatch = kDebugMode ? (Stopwatch()..start()) : null;
-    // Frames the native scene already placed are rendered by the AR
-    // renderer at their real pose, so they get no 2D card. Fallback cards are
-    // limited to a few on-screen anchors; the radar and list still expose the
-    // complete collection.
-    final nativelyPlacedIds = <String>{
-      for (final placed
-          in _nativeMemoryScene?.placedMemories ??
-              const <JejakuPlacedMemory>[])
-        placed.memory.id,
-    };
-    final visibleAnchors = anchors
-        .where((anchor) => anchor.projection.isVisible)
-        .toList(growable: false);
-    final orderedAnchors = AROverlayAnchorSelector.select<ARMemoryProjection>(
+    final plan = AROverlayPlan.of(
       anchors,
-      idOf: (anchor) => anchor.memory.id,
-      distanceMetersOf: (anchor) => anchor.projection.distanceMeters,
-      isVisibleOf: (anchor) => anchor.projection.isVisible,
-      focusedId: focusedMemoryId,
-      nativelyPlacedIds: nativelyPlacedIds,
+      focusedMemoryId: focusedMemoryId,
+      nativelyPlacedIds: {
+        for (final placed
+            in _nativeMemoryScene?.placedMemories ??
+                const <JejakuPlacedMemory>[])
+          placed.memory.id,
+      },
     );
-
     final overlays = <Widget>[
-      for (final placement in AROverlayLayout.place<ARMemoryProjection>(
-        orderedAnchors,
-        idOf: (anchor) => anchor.memory.id,
-        projectedAlignmentOf: (anchor) => Alignment(
-          anchor.projection.alignmentX,
-          anchor.projection.alignmentY,
-        ),
-        focusedId: focusedMemoryId,
-      ))
-        Align(
-          alignment: placement.alignment,
-          child: Opacity(
-            opacity: AROverlayLayout.opacity(
-              isFocused: placement.isFocused,
-              projected: placement.item.projection.opacity,
-            ),
-            child: Transform.scale(
-              scale: AROverlayLayout.scale(
-                isFocused: placement.isFocused,
-                projected: placement.item.projection.scale,
-              ),
-              child: ARAnchorBubble(
-                anchor: placement.item,
-                isFocused: placement.isFocused,
-                stopNumber: trailStopNumbers[placement.item.memory.id],
-                wallTitles:
-                    wallTitlesByMemoryId[placement.item.memory.id] ??
-                    const <String>[],
-                onTap: () => _recenterOnAnchor(placement.item),
-              ),
-            ),
-          ),
+      for (final placement in plan.placements)
+        ARAnchorOverlayCard(
+          placement: placement,
+          stopNumber: trailStopNumbers[placement.item.memory.id],
+          wallTitles:
+              wallTitlesByMemoryId[placement.item.memory.id] ??
+              const <String>[],
+          onTap: () => _recenterOnAnchor(placement.item),
         ),
     ];
     overlayStopwatch?.stop();
     _performance.logOverlay(
       totalMemoryCount: totalMemoryCount,
-      candidateCount: anchors.length,
-      visibleCount: visibleAnchors.length,
-      renderedCount: orderedAnchors.length,
+      candidateCount: plan.candidateCount,
+      visibleCount: plan.visibleCount,
+      renderedCount: plan.renderedCount,
       projectionDuration: _lastProjectionBuildDuration,
       overlayDuration: Duration(
         microseconds: overlayStopwatch?.elapsedMicroseconds ?? 0,
