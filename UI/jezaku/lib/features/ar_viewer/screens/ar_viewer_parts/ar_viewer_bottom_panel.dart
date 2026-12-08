@@ -21,7 +21,6 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
     required bool showInfoDashboard,
     required bool showRecordingPanel,
   }) {
-    final colors = Theme.of(context).colorScheme;
     final poseStatus = _poseStatus();
     final counts = ARHudCounts.of(
       anchors: anchors,
@@ -162,60 +161,20 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
           const SizedBox(height: 12),
         ],
         if (showInfoDashboard) ...[
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              HudPill(
-                key: const ValueKey('ar_pose_source_hud'),
-                icon: poseStatus.icon,
-                label:
-                    '${_headingDegrees.round()} deg · ${poseStatus.shortLabel}',
-                color: poseStatus.color(colors),
-                tooltip: poseStatus.sourceDetail,
-              ),
-              HudPill(
-                icon: Icons.photo_camera,
-                label: counts.inViewLabel,
-                color: colors.primary,
-              ),
-              HudPill(
-                icon: Icons.verified,
-                label: counts.reliableLabel,
-                color: colors.tertiary,
-              ),
-              if (sceneDiagnostics.hasSessionHealth)
-                HudPill(
-                  key: const ValueKey('ar_session_health_hud'),
-                  icon: ARDiagnosticsPresentation.sessionHealthIcon(sceneDiagnostics),
-                  label: sceneDiagnostics.sessionHealthHudLabel,
-                  color: ARDiagnosticsPresentation.sessionHealthColor(sceneDiagnostics, colors),
-                  tooltip: sceneDiagnostics.sessionHealthDetailLabel,
-                ),
-              if (counts.review > 0)
-                HudPill(
-                  icon: Icons.warning_amber,
-                  label: counts.reviewLabel,
-                  color: Colors.redAccent.shade100,
-                ),
-              HudPill(
-                key: const ValueKey('ar_scene_diagnostics_hud'),
-                icon: ARDiagnosticsPresentation.sceneIcon(sceneDiagnostics),
-                label: sceneDiagnostics.hudStatusLabel,
-                color: ARDiagnosticsPresentation.sceneColor(sceneDiagnostics, colors),
-                tooltip: sceneDiagnostics.detailStatusLabel,
-                onTap: () => _showSceneDiagnosticsSheet(
-                  context,
-                  sceneDiagnostics,
-                  anchors,
-                  latestCaptureDiagnostics: ref
-                      .read(captureSessionProvider.notifier)
-                      .latestArDiagnostics,
-                ),
-              ),
-              ..._capabilityHudPills(arSessionPlan, sceneDiagnostics, colors),
-            ],
+          ARHudPillRow(
+            poseStatus: poseStatus,
+            headingDegrees: _headingDegrees,
+            counts: counts,
+            sceneDiagnostics: sceneDiagnostics,
+            arSessionPlan: arSessionPlan,
+            onOpenDiagnostics: () => _showSceneDiagnosticsSheet(
+              context,
+              sceneDiagnostics,
+              anchors,
+              latestCaptureDiagnostics: ref
+                  .read(captureSessionProvider.notifier)
+                  .latestArDiagnostics,
+            ),
           ),
           if (showCaptureControls) const SizedBox(height: 12),
         ],
@@ -232,64 +191,20 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
         ],
         if (showInfoDashboard) ...[
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => showARAnchorSheet(
-                    context,
-                    anchors: _sheetAnchors(anchors),
-                    focusedMemoryId: _focusedMemoryId,
-                    isWallTrail: _journeyMemoryIds.isNotEmpty,
-                    journeyTitle: _journeyTitle,
-                    onFocusAnchor: _recenterOnAnchor,
-                  ),
-                  icon: const Icon(Icons.list),
-                  label: const Text('List'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.white,
-                    side: const BorderSide(color: Colors.white38),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton.icon(
-                  key: const ValueKey('ar_viewer_capture_button'),
-                  // Photograph through the running AR session. The separate
-                  // camera screen competes with ARCore for the camera, which
-                  // leaves AR stale and saves a generated placeholder.
-                  onPressed: arCapture.isBusy
-                      ? null
-                      : () => _captureFromViewer(arCapture),
-                  icon: const Icon(Icons.add_a_photo),
-                  label: const Text('Capture'),
-                ),
-              ),
-            ],
+          ARBottomActionRow(
+            isCaptureBusy: arCapture.isBusy,
+            onList: () => showARAnchorSheet(
+              context,
+              anchors: _sheetAnchors(anchors),
+              focusedMemoryId: _focusedMemoryId,
+              isWallTrail: _journeyMemoryIds.isNotEmpty,
+              journeyTitle: _journeyTitle,
+              onFocusAnchor: _recenterOnAnchor,
+            ),
+            onCapture: () => _captureFromViewer(arCapture),
           ),
         ],
       ],
     );
-  }
-
-  List<Widget> _capabilityHudPills(
-    AsyncValue<JejakuARSessionPlan> arSessionPlan,
-    ARMemorySceneDiagnostics sceneDiagnostics,
-    ColorScheme colors,
-  ) {
-    return [
-      for (final pill in ARCapabilityPills.forPlan(
-        arSessionPlan,
-        sceneDiagnostics,
-        colors,
-      ))
-        HudPill(
-          icon: pill.icon,
-          label: pill.label,
-          color: pill.color,
-          tooltip: pill.tooltip,
-        ),
-    ];
   }
 }
