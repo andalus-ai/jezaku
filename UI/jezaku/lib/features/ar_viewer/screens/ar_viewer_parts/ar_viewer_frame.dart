@@ -101,8 +101,17 @@ extension _ARViewerFrameDeriver on _ARViewerScreenState {
     final sourceWall = frame.sourceWall;
     final extraWalls = frame.extraWalls;
 
+    final layers = ARHudLayers.of(
+      hud: _hud,
+      hasARController: _arController != null,
+      isResumingARSession: _isResumingARSession,
+      resumeError: _arResumeError,
+      poseStatus: _poseStatus(),
+      recordingState: arCapture.recordingState,
+    );
+
     return [
-      if (_hud.isEnabled(ARHudPanel.anchors))
+      if (layers.anchors)
         ..._buildAnchorOverlays(
           activeProjectedAnchors,
           focusedMemoryId: _focusedMemoryId,
@@ -112,7 +121,7 @@ extension _ARViewerFrameDeriver on _ARViewerScreenState {
         ),
       // Camera-relative guide follows the view; the persistent
       // world pose is resolved from live AR tracking on capture.
-      if (_hud.isShown(ARHudPanel.aimGuide))
+      if (layers.aimGuide)
         const Positioned.fill(
           child: IgnorePointer(
             child: Center(child: HangingFrameAimPreview()),
@@ -120,12 +129,10 @@ extension _ARViewerFrameDeriver on _ARViewerScreenState {
         ),
       // Subtle edge scrims keep controls and status readable
       // over bright skies without dimming the camera centre.
-      if (_hud.masterVisible)
-        const Positioned.fill(child: ARHudEdgeScrim()),
+      if (layers.edgeScrim) const Positioned.fill(child: ARHudEdgeScrim()),
       _buildTopLeftControls(context),
-      if (_hud.isShown(ARHudPanel.statusChips)) _buildStatusChips(),
-      if ((_isResumingARSession && _arController != null) ||
-          _arResumeError != null)
+      if (layers.statusChips) _buildStatusChips(),
+      if (layers.interruptionPanel)
         Positioned(
           key: const ValueKey('ar_session_interruption_panel'),
           left: ARHudLayout.edgeInset,
@@ -137,9 +144,7 @@ extension _ARViewerFrameDeriver on _ARViewerScreenState {
             onRestart: _retryARSessionAfterInterruption,
           ),
         ),
-      if (_hud.masterVisible &&
-          _arController != null &&
-          !_poseStatus().hasFreshPose)
+      if (layers.trackingRecoveryHint)
         Positioned(
           key: const ValueKey('ar_tracking_recovery_guidance'),
           top: ARHudLayout.bannerTop,
@@ -151,9 +156,9 @@ extension _ARViewerFrameDeriver on _ARViewerScreenState {
                 _poseStatus().color(Theme.of(context).colorScheme),
           ),
         ),
-      if (_hud.isShown(ARHudPanel.quickTools))
+      if (layers.quickTools)
         _buildTopRightControls(activeProjectedAnchors),
-      if (_hud.isShown(ARHudPanel.radar))
+      if (layers.radar)
         Positioned(
           top: ARHudLayout.bannerTop,
           left: ARHudLayout.edgeInset,
@@ -169,8 +174,7 @@ extension _ARViewerFrameDeriver on _ARViewerScreenState {
         ),
       // Controls stay reachable while a recording is running so it
       // can always be stopped, even with the rest of the UI hidden.
-      if (_hud.isShown(ARHudPanel.bottomPanel) ||
-          arCapture.recordingState != ARRecordingState.idle)
+      if (layers.bottomPanel)
         ARBottomPanelDock(
           child: _buildBottomPanel(
             context,
@@ -188,10 +192,8 @@ extension _ARViewerFrameDeriver on _ARViewerScreenState {
             arCapture,
             sceneDiagnostics,
             trailProgress,
-            showInfoDashboard:
-                _hud.isShown(ARHudPanel.infoDashboard),
-            showRecordingPanel:
-                _hud.isEnabled(ARHudPanel.recording),
+            showInfoDashboard: layers.infoDashboard,
+            showRecordingPanel: layers.recordingPanel,
           ),
         ),
     ];

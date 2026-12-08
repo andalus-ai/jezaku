@@ -25,6 +25,7 @@ import 'package:jejaku/features/ar_viewer/presentation/ar_troubleshooting_summar
 import 'package:jejaku/features/ar_viewer/presentation/ar_snapshot_staging.dart';
 import 'package:jejaku/features/ar_viewer/models/ar_scene_diagnostics_export_bundle.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_debug_log.dart';
+import 'package:jejaku/features/ar_viewer/hud/ar_hud_layers.dart';
 import 'package:jejaku/features/ar_viewer/hud/ar_hud_settings_sheet.dart';
 import 'package:jejaku/features/ar_viewer/hud/ar_hud_state.dart';
 import 'package:jejaku/features/ar_viewer/hud/ar_hud_store.dart';
@@ -62,6 +63,7 @@ import 'package:jejaku/features/ar_viewer/services/ar_runtime_permission_service
 import 'package:jejaku/features/ar_viewer/states/ar_capture_provider.dart';
 import 'package:jejaku/features/ar_viewer/states/ar_capability_providers.dart';
 import 'package:jejaku/features/ar_viewer/states/ar_scene_diagnostics_provider.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_overlay_card.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_sheet.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_camera_backdrop.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_capture_controls.dart';
@@ -457,14 +459,12 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     ref.invalidate(arViewerSessionConfigProvider);
   }
 
-  Duration get _viewerPoseRefreshInterval {
-    // Native AR pose is the primary source while tracking is healthy. Sensor
-    // polling remains more frequent during startup, relocalization, and GPS
-    // fallback, then backs off once fresh AR frames are flowing.
-    return _poseStatus().hasFreshPose
-        ? const Duration(seconds: 8)
-        : const Duration(seconds: 3);
-  }
+  // Native AR pose is the primary source while tracking is healthy. Sensor
+  // polling remains more frequent during startup, relocalization, and GPS
+  // fallback, then backs off once fresh AR frames are flowing.
+  Duration get _viewerPoseRefreshInterval => _poseStatus().hasFreshPose
+      ? const Duration(seconds: 8)
+      : const Duration(seconds: 3);
 
   void _scheduleViewerPoseRefresh() {
     _viewerPoseRefreshTimer?.cancel();
