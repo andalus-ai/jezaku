@@ -17,6 +17,7 @@ import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_bottom_panel_sections.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capture_diagnostics_snapshot.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capture_readiness_trend.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_debug_messages.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_diagnostics_export_payloads.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_overlay_plan.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_viewer_frame.dart';
@@ -800,15 +801,6 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
   // setState is protected, so the part-file extensions call these instead.
   void _toggleRadarExpanded() =>
       setState(() => _isRadarExpanded = !_isRadarExpanded);
-
-  void _toggleHudVisibility() => _applyHudState(_hud.toggledMaster());
-
-  void _toggleAnchorCards() => _applyHudState(
-        _hud.withPanel(
-          ARHudPanel.anchors,
-          enabled: !_hud.isEnabled(ARHudPanel.anchors),
-        ),
-      );
 
   void _handleNativeARViewCreated(ARController controller) {
     if (!mounted) {

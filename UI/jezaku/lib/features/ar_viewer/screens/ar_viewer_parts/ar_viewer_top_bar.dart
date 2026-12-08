@@ -17,6 +17,15 @@ extension _ARViewerTopBar on _ARViewerScreenState {
     );
   }
 
+  void _toggleHudVisibility() => _applyHudState(_hud.toggledMaster());
+
+  void _toggleAnchorCards() => _applyHudState(
+        _hud.withPanel(
+          ARHudPanel.anchors,
+          enabled: !_hud.isEnabled(ARHudPanel.anchors),
+        ),
+      );
+
   /// Back, Hide/Show UI and (when visible) HUD settings.
   Widget _buildTopLeftControls(BuildContext context) {
     return Positioned(
