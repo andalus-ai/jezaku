@@ -14,6 +14,7 @@ import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/app/utils/bounded_timers.dart';
 import 'package:jejaku/features/ar_viewer/models/ar_memory_scene_diagnostics.dart';
 import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_bottom_panel_sections.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capture_diagnostics_snapshot.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_capture_readiness_trend.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_diagnostics_export_payloads.dart';
@@ -1485,20 +1486,6 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
       for (final memoryId in memoryIds)
         if (anchorsById[memoryId] != null) anchorsById[memoryId]!,
     ];
-  }
-
-  ARMemoryProjection? _firstMissingTrailAnchor(
-    ARTrailProgress? progress,
-    List<ARMemoryProjection> anchors,
-  ) {
-    return const ARRoutePlanner().firstMissingTrailAnchor(progress, anchors);
-  }
-
-  String? _missingStopSpatialLabel(ARMemoryProjection? anchor) {
-    if (anchor == null) {
-      return null;
-    }
-    return '${anchor.projection.distanceLabel} ${anchor.projection.directionLabel}';
   }
 
   /// What the AR camera pose looks like right now (see [ARPoseStatus]).

@@ -32,9 +32,10 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
       trailProgress,
       _eligibleAnchors,
     );
-    final sourceWallStopCount = sourceWall?.linkedMemoryIds
-        .where((memoryId) => trailStopNumbers.containsKey(memoryId))
-        .length;
+    final sourceWallStopCount = ARBottomPanelSections.sourceWallStopCount(
+      wallMemoryIds: sourceWall?.linkedMemoryIds,
+      trailStopNumbers: trailStopNumbers,
+    );
 
     final viewer = ref.watch(frameViewerContextProvider);
     final ownerActions = focusedAnchor == null
@@ -47,11 +48,20 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
       arCapture,
     );
     final troubleshooting = ARTroubleshootingSummary.evaluate(sceneDiagnostics);
+    final sections = ARBottomPanelSections.of(
+      hasAnchors: anchors.isNotEmpty,
+      isWallTrail: isWallTrail,
+      showInfoDashboard: showInfoDashboard,
+      hasTroubleshooting: troubleshooting != null,
+      hasFocusedAnchor: focusedAnchor != null,
+      journeyStepCount: journeyStep?.total,
+      showCaptureControls: showCaptureControls,
+    );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (anchors.isEmpty && !isWallTrail) ...[
+        if (sections.emptyHint) ...[
           FrameRadiusEmptyHint(
             radiusMeters: ref.watch(frameVisibilityPolicyProvider).enforcesRadius
                 ? defaultFrameViewRadiusMeters
@@ -61,7 +71,7 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
           ),
           const SizedBox(height: 8),
         ],
-        if (showInfoDashboard && troubleshooting != null) ...[
+        if (sections.troubleshootingBanner && troubleshooting != null) ...[
           ARTroubleshootingBanner(
             summary: troubleshooting,
             onTap: () => _showSceneDiagnosticsSheet(
@@ -75,7 +85,7 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
           ),
           const SizedBox(height: 12),
         ],
-        if (showInfoDashboard && focusedAnchor != null) ...[
+        if (sections.focusedPanel && focusedAnchor != null) ...[
           FocusedAnchorPanel(
             anchor: focusedAnchor,
             linkedWalls: linkedWalls,
@@ -114,9 +124,7 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
           ),
           const SizedBox(height: 12),
         ],
-        if (showInfoDashboard &&
-            journeyStep != null &&
-            journeyStep.total > 1) ...[
+        if (sections.journeyPanel && journeyStep != null) ...[
           ARJourneyPanel(
             step: journeyStep,
             title: journeyTitle,
@@ -160,7 +168,7 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
           ),
           const SizedBox(height: 12),
         ],
-        if (showInfoDashboard) ...[
+        if (sections.pillRow) ...[
           ARHudPillRow(
             poseStatus: poseStatus,
             headingDegrees: _headingDegrees,
@@ -176,9 +184,9 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
                   .latestArDiagnostics,
             ),
           ),
-          if (showCaptureControls) const SizedBox(height: 12),
+          if (sections.captureControls) const SizedBox(height: 12),
         ],
-        if (showCaptureControls) ...[
+        if (sections.captureControls) ...[
           ARCaptureControls(
             state: arCapture,
             readinessTrend: captureReadinessTrend,
@@ -189,7 +197,7 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
             onCancel: _cancelARRecording,
           ),
         ],
-        if (showInfoDashboard) ...[
+        if (sections.actionRow) ...[
           const SizedBox(height: 16),
           ARBottomActionRow(
             isCaptureBusy: arCapture.isBusy,
@@ -206,5 +214,19 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
         ],
       ],
     );
+  }
+
+  ARMemoryProjection? _firstMissingTrailAnchor(
+    ARTrailProgress? progress,
+    List<ARMemoryProjection> anchors,
+  ) {
+    return const ARRoutePlanner().firstMissingTrailAnchor(progress, anchors);
+  }
+
+  String? _missingStopSpatialLabel(ARMemoryProjection? anchor) {
+    if (anchor == null) {
+      return null;
+    }
+    return '${anchor.projection.distanceLabel} ${anchor.projection.directionLabel}';
   }
 }
