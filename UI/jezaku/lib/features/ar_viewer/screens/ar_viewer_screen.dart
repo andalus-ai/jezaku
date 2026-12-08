@@ -63,6 +63,7 @@ import 'package:jejaku/features/ar_viewer/services/ar_runtime_permission_service
 import 'package:jejaku/features/ar_viewer/states/ar_capture_provider.dart';
 import 'package:jejaku/features/ar_viewer/states/ar_capability_providers.dart';
 import 'package:jejaku/features/ar_viewer/states/ar_scene_diagnostics_provider.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_overlay_card.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_anchor_sheet.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_camera_backdrop.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_capture_controls.dart';
@@ -458,14 +459,12 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     ref.invalidate(arViewerSessionConfigProvider);
   }
 
-  Duration get _viewerPoseRefreshInterval {
-    // Native AR pose is the primary source while tracking is healthy. Sensor
-    // polling remains more frequent during startup, relocalization, and GPS
-    // fallback, then backs off once fresh AR frames are flowing.
-    return _poseStatus().hasFreshPose
-        ? const Duration(seconds: 8)
-        : const Duration(seconds: 3);
-  }
+  // Native AR pose is the primary source while tracking is healthy. Sensor
+  // polling remains more frequent during startup, relocalization, and GPS
+  // fallback, then backs off once fresh AR frames are flowing.
+  Duration get _viewerPoseRefreshInterval => _poseStatus().hasFreshPose
+      ? const Duration(seconds: 8)
+      : const Duration(seconds: 3);
 
   void _scheduleViewerPoseRefresh() {
     _viewerPoseRefreshTimer?.cancel();
