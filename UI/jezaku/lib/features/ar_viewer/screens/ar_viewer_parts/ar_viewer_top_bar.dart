@@ -37,28 +37,9 @@ extension _ARViewerTopBar on _ARViewerScreenState {
       top: 68,
       left: 16,
       right: 16,
-      child: ValueListenableBuilder<JejakuGeospatialAssessment>(
-        valueListenable: _placementAssessment,
-        builder: (context, assessment, _) {
-          final poseStatus = _poseStatus();
-          return Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              ARPlacementQualityChip(
-                key: const ValueKey('ar_placement_quality_chip'),
-                assessment: assessment,
-              ),
-              HudPill(
-                key: const ValueKey('ar_pose_source_status'),
-                icon: poseStatus.icon,
-                label: poseStatus.shortLabel,
-                color: poseStatus.color(Theme.of(context).colorScheme),
-                tooltip: poseStatus.sourceDetail,
-              ),
-            ],
-          );
-        },
+      child: ARStatusChips(
+        assessment: _placementAssessment,
+        poseStatus: _poseStatus,
       ),
     );
   }
