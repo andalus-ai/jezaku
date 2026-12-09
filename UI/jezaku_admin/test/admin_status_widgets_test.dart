@@ -34,7 +34,11 @@ void main() {
     testWidgets('takes only the width it needs', (tester) async {
       await tester.pumpWidget(
         _host(
-          const AdminStateLabel(label: 'Stale', icon: Icons.history),
+          // Align loosens the host's tight width so the label's own size shows.
+          const Align(
+            alignment: Alignment.centerLeft,
+            child: AdminStateLabel(label: 'Stale', icon: Icons.history),
+          ),
         ),
       );
 
