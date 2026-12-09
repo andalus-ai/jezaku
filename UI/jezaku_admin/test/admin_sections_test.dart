@@ -72,6 +72,11 @@ void main() {
       required ValueChanged<int> onSelected,
       required ValueChanged<AdminSection?> onClosed,
     }) async {
+      // Tall enough that the lazy list builds every area, not just the first.
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         MaterialApp(
           home: Builder(
