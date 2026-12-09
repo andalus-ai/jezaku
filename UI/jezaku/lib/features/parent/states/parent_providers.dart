@@ -50,6 +50,27 @@ class ChildAccountsController extends Notifier<List<ChildAccount>> {
     state = [child, ...state];
   }
 
+  /// Switches one safety [restriction] of [childId] on or off, keeping the
+  /// daily limit and everything else as it was.
+  void setRestriction({
+    required String childId,
+    required ChildRestriction restriction,
+    required bool enabled,
+  }) {
+    state = [
+      for (final child in state)
+        if (child.id == childId)
+          child.copyWith(
+            restrictions: child.restrictions.withRestriction(
+              restriction,
+              enabled,
+            ),
+          )
+        else
+          child,
+    ];
+  }
+
   void approveExtensionRequest(String childId) {
     state = [
       for (final child in state)

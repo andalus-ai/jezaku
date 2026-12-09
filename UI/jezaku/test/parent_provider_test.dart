@@ -111,4 +111,99 @@ void main() {
       hasLength(updatedAnna.safeZones.length),
     );
   });
+
+  group('setRestriction', () {
+    ChildAccount child(ProviderContainer container, String id) => container
+        .read(childAccountsProvider)
+        .singleWhere((c) => c.id == id);
+
+    test('switches one restriction and leaves the others and the limit', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final before = child(container, 'anna').restrictions;
+      expect(before.blockStrangers, isTrue);
+
+      container.read(childAccountsProvider.notifier).setRestriction(
+            childId: 'anna',
+            restriction: ChildRestriction.blockStrangers,
+            enabled: false,
+          );
+
+      final after = child(container, 'anna').restrictions;
+      expect(after.blockStrangers, isFalse);
+      expect(after.blockInappropriate, before.blockInappropriate);
+      expect(after.requireFriendApproval, before.requireFriendApproval);
+      expect(after.hidePreciseLocation, before.hidePreciseLocation);
+      expect(after.dailyLimit, before.dailyLimit);
+    });
+
+    test('only changes the named child', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final jamesBefore = child(container, 'james').restrictions;
+
+      container.read(childAccountsProvider.notifier).setRestriction(
+            childId: 'anna',
+            restriction: ChildRestriction.hidePreciseLocation,
+            enabled: false,
+          );
+
+      final jamesAfter = child(container, 'james').restrictions;
+      for (final restriction in ChildRestriction.values) {
+        expect(jamesAfter.isOn(restriction), jamesBefore.isOn(restriction));
+      }
+    });
+
+    test('can switch a restriction back on', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final controller = container.read(childAccountsProvider.notifier);
+
+      controller.setRestriction(
+        childId: 'james',
+        restriction: ChildRestriction.blockStrangers,
+        enabled: true,
+      );
+
+      expect(child(container, 'james').restrictions.blockStrangers, isTrue);
+    });
+
+    test('an unknown child id changes nothing', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final before = container.read(childAccountsProvider);
+
+      container.read(childAccountsProvider.notifier).setRestriction(
+            childId: 'nobody',
+            restriction: ChildRestriction.blockStrangers,
+            enabled: false,
+          );
+
+      final after = container.read(childAccountsProvider);
+      expect(after.map((c) => c.id), before.map((c) => c.id));
+      for (var i = 0; i < before.length; i++) {
+        for (final restriction in ChildRestriction.values) {
+          expect(
+            after[i].restrictions.isOn(restriction),
+            before[i].restrictions.isOn(restriction),
+          );
+        }
+      }
+    });
+  });
+
+  group('ChildSafetyRestrictions', () {
+    test('isOn and withRestriction cover every switch', () {
+      var restrictions = ChildSafetyRestrictions.elementary();
+      for (final restriction in ChildRestriction.values) {
+        expect(restrictions.isOn(restriction), isTrue, reason: '$restriction');
+        restrictions = restrictions.withRestriction(restriction, false);
+        expect(restrictions.isOn(restriction), isFalse, reason: '$restriction');
+      }
+      expect(
+        restrictions.dailyLimit,
+        ChildSafetyRestrictions.elementary().dailyLimit,
+      );
+    });
+  });
 }

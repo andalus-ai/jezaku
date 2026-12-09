@@ -1,27 +1,30 @@
+import 'package:jejaku/features/parent/models/child_account.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The four safety switches of a child account.
+///
+/// Stateless: each switch shows what [restrictions] says and reports a change
+/// through [onChanged], so the value on screen is always the stored one.
 class ChildRestrictionCard extends StatelessWidget {
   const ChildRestrictionCard({
     super.key,
-    required this.blockInappropriate,
-    required this.blockStrangers,
-    required this.requireApproval,
-    required this.hidePreciseLocation,
-    required this.onBlockInappropriateChanged,
-    required this.onBlockStrangersChanged,
-    required this.onRequireApprovalChanged,
-    required this.onHidePreciseLocationChanged,
+    required this.restrictions,
+    required this.onChanged,
   });
 
-  final bool blockInappropriate;
-  final bool blockStrangers;
-  final bool requireApproval;
-  final bool hidePreciseLocation;
-  final ValueChanged<bool> onBlockInappropriateChanged;
-  final ValueChanged<bool> onBlockStrangersChanged;
-  final ValueChanged<bool> onRequireApprovalChanged;
-  final ValueChanged<bool> onHidePreciseLocationChanged;
+  final ChildSafetyRestrictions restrictions;
+  final void Function(ChildRestriction restriction, bool enabled) onChanged;
+
+  /// Key of the switch for [restriction], for tests.
+  static ValueKey<String> switchKey(ChildRestriction restriction) =>
+      ValueKey('child_restriction_${restriction.name}');
+
+  static const _labels = <ChildRestriction, String>{
+    ChildRestriction.blockInappropriate: 'Block inappropriate content',
+    ChildRestriction.blockStrangers: 'Block unknown people',
+    ChildRestriction.requireFriendApproval: 'Require friend approval',
+    ChildRestriction.hidePreciseLocation: 'Hide precise location',
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -34,26 +37,13 @@ class ChildRestrictionCard extends StatelessWidget {
               style: TextStyle(fontWeight: FontWeight.bold),
             ),
           ),
-          SwitchListTile(
-            title: const Text('Block inappropriate content'),
-            value: blockInappropriate,
-            onChanged: onBlockInappropriateChanged,
-          ),
-          SwitchListTile(
-            title: const Text('Block unknown people'),
-            value: blockStrangers,
-            onChanged: onBlockStrangersChanged,
-          ),
-          SwitchListTile(
-            title: const Text('Require friend approval'),
-            value: requireApproval,
-            onChanged: onRequireApprovalChanged,
-          ),
-          SwitchListTile(
-            title: const Text('Hide precise location'),
-            value: hidePreciseLocation,
-            onChanged: onHidePreciseLocationChanged,
-          ),
+          for (final restriction in ChildRestriction.values)
+            SwitchListTile(
+              key: switchKey(restriction),
+              title: Text(_labels[restriction]!),
+              value: restrictions.isOn(restriction),
+              onChanged: (enabled) => onChanged(restriction, enabled),
+            ),
         ],
       ),
     );
