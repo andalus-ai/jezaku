@@ -2,7 +2,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'models/admin_section.dart';
 import 'theme/admin_theme.dart';
+import 'widgets/admin_integration_notices.dart';
+import 'widgets/admin_metric_card.dart';
+import 'widgets/admin_section_heading.dart';
 import 'widgets/admin_section_search_delegate.dart';
+import 'widgets/admin_state_label.dart';
 
 void main() => runApp(const MyApp());
 
@@ -501,9 +505,9 @@ class _OverviewPage extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 22),
-              const _ConnectionNotice(),
+              const AdminConnectionNotice(),
               const SizedBox(height: 26),
-              _SectionHeading(
+              AdminSectionHeading(
                 title: 'Platform signals',
                 subtitle: 'Live metrics will appear when service integrations are configured.',
               ),
@@ -522,25 +526,25 @@ class _OverviewPage extends StatelessWidget {
                     spacing: gap,
                     runSpacing: gap,
                     children: const [
-                      _MetricCard(
+                      AdminMetricCard(
                         title: 'Service health',
                         value: 'Unavailable',
                         detail: 'Health endpoint not connected',
                         icon: Icons.monitor_heart_outlined,
                       ),
-                      _MetricCard(
+                      AdminMetricCard(
                         title: 'Pending reviews',
                         value: 'Unavailable',
                         detail: 'Moderation data not connected',
                         icon: Icons.fact_check_outlined,
                       ),
-                      _MetricCard(
+                      AdminMetricCard(
                         title: 'Active operators',
                         value: 'Unavailable',
                         detail: 'Identity data not connected',
                         icon: Icons.admin_panel_settings_outlined,
                       ),
-                      _MetricCard(
+                      AdminMetricCard(
                         title: 'Recent activity',
                         value: 'Unavailable',
                         detail: 'Audit feed not connected',
@@ -581,181 +585,11 @@ class _OverviewPage extends StatelessWidget {
                 },
               ),
               const SizedBox(height: 26),
-              const _FooterNote(),
+              const AdminFooterNote(),
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-class _ConnectionNotice extends StatelessWidget {
-  const _ConnectionNotice();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(17),
-      decoration: BoxDecoration(
-        color: colors.secondaryContainer.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(13),
-        border: Border.all(color: colors.outlineVariant),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.info_outline, color: colors.onSecondaryContainer),
-          const SizedBox(width: 13),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Backend integrations are not connected',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: colors.onSecondaryContainer,
-                      ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Dashboard values are intentionally not simulated. Connect approved service health, identity, moderation and audit APIs before using this console for live operations.',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: colors.onSecondaryContainer,
-                        height: 1.45,
-                      ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MetricCard extends StatelessWidget {
-  const _MetricCard({
-    required this.title,
-    required this.value,
-    required this.detail,
-    required this.icon,
-  });
-
-  final String title;
-  final String value;
-  final String detail;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer.withValues(alpha: 0.65),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(icon, size: 19, color: colors.primary),
-                ),
-                const Spacer(),
-                const _StateLabel(
-                  label: 'Not connected',
-                  icon: Icons.remove_circle_outline,
-                ),
-              ],
-            ),
-            const SizedBox(height: 19),
-            Text(
-              title,
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              value,
-              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: -0.4,
-                  ),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              detail,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _StateLabel extends StatelessWidget {
-  const _StateLabel({required this.label, required this.icon});
-
-  final String label;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 13, color: colors.onSurfaceVariant),
-        const SizedBox(width: 5),
-        Text(
-          label,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-        ),
-      ],
-    );
-  }
-}
-
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({required this.title, required this.subtitle});
-
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          subtitle,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-        ),
-      ],
     );
   }
 }
@@ -830,7 +664,7 @@ class _ManagementAreas extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const _StateLabel(
+                      const AdminStateLabel(
                         label: 'Planned',
                         icon: Icons.schedule_outlined,
                       ),
@@ -913,32 +747,6 @@ class _ActivityPanel extends StatelessWidget {
   }
 }
 
-class _FooterNote extends StatelessWidget {
-  const _FooterNote();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(
-          Icons.verified_user_outlined,
-          size: 15,
-          color: Theme.of(context).colorScheme.onSurfaceVariant,
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            'Administrative actions will be enabled only after authentication, authorization and audit integrations are verified.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
 class _SectionPlaceholder extends StatelessWidget {
   const _SectionPlaceholder({required this.section});
 
@@ -988,7 +796,7 @@ class _SectionPlaceholder extends StatelessWidget {
                     ),
               ),
               const SizedBox(height: 18),
-              const _StateLabel(
+              const AdminStateLabel(
                 label: 'Not implemented',
                 icon: Icons.info_outline,
               ),
