@@ -58,6 +58,14 @@ class ChildAccount {
   }
 }
 
+/// The four on/off safety switches of a child account.
+enum ChildRestriction {
+  blockInappropriate,
+  blockStrangers,
+  requireFriendApproval,
+  hidePreciseLocation,
+}
+
 class ChildSafetyRestrictions {
   const ChildSafetyRestrictions({
     required this.blockInappropriate,
@@ -72,6 +80,32 @@ class ChildSafetyRestrictions {
   final bool requireFriendApproval;
   final bool hidePreciseLocation;
   final Duration dailyLimit;
+
+  /// Whether [restriction] is switched on.
+  bool isOn(ChildRestriction restriction) {
+    return switch (restriction) {
+      ChildRestriction.blockInappropriate => blockInappropriate,
+      ChildRestriction.blockStrangers => blockStrangers,
+      ChildRestriction.requireFriendApproval => requireFriendApproval,
+      ChildRestriction.hidePreciseLocation => hidePreciseLocation,
+    };
+  }
+
+  /// These restrictions with [restriction] switched [enabled].
+  ChildSafetyRestrictions withRestriction(
+    ChildRestriction restriction,
+    bool enabled,
+  ) {
+    return switch (restriction) {
+      ChildRestriction.blockInappropriate =>
+        copyWith(blockInappropriate: enabled),
+      ChildRestriction.blockStrangers => copyWith(blockStrangers: enabled),
+      ChildRestriction.requireFriendApproval =>
+        copyWith(requireFriendApproval: enabled),
+      ChildRestriction.hidePreciseLocation =>
+        copyWith(hidePreciseLocation: enabled),
+    };
+  }
 
   ChildSafetyRestrictions copyWith({
     bool? blockInappropriate,

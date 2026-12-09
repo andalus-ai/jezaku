@@ -15,29 +15,18 @@ import 'package:jejaku/features/parent/widgets/extension_request_dialog.dart';
 /// One child's safety dashboard: location, screen time, restrictions,
 /// geofences and weekly activity.
 ///
-/// The screen owns the restriction switches and the two parent actions
-/// (answering an extension request, adding a geofence); the cards and dialogs
-/// live in `widgets/` and the labels and form validation in
-/// `presentation/parent_dashboard_presentation.dart`.
-class ChildSafetyDashboardScreen extends ConsumerStatefulWidget {
+/// Holds no state of its own: every switch and action goes through
+/// [childAccountsProvider], so what the screen shows is what is stored. It
+/// owns the two parent actions (answering an extension request, adding a
+/// geofence); the cards and dialogs live in `widgets/` and the labels and form
+/// validation in `presentation/parent_dashboard_presentation.dart`.
+class ChildSafetyDashboardScreen extends ConsumerWidget {
   const ChildSafetyDashboardScreen({super.key, required this.childId});
 
   final String childId;
 
   @override
-  ConsumerState<ChildSafetyDashboardScreen> createState() =>
-      _ChildSafetyDashboardScreenState();
-}
-
-class _ChildSafetyDashboardScreenState
-    extends ConsumerState<ChildSafetyDashboardScreen> {
-  bool? _blockInappropriate;
-  bool? _blockStrangers;
-  bool? _requireApproval;
-  bool? _hidePreciseLocation;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final child = _findChild(ref.watch(childAccountsProvider));
     if (child == null) {
       return Scaffold(
@@ -45,11 +34,6 @@ class _ChildSafetyDashboardScreenState
         body: const Center(child: Text('Child account not found')),
       );
     }
-
-    _blockInappropriate ??= child.restrictions.blockInappropriate;
-    _blockStrangers ??= child.restrictions.blockStrangers;
-    _requireApproval ??= child.restrictions.requireFriendApproval;
-    _hidePreciseLocation ??= child.restrictions.hidePreciseLocation;
 
     return Scaffold(
       appBar: AppBar(title: Text(child.name)),
@@ -60,31 +44,24 @@ class _ChildSafetyDashboardScreenState
           const SizedBox(height: JzSpacing.md),
           ChildScreenTimeCard(
             child: child,
-            onReviewExtension: () => _reviewExtensionRequest(child),
+            onReviewExtension: () =>
+                _reviewExtensionRequest(context, ref, child),
           ),
           const SizedBox(height: JzSpacing.md),
           ChildRestrictionCard(
-            blockInappropriate: _blockInappropriate!,
-            blockStrangers: _blockStrangers!,
-            requireApproval: _requireApproval!,
-            hidePreciseLocation: _hidePreciseLocation!,
-            onBlockInappropriateChanged: (value) {
-              setState(() => _blockInappropriate = value);
-            },
-            onBlockStrangersChanged: (value) {
-              setState(() => _blockStrangers = value);
-            },
-            onRequireApprovalChanged: (value) {
-              setState(() => _requireApproval = value);
-            },
-            onHidePreciseLocationChanged: (value) {
-              setState(() => _hidePreciseLocation = value);
+            restrictions: child.restrictions,
+            onChanged: (restriction, enabled) {
+              ref.read(childAccountsProvider.notifier).setRestriction(
+                    childId: child.id,
+                    restriction: restriction,
+                    enabled: enabled,
+                  );
             },
           ),
           const SizedBox(height: JzSpacing.md),
           ChildSafeZonesCard(
             child: child,
-            onAddGeofence: () => _addGeofence(child),
+            onAddGeofence: () => _addGeofence(context, ref, child),
           ),
           const SizedBox(height: JzSpacing.md),
           ChildWeeklyStatsCard(child: child),
@@ -95,16 +72,20 @@ class _ChildSafetyDashboardScreenState
 
   ChildAccount? _findChild(List<ChildAccount> children) {
     for (final child in children) {
-      if (child.id == widget.childId) {
+      if (child.id == childId) {
         return child;
       }
     }
     return null;
   }
 
-  Future<void> _reviewExtensionRequest(ChildAccount child) async {
+  Future<void> _reviewExtensionRequest(
+    BuildContext context,
+    WidgetRef ref,
+    ChildAccount child,
+  ) async {
     final decision = await showExtensionRequestDialog(context, child);
-    if (decision == null || !mounted) {
+    if (decision == null || !context.mounted) {
       return;
     }
 
@@ -123,9 +104,13 @@ class _ChildSafetyDashboardScreenState
     );
   }
 
-  Future<void> _addGeofence(ChildAccount child) async {
+  Future<void> _addGeofence(
+    BuildContext context,
+    WidgetRef ref,
+    ChildAccount child,
+  ) async {
     final draft = await showAddGeofenceDialog(context);
-    if (draft == null || !mounted) {
+    if (draft == null || !context.mounted) {
       return;
     }
 
