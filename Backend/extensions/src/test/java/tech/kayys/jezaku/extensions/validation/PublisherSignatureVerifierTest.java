@@ -65,21 +65,21 @@ class PublisherSignatureVerifierTest {
     void rejectsRevokedKey() throws Exception {
         key = key(NOW.minusSeconds(3600), NOW.plusSeconds(3600), NOW.minusSeconds(1));
         assertEquals(PublisherSignatureVerifier.Status.KEY_REVOKED,
-                verifier.verify(metadata, key.keyId(), sign(metadata)).status());
+                verifier.verify(metadata, key.keyId(), sign(metadata, key.keyId())).status());
     }
 
     @Test
     void rejectsExpiredKey() throws Exception {
         key = key(NOW.minusSeconds(3600), NOW, null);
         assertEquals(PublisherSignatureVerifier.Status.KEY_EXPIRED,
-                verifier.verify(metadata, key.keyId(), sign(metadata)).status());
+                verifier.verify(metadata, key.keyId(), sign(metadata, key.keyId())).status());
     }
 
     @Test
     void rejectsKeyThatIsNotYetValid() throws Exception {
         key = key(NOW.plusSeconds(1), NOW.plusSeconds(3600), null);
         assertEquals(PublisherSignatureVerifier.Status.KEY_NOT_YET_VALID,
-                verifier.verify(metadata, key.keyId(), sign(metadata)).status());
+                verifier.verify(metadata, key.keyId(), sign(metadata, key.keyId())).status());
     }
 
     @Test
