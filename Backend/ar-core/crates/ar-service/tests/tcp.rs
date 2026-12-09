@@ -188,6 +188,21 @@ async fn subscribe_pushes_poses() {
     srv.shutdown().await;
 }
 
+/// Connects and says hello for a named session, retrying while the server still reports the name
+/// as taken (a previous connection has dropped but is not cleaned up yet). Fails after 5 s.
+async fn hello_once_free(addr: SocketAddr, session: &str) -> (Client, Value) {
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    loop {
+        let mut c = Client::connect(addr).await;
+        let w = c.call(1, json!({"type":"hello","session":session})).await;
+        if w["code"] != "conflict" {
+            return (c, w);
+        }
+        assert!(std::time::Instant::now() < deadline, "session {session} still reported as taken after 5 s: {w}");
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+}
+
 #[tokio::test]
 async fn named_sessions_persist_resume_and_are_exclusive() {
     let dir = tmpdir("persist");
@@ -206,10 +221,11 @@ async fn named_sessions_persist_resume_and_are_exclusive() {
     assert_eq!(a.call(2, json!({"type":"create_geo_anchor","lat_deg":-6.9,"lon_deg":107.6,"alt_m":700.0,"heading_deg":10.0})).await["type"], "anchor_created");
     assert_eq!(a.call(3, json!({"type":"save"})).await["anchors"], 1);
     drop(a);
-    tokio::time::sleep(Duration::from_millis(100)).await;
 
-    let mut a2 = Client::connect(srv.addr).await;
-    assert_eq!(a2.call(1, json!({"type":"hello","session":"site-A"})).await["restored_anchors"], 1, "name is free again after disconnect");
+    // The server frees the name once it notices the disconnect, which takes however long the
+    // scheduler needs, so retry (bounded) instead of assuming a fixed delay.
+    let (mut a2, w) = hello_once_free(srv.addr, "site-A").await;
+    assert_eq!(w["restored_anchors"], 1, "name is free again after disconnect");
     // Shutdown with a live named session must persist it too.
     a2.call(2, json!({"type":"create_geo_anchor","lat_deg":-6.8,"lon_deg":107.5,"alt_m":690.0})).await;
     srv.shutdown().await;
