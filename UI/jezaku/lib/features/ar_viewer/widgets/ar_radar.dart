@@ -13,6 +13,7 @@ import 'package:material_ui/material_ui.dart';
 /// the heading, with tappable dots. Collapses to a single button.
 class ARRadar extends StatelessWidget {
   const ARRadar({
+    super.key,
     required this.anchors,
     required this.focusedMemoryId,
     required this.headingDegrees,
