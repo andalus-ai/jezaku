@@ -423,4 +423,73 @@ void main() {
       expect(ids(active), ['a', 'c']);
     });
   });
+
+  group('inRouteOrder', () {
+    test('returns the route stops in route order', () {
+      final anchors = _projections(['a', 'b', 'c']);
+
+      final ordered = _planner.inRouteOrder(anchors, ['c', 'a']);
+
+      expect([for (final a in ordered) a.memory.id], ['c', 'a']);
+    });
+
+    test('skips stops that are not viewable', () {
+      final anchors = _projections(['a', 'c']);
+
+      final ordered = _planner.inRouteOrder(anchors, ['a', 'b', 'c']);
+
+      expect([for (final a in ordered) a.memory.id], ['a', 'c']);
+    });
+
+    test('is empty for no route', () {
+      expect(_planner.inRouteOrder(_projections(['a']), const []), isEmpty);
+    });
+  });
+
+  group('sheetAnchors', () {
+    test('lists every anchor when there is no route', () {
+      final anchors = _projections(['a', 'b']);
+
+      expect(_planner.sheetAnchors(anchors, const []), same(anchors));
+    });
+
+    test('lists only the route stops, in route order, on a route', () {
+      final anchors = _projections(['a', 'b', 'c']);
+
+      final sheet = _planner.sheetAnchors(anchors, ['c', 'b']);
+
+      expect([for (final a in sheet) a.memory.id], ['c', 'b']);
+    });
+
+    test('is empty when no route stop is viewable', () {
+      final anchors = _projections(['a']);
+
+      expect(_planner.sheetAnchors(anchors, ['x']), isEmpty);
+    });
+  });
+
+  group('recenterTarget', () {
+    test('prefers the focused anchor', () {
+      final anchors = _projections(['a', 'b', 'c']);
+
+      expect(_planner.recenterTarget(anchors, 'b')?.memory.id, 'b');
+    });
+
+    test('falls back to the first anchor when nothing is focused', () {
+      final anchors = _projections(['a', 'b']);
+
+      expect(_planner.recenterTarget(anchors, null)?.memory.id, 'a');
+    });
+
+    test('falls back to the first anchor when the focus is out of range', () {
+      final anchors = _projections(['a', 'b']);
+
+      expect(_planner.recenterTarget(anchors, 'zzz')?.memory.id, 'a');
+    });
+
+    test('is null with no anchors', () {
+      expect(_planner.recenterTarget(const [], 'a'), isNull);
+      expect(_planner.recenterTarget(const [], null), isNull);
+    });
+  });
 }

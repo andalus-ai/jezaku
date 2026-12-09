@@ -203,7 +203,10 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
             isCaptureBusy: arCapture.isBusy,
             onList: () => showARAnchorSheet(
               context,
-              anchors: _sheetAnchors(anchors),
+              anchors: const ARRoutePlanner().sheetAnchors(
+                anchors,
+                _journeyMemoryIds,
+              ),
               focusedMemoryId: _focusedMemoryId,
               isWallTrail: _journeyMemoryIds.isNotEmpty,
               journeyTitle: _journeyTitle,
