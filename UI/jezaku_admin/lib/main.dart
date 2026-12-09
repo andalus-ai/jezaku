@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'models/admin_section.dart';
 import 'theme/admin_theme.dart';
+import 'widgets/admin_section_search_delegate.dart';
 
 void main() => runApp(const MyApp());
 
@@ -38,67 +40,6 @@ class _MyAppState extends State<MyApp> {
     );
   }
 }
-
-class _AdminSection {
-  const _AdminSection(this.label, this.icon, this.description);
-
-  final String label;
-  final IconData icon;
-  final String description;
-}
-
-const _sections = <_AdminSection>[
-  _AdminSection(
-    'Overview',
-    Icons.space_dashboard_outlined,
-    'Platform status and activity',
-  ),
-  _AdminSection(
-    'People & Access',
-    Icons.manage_accounts_outlined,
-    'Operators, roles and permissions',
-  ),
-  _AdminSection(
-    'Trust & Safety',
-    Icons.shield_outlined,
-    'Reports, moderation and restrictions',
-  ),
-  _AdminSection(
-    'Spatial Operations',
-    Icons.public_outlined,
-    'Places, anchors and spatial content',
-  ),
-  _AdminSection(
-    'Commerce',
-    Icons.storefront_outlined,
-    'Merchants, campaigns and promotions',
-  ),
-  _AdminSection(
-    'Extensions',
-    Icons.extension_outlined,
-    'Publishers, packages and reviews',
-  ),
-  _AdminSection(
-    'Operations',
-    Icons.monitor_heart_outlined,
-    'Services, jobs and diagnostics',
-  ),
-  _AdminSection(
-    'Configuration',
-    Icons.tune_outlined,
-    'Deployment settings and feature flags',
-  ),
-  _AdminSection(
-    'Audit',
-    Icons.history_outlined,
-    'Administrative activity history',
-  ),
-  _AdminSection(
-    'System',
-    Icons.settings_outlined,
-    'Deployment and integrations',
-  ),
-];
 
 class AdminHomePage extends StatefulWidget {
   const AdminHomePage({
@@ -145,7 +86,7 @@ class _AdminHomePageState extends State<AdminHomePage> {
         final compact = constraints.maxWidth < 760;
         final medium = constraints.maxWidth >= 760 &&
             constraints.maxWidth < 1120;
-        final section = _sections[_selectedIndex];
+        final section = adminSections[_selectedIndex];
 
         return Scaffold(
           appBar: AppBar(
@@ -183,9 +124,9 @@ class _AdminHomePageState extends State<AdminHomePage> {
               const SizedBox(width: 8),
               IconButton(
                 tooltip: 'Search management areas',
-                onPressed: () => showSearch<_AdminSection?>(
+                onPressed: () => showSearch<AdminSection?>(
                   context: context,
-                  delegate: _AdminSearchDelegate(
+                  delegate: AdminSectionSearchDelegate(
                     onSelected: (index) {
                       setState(() => _selectedIndex = index);
                     },
@@ -410,9 +351,9 @@ class _Sidebar extends StatelessWidget {
           Expanded(
             child: ListView.builder(
               padding: EdgeInsets.symmetric(horizontal: expanded ? 12 : 8),
-              itemCount: _sections.length,
+              itemCount: adminSections.length,
               itemBuilder: (context, index) {
-                final item = _sections[index];
+                final item = adminSections[index];
                 final selected = selectedIndex == index;
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 3),
@@ -847,7 +788,7 @@ class _ManagementAreas extends StatelessWidget {
                   ),
             ),
             const SizedBox(height: 12),
-            for (var i = 1; i < _sections.length; i++) ...[
+            for (var i = 1; i < adminSections.length; i++) ...[
               InkWell(
                 borderRadius: BorderRadius.circular(9),
                 onTap: () => onSelect(i),
@@ -863,7 +804,7 @@ class _ManagementAreas extends StatelessWidget {
                           borderRadius: BorderRadius.circular(9),
                         ),
                         child: Icon(
-                          _sections[i].icon,
+                          adminSections[i].icon,
                           size: 18,
                           color: colors.onSurfaceVariant,
                         ),
@@ -874,14 +815,14 @@ class _ManagementAreas extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              _sections[i].label,
+                              adminSections[i].label,
                               style: Theme.of(context).textTheme.labelLarge?.copyWith(
                                     fontWeight: FontWeight.w600,
                                   ),
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              _sections[i].description,
+                              adminSections[i].description,
                               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                     color: colors.onSurfaceVariant,
                                   ),
@@ -903,7 +844,7 @@ class _ManagementAreas extends StatelessWidget {
                   ),
                 ),
               ),
-              if (i != _sections.length - 1) const Divider(height: 1),
+              if (i != adminSections.length - 1) const Divider(height: 1),
             ],
           ],
         ),
@@ -1001,7 +942,7 @@ class _FooterNote extends StatelessWidget {
 class _SectionPlaceholder extends StatelessWidget {
   const _SectionPlaceholder({required this.section});
 
-  final _AdminSection section;
+  final AdminSection section;
 
   @override
   Widget build(BuildContext context) {
@@ -1074,7 +1015,7 @@ class _AdminWorkflowLanding extends StatelessWidget {
     required this.safety,
   });
 
-  final _AdminSection section;
+  final AdminSection section;
   final bool safety;
 
   @override
@@ -1256,63 +1197,6 @@ class _WorkflowCapabilityCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _AdminSearchDelegate extends SearchDelegate<_AdminSection?> {
-  _AdminSearchDelegate({required this.onSelected});
-
-  final ValueChanged<int> onSelected;
-
-  @override
-  String get searchFieldLabel => 'Search management areas';
-
-  @override
-  List<Widget>? buildActions(BuildContext context) => [
-        IconButton(
-          tooltip: 'Clear search',
-          onPressed: () => query = '',
-          icon: const Icon(Icons.clear),
-        ),
-      ];
-
-  @override
-  Widget? buildLeading(BuildContext context) => IconButton(
-        tooltip: 'Close search',
-        onPressed: () => close(context, null),
-        icon: const Icon(Icons.arrow_back),
-      );
-
-  @override
-  Widget buildResults(BuildContext context) => _buildMatches(context);
-
-  @override
-  Widget buildSuggestions(BuildContext context) => _buildMatches(context);
-
-  Widget _buildMatches(BuildContext context) {
-    final matches = <int>[
-      for (var i = 0; i < _sections.length; i++)
-        if (_sections[i].label.toLowerCase().contains(query.toLowerCase()) ||
-            _sections[i].description.toLowerCase().contains(query.toLowerCase()))
-          i,
-    ];
-    if (matches.isEmpty) {
-      return const Center(child: Text('No matching management areas'));
-    }
-    return ListView(
-      children: [
-        for (final index in matches)
-          ListTile(
-            leading: Icon(_sections[index].icon),
-            title: Text(_sections[index].label),
-            subtitle: Text(_sections[index].description),
-            onTap: () {
-              onSelected(index);
-              close(context, _sections[index]);
-            },
-          ),
-      ],
     );
   }
 }
