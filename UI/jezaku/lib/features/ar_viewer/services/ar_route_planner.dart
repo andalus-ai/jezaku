@@ -198,6 +198,15 @@ class ARRoutePlanner {
       return active;
     }
 
+    return inRouteOrder(anchors, routeMemoryIds);
+  }
+
+  /// The route's stops among [anchors], in route order; stops that are not
+  /// viewable are skipped.
+  List<ARMemoryProjection> inRouteOrder(
+    List<ARMemoryProjection> anchors,
+    List<String> routeMemoryIds,
+  ) {
     final anchorsById = <String, ARMemoryProjection>{
       for (final anchor in anchors) anchor.memory.id: anchor,
     };
@@ -205,5 +214,26 @@ class ARRoutePlanner {
       for (final memoryId in routeMemoryIds)
         if (anchorsById[memoryId] != null) anchorsById[memoryId]!,
     ];
+  }
+
+  /// What the anchor list sheet shows: all [anchors] when there is no route,
+  /// otherwise just the route's stops in route order.
+  List<ARMemoryProjection> sheetAnchors(
+    List<ARMemoryProjection> anchors,
+    List<String> routeMemoryIds,
+  ) {
+    return routeMemoryIds.isEmpty
+        ? anchors
+        : inRouteOrder(anchors, routeMemoryIds);
+  }
+
+  /// Where the Recenter button points: the focused anchor if it is among
+  /// [anchors], otherwise the first one; null when there is nothing to show.
+  ARMemoryProjection? recenterTarget(
+    List<ARMemoryProjection> anchors,
+    String? focusedMemoryId,
+  ) {
+    return focusedAnchor(anchors, focusedMemoryId) ??
+        (anchors.isEmpty ? null : anchors.first);
   }
 }

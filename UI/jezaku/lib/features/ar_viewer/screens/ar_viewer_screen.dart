@@ -1427,15 +1427,13 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
   }
 
   void _recenterOnNearest(List<ARMemoryProjection> anchors) {
-    final focusedAnchor = _focusedAnchor(anchors);
-    if (focusedAnchor != null) {
-      _recenterOnAnchor(focusedAnchor);
-      return;
+    final target = const ARRoutePlanner().recenterTarget(
+      anchors,
+      _focusedMemoryId,
+    );
+    if (target != null) {
+      _recenterOnAnchor(target);
     }
-    if (anchors.isEmpty) {
-      return;
-    }
-    _recenterOnAnchor(anchors.first);
   }
 
   void _recenterOnAnchor(ARMemoryProjection anchor) {
@@ -1461,22 +1459,6 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     }
     setState(() => _focusedMemoryId = memoryId);
     _trackTrailFocus(memoryId);
-  }
-
-  List<ARMemoryProjection> _sheetAnchors(List<ARMemoryProjection> anchors) {
-    final memoryIds = _journeyMemoryIds;
-    if (memoryIds.isEmpty) {
-      return anchors;
-    }
-
-    final anchorsById = <String, ARMemoryProjection>{
-      for (final anchor in anchors) anchor.memory.id: anchor,
-    };
-
-    return [
-      for (final memoryId in memoryIds)
-        if (anchorsById[memoryId] != null) anchorsById[memoryId]!,
-    ];
   }
 
   /// What the AR camera pose looks like right now (see [ARPoseStatus]).
