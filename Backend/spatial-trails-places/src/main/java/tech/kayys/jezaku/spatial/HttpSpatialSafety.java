@@ -2,6 +2,7 @@ package tech.kayys.jezaku.spatial;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import jakarta.ws.rs.WebApplicationException;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -36,6 +37,7 @@ class HttpSpatialSafety implements SpatialSafety {
     private final Optional<String> safetyBaseUrl;
     private final Duration timeout;
 
+    @Inject
     HttpSpatialSafety(
             @ConfigProperty(name = "jezaku.spatial.safety.enforced", defaultValue = "true") boolean enforced,
             @ConfigProperty(name = "jezaku.spatial.safety.base-url") Optional<String> safetyBaseUrl,

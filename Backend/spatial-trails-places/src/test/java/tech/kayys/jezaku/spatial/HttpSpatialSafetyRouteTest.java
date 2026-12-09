@@ -229,7 +229,7 @@ class HttpSpatialSafetyRouteTest {
         server.createContext("/safety/spatial/changes", exchange -> {
             authorization.set(exchange.getRequestHeaders().getFirst("Authorization"));
             requestUri.set(exchange.getRequestURI().toString());
-            byte[] body = "{\\"currentRevision\\":12,\\"afterRevision\\":12,\\"count\\":0,\\"events\\":[]}"
+            byte[] body = "{\"currentRevision\":12,\"afterRevision\":12,\"count\":0,\"events\":[]}"
                     .getBytes(java.nio.charset.StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, body.length);
