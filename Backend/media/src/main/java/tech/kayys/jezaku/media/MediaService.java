@@ -62,6 +62,12 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static tech.kayys.jezaku.media.MediaUploadRules.CONTENT_TYPES;
+import static tech.kayys.jezaku.media.MediaUploadRules.MAX_UPLOAD_BYTES;
+import static tech.kayys.jezaku.media.MediaUploadRules.PURPOSES;
+import static tech.kayys.jezaku.media.MediaUploadRules.normalizeFileName;
+import static tech.kayys.jezaku.media.MediaUploadRules.normalizeReferenceMediaIds;
+import static tech.kayys.jezaku.media.MediaUploadRules.validateUploadCreate;
 import static tech.kayys.jezaku.media.MediaSyncParams.DEFAULT_MEMORY_SYNC_CONSUMER_ID;
 import static tech.kayys.jezaku.media.MediaSyncParams.normalizeAfterSequence;
 import static tech.kayys.jezaku.media.MediaSyncParams.normalizeCheckpointSequence;
@@ -107,7 +113,6 @@ import static tech.kayys.jezaku.validation.TextParams.requireText;
 
 @ApplicationScoped
 public class MediaService {
-    private static final long MAX_UPLOAD_BYTES = 100L * 1024L * 1024L;
     private static final Duration UPLOAD_TTL = Duration.ofMinutes(15);
     private static final String STATUS_ACTIVE = "active";
     private static final String STATUS_DELETED = "deleted";
@@ -115,7 +120,6 @@ public class MediaService {
     private static final String MODERATION_APPROVED = "approved";
     private static final String MODERATION_REJECTED = "rejected";
     private static final int MAX_MODERATION_REASON_LENGTH = 500;
-    private static final int MAX_REFERENCE_BATCH_SIZE = 100;
     private static final int DEFAULT_EVENT_LIMIT = 50;
     private static final int MAX_EVENT_LIMIT = 100;
     private static final int DEFAULT_SYNC_RUN_HISTORY_LIMIT = 20;
@@ -144,19 +148,6 @@ public class MediaService {
     private static final String MEMORY_SYNC_RUN_PATH = "/media/events/memory-snapshots/sync";
     private static final String MEMORY_SYNC_RETRY_PATH = "/media/events/memory-snapshots/retry";
     private static final String RETRY_AFTER_HEADER = "Retry-After";
-    private static final Set<String> CONTENT_TYPES = Set.of(
-            "image/jpeg",
-            "image/png",
-            "image/webp",
-            "image/heic",
-            "video/mp4",
-            "application/pdf");
-    private static final Set<String> PURPOSES = Set.of(
-            "memory_photo",
-            "avatar",
-            "event_cover",
-            "anchor_media",
-            "merchant_evidence");
     private static final Set<String> MEMORY_REFERENCE_PURPOSES = Set.of("memory_photo", "anchor_media");
 
     private final MediaRepository repository;
@@ -1244,31 +1235,6 @@ public class MediaService {
         repository.saveMedia(record);
     }
 
-    private void validateUploadCreate(UploadCreateRequest request) {
-        if (request == null) {
-            throw new BadRequestException("Request body is required");
-        }
-        requireText(request.ownerId(), "ownerId");
-        normalizeFileName(request.fileName());
-        normalizeChoice(request.contentType(), CONTENT_TYPES, "contentType");
-        normalizeChoice(request.purpose(), PURPOSES, "purpose");
-        normalizeBoundedLong(request.byteSize(), 1L, MAX_UPLOAD_BYTES, "byteSize");
-    }
-
-    private List<String> normalizeReferenceMediaIds(MediaReferenceBatchRequest request) {
-        if (request == null) {
-            throw new BadRequestException("Request body is required");
-        }
-        List<String> mediaIds = normalizeUniqueStrings(request.mediaIds());
-        if (mediaIds.isEmpty()) {
-            throw new BadRequestException("mediaIds is required");
-        }
-        if (mediaIds.size() > MAX_REFERENCE_BATCH_SIZE) {
-            throw new BadRequestException("mediaIds must contain 100 items or fewer");
-        }
-        return mediaIds;
-    }
-
     private MediaMemorySnapshotSyncResponse buildMemorySnapshotSync(
             String consumerId,
             Long afterSequence,
@@ -1711,20 +1677,6 @@ public class MediaService {
 
     private String normalizeChoice(String value, Set<String> allowed, String field) {
         return requireChoice(value, allowed, field);
-    }
-
-    private String normalizeFileName(String value) {
-        String normalized = requireText(value, "fileName")
-                .replace('\\', '/');
-        int slash = normalized.lastIndexOf('/');
-        if (slash >= 0) {
-            normalized = normalized.substring(slash + 1);
-        }
-        normalized = normalized.replaceAll("[^A-Za-z0-9._-]", "_");
-        if (normalized.isBlank() || ".".equals(normalized) || "..".equals(normalized)) {
-            throw new BadRequestException("fileName is required");
-        }
-        return normalized;
     }
 
     private List<String> normalizeTags(List<String> tags) {
