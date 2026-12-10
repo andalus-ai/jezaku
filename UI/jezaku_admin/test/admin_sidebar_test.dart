@@ -142,14 +142,14 @@ void main() {
       }
     });
 
-    testWidgets('announces the selected area and its name', (tester) async {
+    testWidgets('announces the selected area, named by its tooltip', (tester) async {
       _tallView(tester);
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(_sidebar(expanded: false, selectedIndex: 1));
 
       expect(
         tester.getSemantics(find.byTooltip(adminSections[1].label)),
-        containsSemantics(label: adminSections[1].label, isSelected: true),
+        containsSemantics(tooltip: adminSections[1].label, isSelected: true),
       );
       expect(
         tester.getSemantics(find.byTooltip(adminSections[2].label)),
