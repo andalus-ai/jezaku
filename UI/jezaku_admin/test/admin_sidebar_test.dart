@@ -80,6 +80,26 @@ void main() {
       expect(bars, hasLength(1));
     });
 
+    testWidgets('announces which area is selected', (tester) async {
+      _tallView(tester);
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_sidebar(selectedIndex: 2));
+
+      expect(
+        tester.getSemantics(find.text(adminSections[2].label)),
+        containsSemantics(isSelected: true),
+      );
+      expect(
+        tester.getSemantics(find.text(adminSections[1].label)),
+        isNot(containsSemantics(isSelected: true)),
+      );
+      expect(
+        tester.getSemantics(find.text(adminSections[3].label)),
+        isNot(containsSemantics(isSelected: true)),
+      );
+      handle.dispose();
+    });
+
     testWidgets('the collapse button calls onToggle', (tester) async {
       _tallView(tester);
       var toggled = 0;
@@ -120,6 +140,22 @@ void main() {
       for (final section in adminSections) {
         expect(find.byIcon(section.icon), findsOneWidget, reason: section.label);
       }
+    });
+
+    testWidgets('announces the selected area, named by its tooltip', (tester) async {
+      _tallView(tester);
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_sidebar(expanded: false, selectedIndex: 1));
+
+      expect(
+        tester.getSemantics(find.byTooltip(adminSections[1].label)),
+        containsSemantics(tooltip: adminSections[1].label, isSelected: true),
+      );
+      expect(
+        tester.getSemantics(find.byTooltip(adminSections[2].label)),
+        isNot(containsSemantics(isSelected: true)),
+      );
+      handle.dispose();
     });
 
     testWidgets('tapping an icon reports its index', (tester) async {
