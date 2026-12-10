@@ -1,4 +1,5 @@
 import 'package:ar_engine/ar_engine.dart';
+import 'package:jejaku/features/ar_viewer/models/ar_memory_scene_diagnostics.dart';
 import 'package:jejaku/features/ar_viewer/models/ar_scene_diagnostics_export_bundle.dart';
 
 String bundleSummaryLabel(ARSceneDiagnosticsExportBundle? bundle) {
