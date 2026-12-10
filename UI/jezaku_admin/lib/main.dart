@@ -2,20 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 import 'models/admin_section.dart';
 import 'theme/admin_theme.dart';
-import 'widgets/admin_activity_panel.dart';
 import 'widgets/admin_brand_mark.dart';
 import 'widgets/admin_context_pill.dart';
-import 'widgets/admin_integration_notices.dart';
-import 'widgets/admin_management_areas.dart';
-import 'widgets/admin_metric_card.dart';
-import 'widgets/admin_section_heading.dart';
+import 'widgets/admin_overview_page.dart';
 import 'widgets/admin_section_placeholder.dart';
 import 'widgets/admin_section_search_delegate.dart';
 import 'widgets/admin_sidebar.dart';
 
 void main() => runApp(const MyApp());
-
-const _pageMaxWidth = 1440.0;
 
 class MyApp extends StatefulWidget {
   const MyApp({super.key});
@@ -207,149 +201,13 @@ class _AdminHomePageState extends State<AdminHomePage> {
               if (!compact) const VerticalDivider(width: 1),
               Expanded(
                 child: _selectedIndex == 0
-                    ? const _OverviewPage()
+                    ? AdminOverviewPage(onSelectSection: _selectSection)
                     : AdminSectionPlaceholder(section: section),
               ),
             ],
           ),
         );
       },
-    );
-  }
-}
-
-class _OverviewPage extends StatelessWidget {
-  const _OverviewPage();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(28, 26, 28, 40),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: _pageMaxWidth),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Platform overview',
-                          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: -0.7,
-                              ),
-                        ),
-                        const SizedBox(height: 7),
-                        Text(
-                          'Operational visibility for your Jezaku deployment.',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                                color: colors.onSurfaceVariant,
-                              ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  OutlinedButton.icon(
-                    onPressed: null,
-                    icon: const Icon(Icons.refresh, size: 17),
-                    label: const Text('Refresh'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 22),
-              const AdminConnectionNotice(),
-              const SizedBox(height: 26),
-              AdminSectionHeading(
-                title: 'Platform signals',
-                subtitle: 'Live metrics will appear when service integrations are configured.',
-              ),
-              const SizedBox(height: 13),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final columns = constraints.maxWidth >= 1100
-                      ? 4
-                      : constraints.maxWidth >= 650
-                          ? 2
-                          : 1;
-                  const gap = 14.0;
-                  final width =
-                      (constraints.maxWidth - gap * (columns - 1)) / columns;
-                  return Wrap(
-                    spacing: gap,
-                    runSpacing: gap,
-                    children: const [
-                      AdminMetricCard(
-                        title: 'Service health',
-                        value: 'Unavailable',
-                        detail: 'Health endpoint not connected',
-                        icon: Icons.monitor_heart_outlined,
-                      ),
-                      AdminMetricCard(
-                        title: 'Pending reviews',
-                        value: 'Unavailable',
-                        detail: 'Moderation data not connected',
-                        icon: Icons.fact_check_outlined,
-                      ),
-                      AdminMetricCard(
-                        title: 'Active operators',
-                        value: 'Unavailable',
-                        detail: 'Identity data not connected',
-                        icon: Icons.admin_panel_settings_outlined,
-                      ),
-                      AdminMetricCard(
-                        title: 'Recent activity',
-                        value: 'Unavailable',
-                        detail: 'Audit feed not connected',
-                        icon: Icons.receipt_long_outlined,
-                      ),
-                    ].map((card) => SizedBox(width: width, child: card)).toList(),
-                  );
-                },
-              ),
-              const SizedBox(height: 28),
-              LayoutBuilder(
-                builder: (context, constraints) {
-                  final wide = constraints.maxWidth >= 900;
-                  final primary = AdminManagementAreas(
-                    onSelect: (index) {
-                      final state = context.findAncestorStateOfType<_AdminHomePageState>();
-                      state?._selectSection(index);
-                    },
-                  );
-                  final secondary = const AdminActivityPanel();
-                  if (!wide) {
-                    return Column(
-                      children: [
-                        primary,
-                        const SizedBox(height: 16),
-                        secondary,
-                      ],
-                    );
-                  }
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(flex: 6, child: primary),
-                      const SizedBox(width: 16),
-                      Expanded(flex: 4, child: secondary),
-                    ],
-                  );
-                },
-              ),
-              const SizedBox(height: 26),
-              const AdminFooterNote(),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
