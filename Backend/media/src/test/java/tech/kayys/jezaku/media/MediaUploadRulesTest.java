@@ -2,6 +2,7 @@ package tech.kayys.jezaku.media;
 
 import jakarta.ws.rs.BadRequestException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import tech.kayys.jezaku.media.MediaDtos.MediaReferenceBatchRequest;
 import tech.kayys.jezaku.media.MediaDtos.UploadCreateRequest;
 
@@ -90,7 +91,7 @@ class MediaUploadRulesTest {
         return new UploadCreateRequest(ownerId, fileName, contentType, byteSize, null, purpose, List.of());
     }
 
-    private static void assertMessage(String expected, org.junit.jupiter.api.Assertions.Executable action) {
+    private static void assertMessage(String expected, Executable action) {
         assertEquals(expected, assertThrows(BadRequestException.class, action).getMessage());
     }
 }
