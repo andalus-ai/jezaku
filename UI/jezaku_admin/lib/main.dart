@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'models/admin_section.dart';
 import 'theme/admin_theme.dart';
+import 'widgets/admin_activity_panel.dart';
 import 'widgets/admin_integration_notices.dart';
+import 'widgets/admin_management_areas.dart';
 import 'widgets/admin_metric_card.dart';
 import 'widgets/admin_section_heading.dart';
 import 'widgets/admin_section_search_delegate.dart';
@@ -558,13 +560,13 @@ class _OverviewPage extends StatelessWidget {
               LayoutBuilder(
                 builder: (context, constraints) {
                   final wide = constraints.maxWidth >= 900;
-                  final primary = _ManagementAreas(
+                  final primary = AdminManagementAreas(
                     onSelect: (index) {
                       final state = context.findAncestorStateOfType<_AdminHomePageState>();
                       state?._selectSection(index);
                     },
                   );
-                  final secondary = const _ActivityPanel();
+                  final secondary = const AdminActivityPanel();
                   if (!wide) {
                     return Column(
                       children: [
@@ -588,159 +590,6 @@ class _OverviewPage extends StatelessWidget {
               const AdminFooterNote(),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ManagementAreas extends StatelessWidget {
-  const _ManagementAreas({required this.onSelect});
-
-  final ValueChanged<int> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 17, 18, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Management areas',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              'Explore the administrative capabilities of Jezaku.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-            ),
-            const SizedBox(height: 12),
-            for (var i = 1; i < adminSections.length; i++) ...[
-              InkWell(
-                borderRadius: BorderRadius.circular(9),
-                onTap: () => onSelect(i),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 5),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: colors.surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(9),
-                        ),
-                        child: Icon(
-                          adminSections[i].icon,
-                          size: 18,
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              adminSections[i].label,
-                              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              adminSections[i].description,
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const AdminStateLabel(
-                        label: 'Planned',
-                        icon: Icons.schedule_outlined,
-                      ),
-                      const SizedBox(width: 5),
-                      Icon(
-                        Icons.chevron_right,
-                        size: 18,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              if (i != adminSections.length - 1) const Divider(height: 1),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ActivityPanel extends StatelessWidget {
-  const _ActivityPanel();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Recent activity',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-            ),
-            const SizedBox(height: 5),
-            Text(
-              'Administrative events from connected services.',
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-            ),
-            const SizedBox(height: 24),
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 22),
-                child: Column(
-                  children: [
-                    Icon(
-                      Icons.history_toggle_off,
-                      size: 34,
-                      color: colors.onSurfaceVariant.withValues(alpha: 0.7),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Activity feed unavailable',
-                      style: Theme.of(context).textTheme.labelLarge,
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      'Connect the audit service to view recent events.',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
         ),
       ),
     );
