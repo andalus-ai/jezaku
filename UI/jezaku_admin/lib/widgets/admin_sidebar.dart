@@ -106,60 +106,65 @@ class AdminSidebar extends StatelessWidget {
                 final selected = selectedIndex == index;
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 3),
-                  child: Tooltip(
-                    message: expanded ? '' : item.label,
-                    child: Material(
-                      color: selected
-                          ? colors.primaryContainer.withValues(alpha: 0.75)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(10),
-                      child: InkWell(
+                  // Colour, weight and the accent bar show the selection to
+                  // sighted users; this tells assistive technology too.
+                  child: Semantics(
+                    selected: selected,
+                    child: Tooltip(
+                      message: expanded ? '' : item.label,
+                      child: Material(
+                        color: selected
+                            ? colors.primaryContainer.withValues(alpha: 0.75)
+                            : Colors.transparent,
                         borderRadius: BorderRadius.circular(10),
-                        onTap: () => onSelect(index),
-                        child: SizedBox(
-                          height: 46,
-                          child: Row(
-                            children: [
-                              SizedBox(
-                                width: expanded ? 44 : 62,
-                                child: Icon(
-                                  item.icon,
-                                  size: 20,
-                                  color: selected
-                                      ? colors.primary
-                                      : colors.onSurfaceVariant,
-                                ),
-                              ),
-                              if (expanded)
-                                Expanded(
-                                  child: Text(
-                                    item.label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .labelLarge
-                                        ?.copyWith(
-                                          fontWeight: selected
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
-                                          color: selected
-                                              ? colors.primary
-                                              : colors.onSurface,
-                                        ),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () => onSelect(index),
+                          child: SizedBox(
+                            height: 46,
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  width: expanded ? 44 : 62,
+                                  child: Icon(
+                                    item.icon,
+                                    size: 20,
+                                    color: selected
+                                        ? colors.primary
+                                        : colors.onSurfaceVariant,
                                   ),
                                 ),
-                              if (expanded && selected)
-                                Container(
-                                  width: 3,
-                                  height: 22,
-                                  margin: const EdgeInsets.only(right: 9),
-                                  decoration: BoxDecoration(
-                                    color: colors.primary,
-                                    borderRadius: BorderRadius.circular(4),
+                                if (expanded)
+                                  Expanded(
+                                    child: Text(
+                                      item.label,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelLarge
+                                          ?.copyWith(
+                                            fontWeight: selected
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                            color: selected
+                                                ? colors.primary
+                                                : colors.onSurface,
+                                          ),
+                                    ),
                                   ),
-                                ),
-                            ],
+                                if (expanded && selected)
+                                  Container(
+                                    width: 3,
+                                    height: 22,
+                                    margin: const EdgeInsets.only(right: 9),
+                                    decoration: BoxDecoration(
+                                      color: colors.primary,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ),
                         ),
                       ),
