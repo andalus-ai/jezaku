@@ -260,7 +260,14 @@ void main() {
     });
 
     test('web renderer preserves scene graphs and cached photo textures', () {
-      final webSource = File('lib/ar_engine_web.dart').readAsStringSync();
+      // The web plugin library is split into `part` files; assert over all of it.
+      final webSource = <File>[
+        File('lib/ar_engine_web.dart'),
+        ...Directory('lib/src/web_plugin')
+            .listSync()
+            .whereType<File>()
+            .where((file) => file.path.endsWith('.dart')),
+      ].map((file) => file.readAsStringSync()).join('\n');
 
       expect(
         webSource,
