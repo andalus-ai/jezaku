@@ -24,7 +24,6 @@ import tech.kayys.jezaku.memory.MemoryDtos.MemoryMediaSnapshotUpdateResponse;
 import tech.kayys.jezaku.memory.MemoryDtos.MemoryMinimapCluster;
 import tech.kayys.jezaku.memory.MemoryDtos.MemoryMinimapDot;
 import tech.kayys.jezaku.memory.MemoryDtos.MemoryMinimapResponse;
-import tech.kayys.jezaku.memory.MemoryDtos.MemoryMinimapSummary;
 import tech.kayys.jezaku.memory.MemoryDtos.MemoryResponse;
 import tech.kayys.jezaku.memory.MemoryDtos.MiniMapDot;
 import tech.kayys.jezaku.spatial.AnchorConfidencePolicy;
@@ -42,6 +41,9 @@ import java.util.UUID;
 
 import static tech.kayys.jezaku.taxonomy.JezakuChoices.VISIBILITIES;
 import static tech.kayys.jezaku.taxonomy.JezakuWorkflowChoices.MEDIA_MODERATION_STATUSES;
+import static tech.kayys.jezaku.memory.MemoryMinimapClusters.minimapClusterSector;
+import static tech.kayys.jezaku.memory.MemoryMinimapClusters.minimapClusters;
+import static tech.kayys.jezaku.memory.MemoryMinimapClusters.minimapSummary;
 import static tech.kayys.jezaku.geo.GeoMath.altitudeDeltaMeters;
 import static tech.kayys.jezaku.geo.GeoMath.bearingDegrees;
 import static tech.kayys.jezaku.geo.GeoMath.distanceRatio;
@@ -69,8 +71,6 @@ public class MemoryService {
     private static final int DEFAULT_MINIMAP_RESULT_LIMIT = 50;
     private static final int MAX_MINIMAP_RESULT_LIMIT = 100;
     private static final double MINIMAP_PERIMETER_DISTANCE_RATIO = 0.85;
-    private static final int MINIMAP_CLUSTER_SECTOR_COUNT = 8;
-    private static final double MINIMAP_CLUSTER_SECTOR_DEGREES = 360.0 / MINIMAP_CLUSTER_SECTOR_COUNT;
     private static final double MAX_GPS_ACCURACY_METERS = 10_000.0;
     private static final int MAX_MEDIA_SNAPSHOT_BATCH = 100;
     private static final Set<String> ANCHOR_TYPES = Set.of("geo", "visual", "hybrid");
@@ -753,82 +753,6 @@ public class MemoryService {
                 altitudeDeltaMeters(origin.altitudeMeters(), memory.position().altitudeMeters()),
                 memory.capturedAt(),
                 memory.frameStyle());
-    }
-
-    private MemoryMinimapSummary minimapSummary(
-            List<MemoryMinimapDot> dots,
-            List<MemoryMinimapCluster> clusters) {
-        return new MemoryMinimapSummary(
-                dots.size(),
-                clusters.size(),
-                (int) dots.stream().filter(MemoryMinimapDot::perimeter).count(),
-                (int) dots.stream().filter(dot -> dot.anchor() != null && dot.anchor().arReady()).count(),
-                dots.stream()
-                        .map(MemoryMinimapDot::distanceMeters)
-                        .min(Double::compareTo)
-                        .orElse(null),
-                dots.stream()
-                        .map(MemoryMinimapDot::distanceMeters)
-                        .max(Double::compareTo)
-                        .orElse(null));
-    }
-
-    private List<MemoryMinimapCluster> minimapClusters(List<MemoryMinimapDot> dots, double radiusMeters) {
-        return dots.stream()
-                .collect(java.util.stream.Collectors.groupingBy(
-                        this::minimapClusterSector,
-                        java.util.TreeMap::new,
-                        java.util.stream.Collectors.toList()))
-                .entrySet()
-                .stream()
-                .map(entry -> minimapCluster(entry.getKey(), entry.getValue(), radiusMeters))
-                .toList();
-    }
-
-    private int minimapClusterSector(MemoryMinimapDot dot) {
-        int sector = (int) Math.floor(dot.relativeBearingDegrees() / MINIMAP_CLUSTER_SECTOR_DEGREES);
-        return Math.min(MINIMAP_CLUSTER_SECTOR_COUNT - 1, Math.max(0, sector));
-    }
-
-    private MemoryMinimapCluster minimapCluster(
-            int sectorIndex,
-            List<MemoryMinimapDot> dots,
-            double radiusMeters) {
-        MemoryMinimapDot representative = dots.stream()
-                .min(Comparator.comparingDouble(MemoryMinimapDot::distanceMeters))
-                .orElseThrow();
-        double startBearing = sectorIndex * MINIMAP_CLUSTER_SECTOR_DEGREES;
-        double endBearing = (sectorIndex + 1) * MINIMAP_CLUSTER_SECTOR_DEGREES;
-        double centerBearing = startBearing + (MINIMAP_CLUSTER_SECTOR_DEGREES / 2.0);
-        boolean hasPerimeterDot = dots.stream().anyMatch(MemoryMinimapDot::perimeter);
-        double clusterDistance = (hasPerimeterDot
-                ? 1.0
-                : dots.stream()
-                        .mapToDouble(MemoryMinimapDot::distanceRatio)
-                        .average()
-                        .orElse(0.0)) * radiusMeters;
-        var offset = relativeOffset(clusterDistance, centerBearing, radiusMeters);
-        return new MemoryMinimapCluster(
-                sectorIndex,
-                round2(startBearing),
-                round2(endBearing),
-                round2(centerBearing),
-                dots.size(),
-                (int) dots.stream().filter(MemoryMinimapDot::perimeter).count(),
-                (int) dots.stream().filter(dot -> dot.anchor() != null && dot.anchor().arReady()).count(),
-                dots.stream()
-                        .map(MemoryMinimapDot::distanceMeters)
-                        .min(Double::compareTo)
-                        .orElse(0.0),
-                dots.stream()
-                        .map(MemoryMinimapDot::distanceMeters)
-                        .max(Double::compareTo)
-                        .orElse(0.0),
-                offset.x(),
-                offset.y(),
-                representative.id(),
-                representative.mediaId(),
-                representative.thumbnailUrl());
     }
 
     private void validateCreate(MemoryCreateRequest request) {
