@@ -10,7 +10,7 @@ It does not render models, load Flutter asset bundles, choose the application's 
 import 'package:ar_model_cache/ar_model_cache.dart';
 ~~~
 
-The barrel exports **ARModelAssetCache** and public types in **src/ar_model_asset_cache.dart**, including:
+The barrel exports **ARModelAssetCache** and public types in **src/ar_model_asset_cache.dart** (a library root whose declarations live in `part` files under **src/asset_cache/**), including:
 
 - Fetcher contracts: **ARModelAssetByteFetcher**, response-metadata and conditional-fetcher interfaces, **HttpARModelAssetByteFetcher**, fetch/revalidation result and request types.
 - Resolve results: **ARModelAssetCacheResult**, **ARModelAssetCacheStatus**, **ARModelAssetCacheStats**.
