@@ -25,7 +25,11 @@ class SignInGate extends ConsumerWidget {
       // Reading the saved session: neither the app nor the sign-in screen yet.
       return const Scaffold(
         key: ValueKey('sign_in_restoring'),
-        body: Center(child: CircularProgressIndicator()),
+        body: Center(
+          child: CircularProgressIndicator(
+            semanticsLabel: 'Restoring your session',
+          ),
+        ),
       );
     }
     if (!required || signedIn) {

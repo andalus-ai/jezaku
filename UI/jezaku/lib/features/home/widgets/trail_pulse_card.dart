@@ -115,6 +115,8 @@ class TrailPulseCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     LinearProgressIndicator(
                       key: const ValueKey('home_trail_pulse_goal_progress'),
+                      semanticsLabel:
+                          'Progress toward ${nextAchievement.title}',
                       minHeight: 4,
                       value: nextAchievement.progressRatio.clamp(0.0, 1.0),
                       backgroundColor: colorScheme.surface.withValues(

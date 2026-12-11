@@ -316,6 +316,7 @@ class _FeatureTile extends StatelessWidget {
                       Expanded(
                         child: LinearProgressIndicator(
                           key: progressKey,
+                          semanticsLabel: '$title progress',
                           value: progressValue.clamp(0.0, 1.0).toDouble(),
                         ),
                       ),

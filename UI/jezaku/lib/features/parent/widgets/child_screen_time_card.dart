@@ -42,6 +42,7 @@ class ChildScreenTimeCard extends StatelessWidget {
             ),
             const SizedBox(height: JzSpacing.md),
             LinearProgressIndicator(
+              semanticsLabel: 'Screen time used today',
               value: screenTimeProgress(used: used, limit: limit),
             ),
             if (child.hasPendingExtension) ...[
