@@ -1,0 +1,9 @@
+# Generates lib/l10n/app_localizations*.dart from the ARB files in lib/l10n.
+# CI runs `flutter gen-l10n` explicitly; the generated files are not committed.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+# `AppLocalizations.of(context)` returns null when no delegate is installed so
+# `context.l10n` (lib/l10n/l10n.dart) can fall back to English.
+nullable-getter: true

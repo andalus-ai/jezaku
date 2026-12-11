@@ -51,6 +51,9 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
+      # The strings in lib/l10n/*.arb become AppLocalizations; the generated
+      # files are not committed.
+      - run: flutter gen-l10n
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
         if: ${{ !cancelled() }}

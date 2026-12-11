@@ -1,22 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/features/auth/services/auth_gateway.dart';
 import 'package:jejaku/features/auth/states/auth_providers.dart';
+import 'package:jejaku/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTextField;
 
 /// What to tell the user about a failed sign-in. Never says which of the
 /// identifier or the password was wrong.
-String authFailureMessage(AuthFailureReason reason) {
+String authFailureMessage(AppLocalizations l10n, AuthFailureReason reason) {
   return switch (reason) {
-    AuthFailureReason.invalidCredentials =>
-      "Those details didn't match an active account. Check them and try again.",
-    AuthFailureReason.network =>
-      "Can't reach Jezaku. Check your connection and try again.",
-    AuthFailureReason.server =>
-      'Something went wrong on our side. Try again in a moment.',
-    AuthFailureReason.unavailable => "Sign-in isn't available in this build.",
-    AuthFailureReason.sessionRejected =>
-      'Your session ended. Sign in again to continue.',
+    AuthFailureReason.invalidCredentials => l10n.authFailureInvalidCredentials,
+    AuthFailureReason.network => l10n.authFailureNetwork,
+    AuthFailureReason.server => l10n.authFailureServer,
+    AuthFailureReason.unavailable => l10n.authFailureUnavailable,
+    AuthFailureReason.sessionRejected => l10n.authFailureSessionRejected,
   };
 }
 
@@ -56,11 +53,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
   Widget build(BuildContext context) {
     final auth = ref.watch(authControllerProvider);
     final theme = Theme.of(context);
+    final l10n = context.l10n;
     final error = _missingInput
-        ? 'Enter your email or username and your password.'
+        ? l10n.signInMissingInput
         : auth.failure == null
             ? null
-            : authFailureMessage(auth.failure!.reason);
+            : authFailureMessage(l10n, auth.failure!.reason);
 
     return Scaffold(
       body: SafeArea(
@@ -81,7 +79,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                     ),
                     const SizedBox(height: JzSpacing.lg),
                     Text(
-                      'Sign in to Jezaku',
+                      l10n.signInTitle,
                       style: theme.textTheme.headlineSmall,
                       textAlign: TextAlign.center,
                     ),
@@ -94,7 +92,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       textInputAction: TextInputAction.next,
                       autofillHints: const [AutofillHints.username],
                       autocorrect: false,
-                      label: 'Email or username',
+                      label: l10n.signInIdentifierLabel,
                     ),
                     const SizedBox(height: JzSpacing.lg),
                     JzTextField(
@@ -107,11 +105,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       autocorrect: false,
                       enableSuggestions: false,
                       onSubmitted: (_) => _submit(),
-                      label: 'Password',
+                      label: l10n.signInPasswordLabel,
                       suffix: IconButton(
                         key: const ValueKey('sign_in_show_password'),
-                        tooltip:
-                            _showPassword ? 'Hide password' : 'Show password',
+                        tooltip: _showPassword
+                            ? l10n.signInHidePassword
+                            : l10n.signInShowPassword,
                         icon: Icon(
                           _showPassword
                               ? Icons.visibility_off_outlined
@@ -145,7 +144,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                                 semanticsLabel: 'Signing in',
                               ),
                             )
-                          : const Text('Sign in'),
+                          : Text(l10n.signInSubmit),
                     ),
                   ],
                 ),

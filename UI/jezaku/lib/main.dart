@@ -25,6 +25,7 @@ import 'package:jejaku/features/sync/services/anchor_sync_delivery_log_store.dar
 import 'package:jejaku/features/sync/states/frame_outbox_auto_sync.dart';
 import 'package:jejaku/features/sync/states/frame_outbox_providers.dart';
 import 'package:jejaku/features/trails/services/ar_trail_progress_store.dart';
+import 'package:jejaku/l10n/l10n.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -148,6 +149,8 @@ class JejakuApp extends ConsumerWidget {
     ref.watch(frameOutboxAutoSyncProvider);
     return MaterialApp(
       title: 'Jejaku',
+      localizationsDelegates: appLocalizationsDelegates,
+      supportedLocales: appSupportedLocales,
       debugShowCheckedModeBanner: false,
       theme: JejakuTheme.light(),
       darkTheme: JejakuTheme.dark(),

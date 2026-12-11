@@ -9,6 +9,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Generated app strings (lib/l10n); Material strings come from material_ui.
+  flutter_localizations:
+    sdk: flutter
   # Shared design system, pinned to a reviewed commit (docs/jzds-adoption.md).
   jezaku_ds:
     git:
