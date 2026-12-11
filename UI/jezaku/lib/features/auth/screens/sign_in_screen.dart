@@ -136,12 +136,12 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
                       key: const ValueKey('sign_in_submit'),
                       onPressed: auth.busy ? null : _submit,
                       child: auth.busy
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                semanticsLabel: 'Signing in',
+                                semanticsLabel: l10n.signInInProgress,
                               ),
                             )
                           : Text(l10n.signInSubmit),

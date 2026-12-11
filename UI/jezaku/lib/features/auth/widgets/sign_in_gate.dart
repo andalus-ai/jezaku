@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/features/auth/screens/sign_in_screen.dart';
 import 'package:jejaku/features/auth/states/auth_providers.dart';
 import 'package:jejaku/features/auth/states/sign_in_requirement.dart';
+import 'package:jejaku/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Shows [child] (the app) once the user is signed in, or straight away when
@@ -23,11 +24,11 @@ class SignInGate extends ConsumerWidget {
     );
     if (required && restoring) {
       // Reading the saved session: neither the app nor the sign-in screen yet.
-      return const Scaffold(
-        key: ValueKey('sign_in_restoring'),
+      return Scaffold(
+        key: const ValueKey('sign_in_restoring'),
         body: Center(
           child: CircularProgressIndicator(
-            semanticsLabel: 'Restoring your session',
+            semanticsLabel: context.l10n.sessionRestoring,
           ),
         ),
       );

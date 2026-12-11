@@ -8,10 +8,19 @@ import 'package:jejaku/features/auth/models/auth_session.dart';
 import 'package:jejaku/features/auth/screens/sign_in_screen.dart';
 import 'package:jejaku/features/auth/services/auth_gateway.dart';
 import 'package:jejaku/features/auth/states/auth_providers.dart';
+import 'package:jejaku/features/auth/widgets/account_settings_tile.dart';
 import 'package:jejaku/l10n/app_localizations_en.dart';
 import 'package:jejaku/l10n/app_localizations_id.dart';
 import 'package:jejaku/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
+
+final _session = AuthSession(
+  sessionId: 'sess-1',
+  userId: 'user-1',
+  accessToken: 'access-1',
+  refreshToken: 'refresh-1',
+  expiresAt: DateTime.utc(2999),
+);
 
 class _NoGateway implements AuthGateway {
   @override
@@ -22,7 +31,7 @@ class _NoGateway implements AuthGateway {
     required String identifier,
     required String password,
   }) async =>
-      throw const AuthFailure(AuthFailureReason.invalidCredentials);
+      _session;
 
   @override
   Future<AuthSession> refresh(AuthSession session) async =>
@@ -139,6 +148,38 @@ void main() {
         expect(indonesian, isNotEmpty);
         expect(indonesian, isNot(english));
       }
+    });
+  });
+
+  group('account tile', () {
+    testWidgets('the sign-out dialog speaks Indonesian', (tester) async {
+      final container = ProviderContainer(
+        overrides: [authGatewayProvider.overrideWithValue(_NoGateway())],
+      );
+      addTearDown(container.dispose);
+      await container
+          .read(authControllerProvider.notifier)
+          .signIn(identifier: 'ibuk', password: 'secret');
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            locale: const Locale('id'),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: appSupportedLocales,
+            home: const Scaffold(body: AccountSettingsTile()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sudah masuk'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('account_tile')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Keluar?'), findsOneWidget);
+      expect(find.text('Batal'), findsOneWidget);
+      expect(find.text('Keluar'), findsOneWidget);
     });
   });
 }

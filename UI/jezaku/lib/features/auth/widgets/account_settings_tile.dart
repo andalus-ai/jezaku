@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/features/auth/states/auth_providers.dart';
+import 'package:jejaku/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// "Signed in as ..." with Sign out. Draws nothing when nobody is signed in,
@@ -16,7 +17,7 @@ class AccountSettingsTile extends ConsumerWidget {
     return ListTile(
       key: const ValueKey('account_tile'),
       leading: const Icon(Icons.account_circle_outlined),
-      title: const Text('Signed in'),
+      title: Text(context.l10n.accountSignedIn),
       subtitle: Text(session.userId),
       trailing: const Icon(Icons.logout),
       onTap: () => _confirmSignOut(context, ref),
@@ -27,21 +28,18 @@ class AccountSettingsTile extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text(
-          'Frames saved on this device stay here. You will need to sign in '
-          'again to continue.',
-        ),
+        title: Text(context.l10n.signOutTitle),
+        content: Text(context.l10n.signOutBody),
         actions: [
           TextButton(
             key: const ValueKey('sign_out_cancel'),
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.signOutCancel),
           ),
           FilledButton(
             key: const ValueKey('sign_out_confirm'),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Sign out'),
+            child: Text(context.l10n.signOutConfirm),
           ),
         ],
       ),
