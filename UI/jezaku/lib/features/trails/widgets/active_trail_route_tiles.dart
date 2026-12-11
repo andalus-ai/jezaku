@@ -68,7 +68,6 @@ class ActiveTrailRouteStopTile extends StatelessWidget {
                 key: ValueKey(
                     'active_trail_route_stop_details_${point.memoryId}'),
                 tooltip: 'Open stop details',
-                visualDensity: VisualDensity.compact,
                 icon: const Icon(Icons.info_outline, size: 18),
                 onPressed: onOpenDetails,
               ),

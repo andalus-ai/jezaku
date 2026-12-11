@@ -258,10 +258,9 @@ class _FeatureTileActionButton extends StatelessWidget {
         icon: Icon(action.icon, size: 18),
         label: Text(action.label),
         style: TextButton.styleFrom(
-          minimumSize: const Size(0, 36),
+          // Keep the full 48 dp touch target; only trim the side padding.
+          minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 8),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          visualDensity: VisualDensity.compact,
         ),
       ),
     );
