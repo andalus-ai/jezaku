@@ -149,6 +149,7 @@ class _MediaDetailBody extends StatelessWidget {
                   : Image.memory(
                       previewBytes,
                       key: ValueKey('anchor_media_detail_preview_${memory.id}'),
+                      semanticLabel: memory.photoSemanticLabel,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) {
                         return MediaPreviewFallback(attachment: attachment);

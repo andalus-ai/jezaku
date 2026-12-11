@@ -134,6 +134,13 @@ class AnchorMemory {
 
   bool get isPrivate => audience == FrameAudience.private;
 
+  /// What a screen reader announces for this frame's photo, e.g.
+  /// `Photo: Old town frame`. Falls back when the title is blank.
+  String get photoSemanticLabel {
+    final trimmed = title.trim();
+    return trimmed.isEmpty ? 'Memory photo' : 'Photo: $trimmed';
+  }
+
   AnchorMemory copyWith({
     String? id,
     String? title,

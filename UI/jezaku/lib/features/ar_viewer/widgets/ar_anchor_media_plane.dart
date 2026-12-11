@@ -64,6 +64,7 @@ class ARAnchorMediaPlane extends StatelessWidget {
                   Image.memory(
                     previewBytes,
                     key: ValueKey('ar_floating_media_${memory.id}'),
+                    semanticLabel: memory.photoSemanticLabel,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) {
                       return ARAnchorMediaPlaceholder(

@@ -30,6 +30,7 @@ class MemoryPreview extends StatelessWidget {
           child: Image.memory(
             imageBytes,
             key: ValueKey('memory_media_image_${memory.id}'),
+            semanticLabel: memory.photoSemanticLabel,
             fit: BoxFit.cover,
             errorBuilder: (context, error, stackTrace) {
               return MemoryPreviewFallback(

@@ -216,6 +216,31 @@ void main() {
       expect(find.byType(Image), findsOneWidget);
     });
 
+    testWidgets('labels the floating photo for screen readers', (tester) async {
+      final handle = tester.ensureSemantics();
+      final attachment = AnchorMediaAttachment(
+        type: AnchorMediaType.arSnapshot,
+        bytes: base64Decode(_onePixelPng),
+      );
+      await tester.pumpWidget(
+        _host(
+          ARAnchorMediaPlane(
+            anchor: _anchor(mediaAttachment: attachment),
+            resolvedMedia: AnchorResolvedMedia(attachment: attachment),
+            wallTitles: const [],
+            isFocused: false,
+            qualityColor: Colors.green,
+          ),
+        ),
+      );
+
+      expect(
+        find.bySemanticsLabel(RegExp('Photo: Old town frame')),
+        findsWidgets,
+      );
+      handle.dispose();
+    });
+
     testWidgets('names the first wall and counts the others', (tester) async {
       await tester.pumpWidget(
         _host(

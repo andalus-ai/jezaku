@@ -154,6 +154,7 @@ class _ARSnapshotReviewDialogState extends State<ARSnapshotReviewDialog> {
                 child: Image.memory(
                   widget.bytes,
                   key: const ValueKey('ar_snapshot_confirmation_image'),
+                  semanticLabel: 'AR snapshot preview',
                   fit: BoxFit.contain,
                   errorBuilder: (context, error, stackTrace) =>
                       const SizedBox(

@@ -49,6 +49,7 @@ class AnchorMediaPreview extends ConsumerWidget {
                 : Image.memory(
                     imageBytes,
                     key: ValueKey('anchor_media_preview_image_${anchor.id}'),
+                    semanticLabel: anchor.photoSemanticLabel,
                     fit: fit,
                     errorBuilder: (context, error, stackTrace) => fallback,
                   ),
