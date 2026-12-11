@@ -62,6 +62,11 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static tech.kayys.jezaku.media.MediaSyncParams.DEFAULT_MEMORY_SYNC_CONSUMER_ID;
+import static tech.kayys.jezaku.media.MediaSyncParams.normalizeAfterSequence;
+import static tech.kayys.jezaku.media.MediaSyncParams.normalizeCheckpointSequence;
+import static tech.kayys.jezaku.media.MediaSyncParams.normalizeConsumerId;
+import static tech.kayys.jezaku.media.MediaSyncParams.normalizeMemorySnapshotSyncTimeoutSeconds;
 import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.ACTIVE_RUN_ACTION_INSPECT_MEMORY;
 import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.ACTIVE_RUN_ACTION_WAIT;
 import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.ATTENTION_LEVEL_CRITICAL;
@@ -123,9 +128,6 @@ public class MediaService {
     private static final int MAX_SYNC_OPS_HISTORY_LIMIT = 100;
     private static final int DEFAULT_SYNC_DISPATCH_RUN_LIMIT = 1;
     private static final int MAX_SYNC_DISPATCH_RUN_LIMIT = 10;
-    private static final int MAX_CONSUMER_ID_LENGTH = 80;
-    private static final int DEFAULT_MEMORY_SYNC_TIMEOUT_SECONDS = 5;
-    private static final String DEFAULT_MEMORY_SYNC_CONSUMER_ID = "memory-snapshots";
     private static final String SYNC_OUTCOME_NOOP = "noop";
     private static final String SYNC_OUTCOME_SUCCEEDED = "succeeded";
     private static final String ACTIVE_RUN_ACTION_NONE = "none";
@@ -1155,10 +1157,6 @@ public class MediaService {
                 ACTIVE_DISPATCH_ACTION_WAIT);
     }
 
-    private int normalizeMemorySnapshotSyncTimeoutSeconds(int timeoutSeconds) {
-        return timeoutSeconds <= 0 ? DEFAULT_MEMORY_SYNC_TIMEOUT_SECONDS : timeoutSeconds;
-    }
-
     private long syncPerformanceSlowThresholdMillis() {
         return Math.max(1L, memorySnapshotSyncTimeoutSeconds * 1_000L);
     }
@@ -1541,37 +1539,9 @@ public class MediaService {
         return toCheckpointResponse(checkpoint, previousSequence, lastSequence > previousSequence);
     }
 
-    private long normalizeAfterSequence(Long value) {
-        if (value == null) {
-            return 0L;
-        }
-        if (value < 0L) {
-            throw new BadRequestException("afterSequence must be greater than or equal to zero");
-        }
-        return value;
-    }
-
-    private String normalizeConsumerId(String value) {
-        return optionalTextMaxLength(
-                value,
-                DEFAULT_MEMORY_SYNC_CONSUMER_ID,
-                "consumerId",
-                MAX_CONSUMER_ID_LENGTH);
-    }
-
     private long checkpointSequence(String consumerId) {
         MediaSyncCheckpointRecord checkpoint = syncOpsStore.findSyncCheckpoint(consumerId);
         return checkpoint == null ? 0L : checkpoint.lastSequence();
-    }
-
-    private long normalizeCheckpointSequence(Long value) {
-        if (value == null) {
-            throw new BadRequestException("lastSequence is required");
-        }
-        if (value < 0L) {
-            throw new BadRequestException("lastSequence must be greater than or equal to zero");
-        }
-        return value;
     }
 
     private MediaSyncCheckpointResponse toCheckpointResponse(String consumerId) {
