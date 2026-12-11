@@ -1,20 +1,50 @@
 {
   "@@locale": "en",
-
   "signInTitle": "Sign in to Jezaku",
-  "@signInTitle": {"description": "Heading of the sign-in screen."},
+  "@signInTitle": {
+    "description": "Heading of the sign-in screen."
+  },
   "signInIdentifierLabel": "Email or username",
   "signInPasswordLabel": "Password",
   "signInShowPassword": "Show password",
-  "@signInShowPassword": {"description": "Tooltip of the button that reveals the typed password."},
+  "@signInShowPassword": {
+    "description": "Tooltip of the button that reveals the typed password."
+  },
   "signInHidePassword": "Hide password",
   "signInSubmit": "Sign in",
-  "@signInSubmit": {"description": "Label of the sign-in button."},
+  "@signInSubmit": {
+    "description": "Label of the sign-in button."
+  },
   "signInMissingInput": "Enter your email or username and your password.",
   "authFailureInvalidCredentials": "Those details didn't match an active account. Check them and try again.",
-  "@authFailureInvalidCredentials": {"description": "Never says which of the identifier or the password was wrong."},
+  "@authFailureInvalidCredentials": {
+    "description": "Never says which of the identifier or the password was wrong."
+  },
   "authFailureNetwork": "Can't reach Jezaku. Check your connection and try again.",
   "authFailureServer": "Something went wrong on our side. Try again in a moment.",
   "authFailureUnavailable": "Sign-in isn't available in this build.",
-  "authFailureSessionRejected": "Your session ended. Sign in again to continue."
+  "authFailureSessionRejected": "Your session ended. Sign in again to continue.",
+  "pendingDeletionsTitle": "{count, plural, =1{1 deleted frame is still to be removed from the server} other{{count} deleted frames are still to be removed from the server}}",
+  "@pendingDeletionsTitle": {
+    "description": "Notice on the sync queue: frames deleted on this device that the server still has.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "pendingDeletionsDetail": "They are already gone from this device. They are removed from the server when you are online and signed in, and this is tried again automatically.",
+  "pendingDeletionsTryNow": "Try now",
+  "pendingDeletionsStillWaiting": "Could not reach the server. Still waiting; this is tried again automatically.",
+  "pendingDeletionsRemoved": "{count, plural, =1{1 deleted frame removed from the server.} other{{count} deleted frames removed from the server.}}",
+  "@pendingDeletionsRemoved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "startupFailureTitle": "Jejaku could not start",
+  "startupFailureBody": "Something on this device stopped the app from loading its data. Your memories have not been deleted. Try again, and restart your phone if it keeps happening.",
+  "startupFailureRetry": "Try again"
 }

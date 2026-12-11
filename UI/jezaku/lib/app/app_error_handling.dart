@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:jejaku/l10n/l10n.dart';
 import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 
 /// One captured error, kept in memory for diagnostics and support reports.
@@ -124,7 +125,15 @@ class StartupFailureApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Jejaku',
-      home: Scaffold(
+      localizationsDelegates: appLocalizationsDelegates,
+      supportedLocales: appSupportedLocales,
+      home: Builder(builder: _buildBody),
+    );
+  }
+
+  Widget _buildBody(BuildContext context) {
+    final l10n = context.l10n;
+    return Scaffold(
         body: SafeArea(
           child: Center(
             child: Padding(
@@ -135,28 +144,25 @@ class StartupFailureApp extends StatelessWidget {
                   const Icon(Icons.cloud_off_outlined, size: 48),
                   const SizedBox(height: JzSpacing.lg),
                   Text(
-                    'Jejaku could not start',
+                    l10n.startupFailureTitle,
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: JzSpacing.sm),
-                  const Text(
-                    'Something on this device stopped the app from loading '
-                    'its data. Your memories have not been deleted. Try '
-                    'again, and restart your phone if it keeps happening.',
+                  Text(
+                    l10n.startupFailureBody,
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 20),
                   FilledButton.icon(
                     onPressed: onRetry,
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Try again'),
+                    label: Text(l10n.startupFailureRetry),
                   ),
                 ],
               ),
             ),
           ),
         ),
-      ),
     );
   }
 }

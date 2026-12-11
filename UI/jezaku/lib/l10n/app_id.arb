@@ -1,6 +1,5 @@
 {
   "@@locale": "id",
-
   "signInTitle": "Masuk ke Jezaku",
   "signInIdentifierLabel": "Email atau nama pengguna",
   "signInPasswordLabel": "Kata sandi",
@@ -12,5 +11,13 @@
   "authFailureNetwork": "Tidak dapat terhubung ke Jezaku. Periksa koneksi Anda lalu coba lagi.",
   "authFailureServer": "Terjadi masalah di sisi kami. Coba lagi sebentar lagi.",
   "authFailureUnavailable": "Fitur masuk tidak tersedia pada versi ini.",
-  "authFailureSessionRejected": "Sesi Anda telah berakhir. Masuk lagi untuk melanjutkan."
+  "authFailureSessionRejected": "Sesi Anda telah berakhir. Masuk lagi untuk melanjutkan.",
+  "pendingDeletionsTitle": "{count, plural, other{{count} bingkai yang dihapus masih harus dihapus dari server}}",
+  "pendingDeletionsDetail": "Bingkai itu sudah hilang dari perangkat ini. Bingkai akan dihapus dari server saat Anda online dan sudah masuk, dan ini dicoba lagi secara otomatis.",
+  "pendingDeletionsTryNow": "Coba sekarang",
+  "pendingDeletionsStillWaiting": "Tidak dapat terhubung ke server. Masih menunggu; ini dicoba lagi secara otomatis.",
+  "pendingDeletionsRemoved": "{count, plural, other{{count} bingkai yang dihapus telah dihapus dari server.}}",
+  "startupFailureTitle": "Jejaku tidak dapat dimulai",
+  "startupFailureBody": "Ada masalah di perangkat ini yang menghentikan aplikasi memuat datanya. Kenangan Anda tidak terhapus. Coba lagi, dan mulai ulang ponsel Anda jika masalah berlanjut.",
+  "startupFailureRetry": "Coba lagi"
 }
