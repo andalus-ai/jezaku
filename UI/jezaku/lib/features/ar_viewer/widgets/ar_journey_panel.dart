@@ -356,7 +356,7 @@ class _JourneyExtraWallChip extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.84),
-                fontSize: 10,
+                fontSize: JzTypography.caption,
                 fontWeight: FontWeight.w800,
               ),
             ),
