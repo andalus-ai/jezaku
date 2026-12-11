@@ -1,0 +1,20 @@
+{
+  "@@locale": "en",
+
+  "signInTitle": "Sign in to Jezaku",
+  "@signInTitle": {"description": "Heading of the sign-in screen."},
+  "signInIdentifierLabel": "Email or username",
+  "signInPasswordLabel": "Password",
+  "signInShowPassword": "Show password",
+  "@signInShowPassword": {"description": "Tooltip of the button that reveals the typed password."},
+  "signInHidePassword": "Hide password",
+  "signInSubmit": "Sign in",
+  "@signInSubmit": {"description": "Label of the sign-in button."},
+  "signInMissingInput": "Enter your email or username and your password.",
+  "authFailureInvalidCredentials": "Those details didn't match an active account. Check them and try again.",
+  "@authFailureInvalidCredentials": {"description": "Never says which of the identifier or the password was wrong."},
+  "authFailureNetwork": "Can't reach Jezaku. Check your connection and try again.",
+  "authFailureServer": "Something went wrong on our side. Try again in a moment.",
+  "authFailureUnavailable": "Sign-in isn't available in this build.",
+  "authFailureSessionRejected": "Your session ended. Sign in again to continue."
+}

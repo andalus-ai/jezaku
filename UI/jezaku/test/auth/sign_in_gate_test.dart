@@ -12,6 +12,7 @@ import 'package:jejaku/features/auth/states/auth_providers.dart';
 import 'package:jejaku/features/auth/states/sign_in_requirement.dart';
 import 'package:jejaku/features/auth/widgets/account_settings_tile.dart';
 import 'package:jejaku/features/auth/widgets/sign_in_gate.dart';
+import 'package:jejaku/l10n/app_localizations_en.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _FakeGateway implements AuthGateway {
@@ -311,7 +312,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text(authFailureMessage(AuthFailureReason.invalidCredentials)),
+        find.text(
+          authFailureMessage(
+            AppLocalizationsEn(),
+            AuthFailureReason.invalidCredentials,
+          ),
+        ),
         findsOneWidget,
       );
       expect(find.text('the app'), findsNothing);

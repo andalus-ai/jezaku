@@ -1,0 +1,16 @@
+{
+  "@@locale": "id",
+
+  "signInTitle": "Masuk ke Jezaku",
+  "signInIdentifierLabel": "Email atau nama pengguna",
+  "signInPasswordLabel": "Kata sandi",
+  "signInShowPassword": "Tampilkan kata sandi",
+  "signInHidePassword": "Sembunyikan kata sandi",
+  "signInSubmit": "Masuk",
+  "signInMissingInput": "Masukkan email atau nama pengguna dan kata sandi Anda.",
+  "authFailureInvalidCredentials": "Data tersebut tidak cocok dengan akun aktif. Periksa lalu coba lagi.",
+  "authFailureNetwork": "Tidak dapat terhubung ke Jezaku. Periksa koneksi Anda lalu coba lagi.",
+  "authFailureServer": "Terjadi masalah di sisi kami. Coba lagi sebentar lagi.",
+  "authFailureUnavailable": "Fitur masuk tidak tersedia pada versi ini.",
+  "authFailureSessionRejected": "Sesi Anda telah berakhir. Masuk lagi untuk melanjutkan."
+}
