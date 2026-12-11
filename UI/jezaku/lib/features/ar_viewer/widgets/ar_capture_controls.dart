@@ -86,7 +86,7 @@ class ARCaptureControls extends StatelessWidget {
                         color: state.activeReadiness?.isBlocked == true
                             ? Colors.redAccent.shade100
                             : Colors.amberAccent.shade100,
-                        fontSize: 10,
+                        fontSize: JzTypography.caption,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -100,7 +100,7 @@ class ARCaptureControls extends StatelessWidget {
                         color: state.activeReadiness?.isBlocked == true
                             ? Colors.redAccent.shade100
                             : Colors.amberAccent.shade100,
-                        fontSize: 10,
+                        fontSize: JzTypography.caption,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -112,7 +112,7 @@ class ARCaptureControls extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: readinessTrend!.color,
-                        fontSize: 10,
+                        fontSize: JzTypography.caption,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
@@ -126,7 +126,7 @@ class ARCaptureControls extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white70,
-                        fontSize: 10,
+                        fontSize: JzTypography.caption,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -141,7 +141,7 @@ class ARCaptureControls extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: Colors.amberAccent.shade100,
-                        fontSize: 10,
+                        fontSize: JzTypography.caption,
                         fontWeight: FontWeight.w800,
                       ),
                     ),

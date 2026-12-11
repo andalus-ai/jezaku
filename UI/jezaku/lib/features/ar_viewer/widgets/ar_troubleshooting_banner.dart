@@ -69,7 +69,7 @@ class ARTroubleshootingBanner extends StatelessWidget {
                       summary.actionLabel,
                       style: TextStyle(
                         color: accent,
-                        fontSize: 10,
+                        fontSize: JzTypography.caption,
                         fontWeight: FontWeight.w800,
                         letterSpacing: 0.35,
                       ),

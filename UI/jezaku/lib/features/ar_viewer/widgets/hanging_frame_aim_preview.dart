@@ -1,4 +1,4 @@
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 import 'package:material_ui/material_ui.dart';
 
 /// Ghost frame shown while hanging a new frame: where it will float in space.
@@ -68,7 +68,7 @@ class HangingFrameAimPreview extends StatelessWidget {
               key: ValueKey('ar_hanging_frame_aim_label'),
               style: TextStyle(
                 color: Colors.white,
-                fontSize: 9,
+                fontSize: JzTypography.caption,
                 letterSpacing: 0.8,
                 fontWeight: FontWeight.w800,
               ),

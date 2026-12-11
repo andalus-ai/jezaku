@@ -102,7 +102,7 @@ class ARRadar extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 10,
+                  fontSize: JzTypography.caption,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -112,7 +112,7 @@ class ARRadar extends StatelessWidget {
                   'Focused ${focusedAnchor.memory.title}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: Colors.white70, fontSize: 10),
+                  style: const TextStyle(color: Colors.white70, fontSize: JzTypography.caption),
                 ),
               ],
               const SizedBox(height: JzSpacing.sm),
@@ -297,6 +297,7 @@ class _ARRadarDotHitTarget extends StatelessWidget {
                         '$stopNumber',
                         style: TextStyle(
                           color: isFocused ? Colors.black87 : Colors.white,
+                          // small-text-exempt: a stop number inside a 16 dp marker.
                           fontSize: 9,
                           fontWeight: FontWeight.w900,
                         ),
@@ -331,7 +332,7 @@ class _ARRadarLegend extends StatelessWidget {
         const SizedBox(width: JzSpacing.xs),
         Text(
           label,
-          style: const TextStyle(color: Colors.white70, fontSize: 9),
+          style: const TextStyle(color: Colors.white70, fontSize: JzTypography.caption),
         ),
       ],
     );

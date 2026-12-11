@@ -126,13 +126,13 @@ class CaptureMinimap extends StatelessWidget {
                 children: [
                   const Text(
                     '100 m radius',
-                    style: TextStyle(color: Colors.white70, fontSize: 10),
+                    style: TextStyle(color: Colors.white70, fontSize: JzTypography.caption),
                   ),
                   Text(
                     selectedFilter.countLabel(dots.length),
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 10,
+                      fontSize: JzTypography.caption,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -193,7 +193,7 @@ class CaptureMinimap extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.78),
-                    fontSize: 10,
+                    fontSize: JzTypography.caption,
                   ),
                 ),
               ] else ...[
@@ -202,7 +202,7 @@ class CaptureMinimap extends StatelessWidget {
                   'No dots match this filter',
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.78),
-                    fontSize: 10,
+                    fontSize: JzTypography.caption,
                   ),
                 ),
               ],

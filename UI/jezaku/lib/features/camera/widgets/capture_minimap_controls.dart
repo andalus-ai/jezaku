@@ -1,7 +1,7 @@
 import 'package:jejaku/features/camera/models/capture_minimap_dot.dart';
 import 'package:jejaku/features/camera/presentation/capture_minimap_filter.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
 
 /// The minimap filters, each with how many dots it keeps.
 class MinimapFilterChips extends StatelessWidget {
@@ -77,7 +77,7 @@ class _MinimapFilterPill extends StatelessWidget {
               '${filter.label} $count',
               style: TextStyle(
                 color: foregroundColor,
-                fontSize: 9,
+                fontSize: JzTypography.caption,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -125,7 +125,7 @@ class MinimapTrailSummaryPanel extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.cyanAccent,
-                        fontSize: 10,
+                        fontSize: JzTypography.caption,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -135,7 +135,7 @@ class MinimapTrailSummaryPanel extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 10,
+                      fontSize: JzTypography.caption,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -145,7 +145,7 @@ class MinimapTrailSummaryPanel extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.76),
-                      fontSize: 9,
+                      fontSize: JzTypography.caption,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -155,7 +155,7 @@ class MinimapTrailSummaryPanel extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: Colors.white.withValues(alpha: 0.76),
-                      fontSize: 9,
+                      fontSize: JzTypography.caption,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

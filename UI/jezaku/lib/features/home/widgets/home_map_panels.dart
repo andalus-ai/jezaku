@@ -254,7 +254,7 @@ class HomeMapPin extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 10,
+                        fontSize: JzTypography.caption,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

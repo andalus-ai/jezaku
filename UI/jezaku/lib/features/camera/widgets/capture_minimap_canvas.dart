@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:jejaku/features/camera/models/capture_minimap_dot.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
+import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 
 /// Invisible tap targets over the minimap dots.
 class MinimapDotHitTargets extends StatelessWidget {
@@ -94,7 +94,7 @@ class MinimapLegend extends StatelessWidget {
         const SizedBox(width: JzSpacing.xs),
         Text(
           label,
-          style: const TextStyle(color: Colors.white70, fontSize: 9),
+          style: const TextStyle(color: Colors.white70, fontSize: JzTypography.caption),
         ),
       ],
     );
