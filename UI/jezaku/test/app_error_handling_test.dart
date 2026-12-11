@@ -1,4 +1,4 @@
-import 'dart:ui' show PlatformDispatcher;
+import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,6 +36,22 @@ void main() {
 
     expect(find.text('Jejaku could not start'), findsOneWidget);
     await tester.tap(find.text('Try again'));
+    expect(retries, 1);
+  });
+
+  testWidgets('startup failure screen follows the device language',
+      (tester) async {
+    tester.platformDispatcher.localesTestValue = const [Locale('id')];
+    tester.platformDispatcher.localeTestValue = const Locale('id');
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+    var retries = 0;
+    await tester.pumpWidget(StartupFailureApp(onRetry: () => retries++));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Jejaku tidak dapat dimulai'), findsOneWidget);
+    expect(find.text('Jejaku could not start'), findsNothing);
+    await tester.tap(find.text('Coba lagi'));
     expect(retries, 1);
   });
 
