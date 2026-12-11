@@ -209,6 +209,26 @@ void main() {
   });
 
   group('screen time card', () {
+    testWidgets('names the progress bar for screen readers', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ChildScreenTimeCard(
+              child: _sampleChild(),
+              onReviewExtension: () {},
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.bySemanticsLabel(RegExp('Screen time used today')),
+        findsWidgets,
+      );
+      handle.dispose();
+    });
+
     testWidgets('offers the review button only for a pending request',
         (tester) async {
       final child = _sampleChild();

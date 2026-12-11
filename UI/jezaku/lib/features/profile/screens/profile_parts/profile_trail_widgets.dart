@@ -23,7 +23,10 @@ class _TrailNextGoalTile extends StatelessWidget {
           const SizedBox(height: 2),
           Text(achievement.statusLabel),
           const SizedBox(height: 6),
-          LinearProgressIndicator(value: achievement.progressRatio),
+          LinearProgressIndicator(
+            semanticsLabel: 'Progress toward ${achievement.title}',
+            value: achievement.progressRatio,
+          ),
           const SizedBox(height: 6),
           Align(
             alignment: Alignment.centerLeft,
@@ -217,7 +220,10 @@ class _TrailAchievementTile extends StatelessWidget {
           const SizedBox(height: 2),
           Text(achievement.statusLabel),
           const SizedBox(height: 6),
-          LinearProgressIndicator(value: achievement.progressRatio),
+          LinearProgressIndicator(
+            semanticsLabel: 'Progress toward ${achievement.title}',
+            value: achievement.progressRatio,
+          ),
         ],
       ),
       trailing: Text(achievement.progressLabel),

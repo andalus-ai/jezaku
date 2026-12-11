@@ -253,6 +253,44 @@ void main() {
       expect(find.text('the app'), findsOneWidget);
     });
 
+    testWidgets('the restoring spinner is announced to screen readers',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      final store = _HeldStore();
+      final container = _container(_FakeGateway(), store: store);
+
+      await _pumpGate(tester, container);
+      await tester.pump();
+
+      expect(
+        find.bySemanticsLabel(RegExp('Restoring your session')),
+        findsWidgets,
+      );
+
+      store.reading.complete(_session);
+      await tester.pumpAndSettle();
+      handle.dispose();
+    });
+
+    testWidgets('while signing in, the button spinner is announced',
+        (tester) async {
+      final handle = tester.ensureSemantics();
+      final gateway = _FakeGateway()..hold = Completer<AuthSession>();
+      final container = _container(gateway);
+      await _pumpGate(tester, container);
+      await tester.pumpAndSettle();
+
+      await _enter(tester, 'ibuk@example.com', 'secret');
+      await tester.tap(find.byKey(const ValueKey('sign_in_submit')));
+      await tester.pump();
+
+      expect(find.bySemanticsLabel(RegExp('Signing in')), findsWidgets);
+
+      gateway.hold!.complete(_session);
+      await tester.pumpAndSettle();
+      handle.dispose();
+    });
+
     testWidgets('nothing saved: the spinner gives way to sign-in',
         (tester) async {
       final store = _HeldStore();
