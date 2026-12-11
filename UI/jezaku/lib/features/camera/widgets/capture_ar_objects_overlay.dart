@@ -122,6 +122,7 @@ class _CaptureARObjectCard extends ConsumerWidget {
                   Image.memory(
                     previewBytes,
                     key: ValueKey('camera_ar_object_media_${memory.id}'),
+                    semanticLabel: memory.photoSemanticLabel,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) {
                       return _CaptureARObjectPlaceholder(

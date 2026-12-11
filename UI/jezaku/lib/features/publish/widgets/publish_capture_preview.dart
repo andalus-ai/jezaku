@@ -36,6 +36,7 @@ class PublishCapturePreview extends StatelessWidget {
                   : Image.memory(
                       bytes,
                       key: const ValueKey('publish_capture_preview_image'),
+                      semanticLabel: 'Captured photo preview',
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) {
                         return const Center(
