@@ -2,6 +2,7 @@ import 'package:jejaku/features/home/services/anchor_media_maintenance_service.d
 import 'package:jejaku/features/home/services/anchor_media_repository.dart';
 import 'package:jejaku/features/settings/services/settings_diagnostics_formatters.dart';
 import 'package:jejaku/features/sync/services/anchor_media_upload_queue_maintenance_service.dart';
+import 'package:jejaku/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
 class StorageSettingsTile extends StatelessWidget {
@@ -21,39 +22,43 @@ class StorageSettingsTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasCache = cachedMediaMb > 0 || cachedMediaBytes > 0;
+    final l10n = context.l10n;
 
     return ListTile(
       leading: const Icon(Icons.storage_outlined),
-      title: const Text('Storage'),
-      subtitle: Text(_storageLabel),
+      title: Text(l10n.settingsStorageTitle),
+      subtitle: Text(_storageLabel(l10n)),
       trailing: TextButton.icon(
         key: const ValueKey('clear_cached_media_button'),
         onPressed: hasCache ? onClearCache : null,
         icon: const Icon(Icons.delete_outline),
-        label: const Text('Clear'),
+        label: Text(l10n.settingsClear),
       ),
     );
   }
 
-  String get _storageLabel {
+  String _storageLabel(AppLocalizations l10n) {
+    final cacheLabel = _cacheLabel(l10n);
     if (!storageReport.hasStorageWarnings) {
-      return _cacheLabel;
+      return cacheLabel;
     }
-    return '$_cacheLabel - ${storageReport.statusLabel}';
+    return '$cacheLabel - ${storageReport.statusLabel}';
   }
 
-  String get _cacheLabel {
+  String _cacheLabel(AppLocalizations l10n) {
     if (cachedMediaMb <= 0 && cachedMediaBytes <= 0) {
-      return 'Cache is empty';
+      return l10n.settingsCacheEmpty;
     }
     if (cachedMediaMb > 0 && cachedMediaBytes > 0) {
-      return '$cachedMediaMb MB + ${formatCacheBytes(cachedMediaBytes)} '
-          'cached media';
+      return l10n.settingsCacheMbAndBytes(
+        cachedMediaMb,
+        formatCacheBytes(cachedMediaBytes),
+      );
     }
     if (cachedMediaMb > 0) {
-      return '$cachedMediaMb MB cached media';
+      return l10n.settingsCacheMb(cachedMediaMb);
     }
-    return '${formatCacheBytes(cachedMediaBytes)} cached media';
+    return l10n.settingsCacheBytes(formatCacheBytes(cachedMediaBytes));
   }
 }
 
@@ -74,14 +79,14 @@ class StorageRepairSettingsTile extends StatelessWidget {
     return ListTile(
       key: const ValueKey('repair_media_storage_tile'),
       leading: const Icon(Icons.healing_outlined),
-      title: const Text('Media storage health'),
+      title: Text(context.l10n.settingsStorageHealthTitle),
       subtitle: Text(report.statusLabel),
       onTap: onShowDetails,
       trailing: TextButton.icon(
         key: const ValueKey('repair_media_storage_button'),
         onPressed: onRepair,
         icon: const Icon(Icons.build_outlined),
-        label: const Text('Repair'),
+        label: Text(context.l10n.settingsRepair),
       ),
     );
   }
@@ -102,7 +107,7 @@ class UnusedMediaSettingsTile extends StatelessWidget {
     return ListTile(
       key: const ValueKey('unused_media_cache_tile'),
       leading: const Icon(Icons.delete_sweep_outlined),
-      title: const Text('Unused media'),
+      title: Text(context.l10n.settingsUnusedMediaTitle),
       subtitle: Text(
         '${plan.orphanedMediaLabel} - '
         '${formatCacheBytes(plan.orphanedByteLength)}',
@@ -111,7 +116,7 @@ class UnusedMediaSettingsTile extends StatelessWidget {
         key: const ValueKey('clean_unused_media_button'),
         onPressed: onCleanUnused,
         icon: const Icon(Icons.cleaning_services_outlined),
-        label: const Text('Clean'),
+        label: Text(context.l10n.settingsClean),
       ),
     );
   }
@@ -132,13 +137,13 @@ class StaleUploadSettingsTile extends StatelessWidget {
     return ListTile(
       key: const ValueKey('stale_media_upload_tile'),
       leading: const Icon(Icons.sync_problem_outlined),
-      title: const Text('Stale media uploads'),
+      title: Text(context.l10n.settingsStaleUploadsTitle),
       subtitle: Text(plan.staleEntryLabel),
       trailing: TextButton.icon(
         key: const ValueKey('clean_stale_media_uploads_button'),
         onPressed: onCleanStale,
         icon: const Icon(Icons.playlist_remove_outlined),
-        label: const Text('Clean'),
+        label: Text(context.l10n.settingsClean),
       ),
     );
   }
