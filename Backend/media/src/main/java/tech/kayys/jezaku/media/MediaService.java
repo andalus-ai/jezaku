@@ -62,6 +62,16 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
+import static tech.kayys.jezaku.media.MediaMapper.MEMORY_REFERENCE_PURPOSES;
+import static tech.kayys.jezaku.media.MediaMapper.STATUS_ACTIVE;
+import static tech.kayys.jezaku.media.MediaMapper.memoryAttachable;
+import static tech.kayys.jezaku.media.MediaMapper.publicMemoryEligible;
+import static tech.kayys.jezaku.media.MediaMapper.toLifecycleEventResponse;
+import static tech.kayys.jezaku.media.MediaMapper.toMediaReferenceResponse;
+import static tech.kayys.jezaku.media.MediaMapper.toMediaResponse;
+import static tech.kayys.jezaku.media.MediaMapper.toMemorySnapshotBatchItem;
+import static tech.kayys.jezaku.media.MediaMapper.toModerationEventResponse;
+import static tech.kayys.jezaku.media.MediaMapper.toUploadResponse;
 import static tech.kayys.jezaku.media.MediaUploadRules.CONTENT_TYPES;
 import static tech.kayys.jezaku.media.MediaUploadRules.MAX_UPLOAD_BYTES;
 import static tech.kayys.jezaku.media.MediaUploadRules.PURPOSES;
@@ -114,10 +124,8 @@ import static tech.kayys.jezaku.validation.TextParams.requireText;
 @ApplicationScoped
 public class MediaService {
     private static final Duration UPLOAD_TTL = Duration.ofMinutes(15);
-    private static final String STATUS_ACTIVE = "active";
     private static final String STATUS_DELETED = "deleted";
     private static final String STATUS_REJECTED = "rejected";
-    private static final String MODERATION_APPROVED = "approved";
     private static final String MODERATION_REJECTED = "rejected";
     private static final int MAX_MODERATION_REASON_LENGTH = 500;
     private static final int DEFAULT_EVENT_LIMIT = 50;
@@ -148,7 +156,6 @@ public class MediaService {
     private static final String MEMORY_SYNC_RUN_PATH = "/media/events/memory-snapshots/sync";
     private static final String MEMORY_SYNC_RETRY_PATH = "/media/events/memory-snapshots/retry";
     private static final String RETRY_AFTER_HEADER = "Retry-After";
-    private static final Set<String> MEMORY_REFERENCE_PURPOSES = Set.of("memory_photo", "anchor_media");
 
     private final MediaRepository repository;
     private final MediaMemorySnapshotSyncOpsStore syncOpsStore;
@@ -303,7 +310,7 @@ public class MediaService {
             List<MediaReferenceResponse> references = mediaIds.stream()
                     .map(repository::findMediaById)
                     .filter(record -> record != null && !STATUS_DELETED.equals(record.status()))
-                    .map(this::toMediaReferenceResponse)
+                    .map(MediaMapper::toMediaReferenceResponse)
                     .toList();
             Set<String> resolvedIds = references.stream()
                     .map(MediaReferenceResponse::mediaId)
@@ -326,7 +333,7 @@ public class MediaService {
                     .filter(record -> record.ownerId().equals(normalizedOwnerId))
                     .filter(record -> STATUS_ACTIVE.equals(record.status()))
                     .sorted(Comparator.comparing(MediaRecord::createdAt).reversed())
-                    .map(this::toMediaResponse)
+                    .map(MediaMapper::toMediaResponse)
                     .toList();
             return new MediaListResponse(normalizedOwnerId, result.size(), result);
         });
@@ -387,7 +394,7 @@ public class MediaService {
             boolean hasMore = records.size() > normalizedLimit;
             List<MediaLifecycleEventResponse> events = records.stream()
                     .limit(normalizedLimit)
-                    .map(this::toLifecycleEventResponse)
+                    .map(MediaMapper::toLifecycleEventResponse)
                     .toList();
             long lastSequence = events.isEmpty()
                     ? normalizedAfterSequence
@@ -1176,7 +1183,7 @@ public class MediaService {
             requireText(reviewerId, "reviewerId");
             List<ModerationEventResponse> events = repository.findModerationEventsByMediaId(record.mediaId()).stream()
                     .sorted(Comparator.comparing(MediaModerationEvent::createdAt).reversed())
-                    .map(this::toModerationEventResponse)
+                    .map(MediaMapper::toModerationEventResponse)
                     .toList();
             return new ModerationHistoryResponse(record.mediaId(), events.size(), events);
         });
@@ -1257,7 +1264,7 @@ public class MediaService {
                 : events.getLast().sequence();
         List<MemoryMediaSnapshotBatchItem> snapshots = events.stream()
                 .filter(event -> MEMORY_REFERENCE_PURPOSES.contains(event.purpose()))
-                .map(this::toMemorySnapshotBatchItem)
+                .map(MediaMapper::toMemorySnapshotBatchItem)
                 .toList();
         return new MediaMemorySnapshotSyncResponse(
                 normalizedAfterSequence,
@@ -1557,58 +1564,6 @@ public class MediaService {
         return optionalTextMaxLength(value, "", "reason", MAX_MODERATION_REASON_LENGTH);
     }
 
-    private UploadResponse toUploadResponse(UploadRecord upload) {
-        return new UploadResponse(
-                upload.uploadId(),
-                upload.ownerId(),
-                upload.fileName(),
-                upload.contentType(),
-                upload.byteSize(),
-                upload.checksumSha256(),
-                upload.purpose(),
-                upload.tags(),
-                upload.uploadUrl(),
-                upload.mediaUrl(),
-                upload.status(),
-                upload.moderationStatus(),
-                upload.expiresAt(),
-                upload.createdAt(),
-                upload.updatedAt());
-    }
-
-    private MediaResponse toMediaResponse(MediaRecord record) {
-        return new MediaResponse(
-                record.mediaId(),
-                record.ownerId(),
-                record.fileName(),
-                record.contentType(),
-                record.byteSize(),
-                record.checksumSha256(),
-                record.purpose(),
-                record.tags(),
-                record.mediaUrl(),
-                record.status(),
-                record.moderationStatus(),
-                record.createdAt(),
-                record.updatedAt());
-    }
-
-    private MediaReferenceResponse toMediaReferenceResponse(MediaRecord record) {
-        boolean memoryAttachable = memoryAttachable(record);
-        return new MediaReferenceResponse(
-                record.mediaId(),
-                record.ownerId(),
-                record.mediaUrl(),
-                thumbnailUrl(record),
-                record.status(),
-                record.moderationStatus(),
-                record.purpose(),
-                record.contentType(),
-                memoryAttachable,
-                memoryAttachable && MODERATION_APPROVED.equals(record.moderationStatus()),
-                record.updatedAt());
-    }
-
     private void emitLifecycleEvent(String action, MediaRecord record, Instant createdAt) {
         repository.saveLifecycleEvent(new MediaLifecycleEventRecord(
                 repository.nextLifecycleSequence(),
@@ -1623,56 +1578,6 @@ public class MediaService {
                 memoryAttachable(record),
                 publicMemoryEligible(record),
                 createdAt));
-    }
-
-    private MediaLifecycleEventResponse toLifecycleEventResponse(MediaLifecycleEventRecord event) {
-        return new MediaLifecycleEventResponse(
-                event.sequence(),
-                event.eventId(),
-                event.action(),
-                event.mediaId(),
-                event.ownerId(),
-                event.mediaStatus(),
-                event.moderationStatus(),
-                event.purpose(),
-                event.mediaUrl(),
-                event.memoryAttachable(),
-                event.publicMemoryEligible(),
-                event.createdAt());
-    }
-
-    private MemoryMediaSnapshotBatchItem toMemorySnapshotBatchItem(MediaLifecycleEventRecord event) {
-        return new MemoryMediaSnapshotBatchItem(
-                event.mediaId(),
-                event.mediaStatus(),
-                event.moderationStatus(),
-                event.sequence(),
-                event.eventId(),
-                event.action());
-    }
-
-    private boolean memoryAttachable(MediaRecord record) {
-        return STATUS_ACTIVE.equals(record.status()) && MEMORY_REFERENCE_PURPOSES.contains(record.purpose());
-    }
-
-    private boolean publicMemoryEligible(MediaRecord record) {
-        return memoryAttachable(record) && MODERATION_APPROVED.equals(record.moderationStatus());
-    }
-
-    private String thumbnailUrl(MediaRecord record) {
-        return record.mediaUrl();
-    }
-
-    private ModerationEventResponse toModerationEventResponse(MediaModerationEvent event) {
-        return new ModerationEventResponse(
-                event.eventId(),
-                event.mediaId(),
-                event.reviewerId(),
-                event.moderationStatus(),
-                event.previousStatus(),
-                event.nextStatus(),
-                event.reason(),
-                event.createdAt());
     }
 
     private String normalizeChoice(String value, Set<String> allowed, String field) {
