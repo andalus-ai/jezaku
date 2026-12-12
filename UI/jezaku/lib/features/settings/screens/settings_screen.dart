@@ -12,6 +12,7 @@ import 'package:jejaku/features/frame_styles/widgets/frame_style_sheet.dart';
 import 'package:jejaku/features/home/services/anchor_media_maintenance_service.dart';
 import 'package:jejaku/features/home/services/anchor_media_repository.dart';
 import 'package:jejaku/features/home/states/anchor_providers.dart';
+import 'package:jejaku/features/settings/presentation/privacy_safety_summary.dart';
 import 'package:jejaku/features/settings/screens/privacy_safety_screen.dart';
 import 'package:jejaku/features/settings/states/settings_providers.dart';
 import 'package:jejaku/features/settings/widgets/ar_diagnostics_cache_widgets.dart';
@@ -22,6 +23,7 @@ import 'package:jejaku/features/settings/widgets/settings_section_header.dart';
 import 'package:jejaku/features/settings/widgets/storage_settings_tiles.dart';
 import 'package:jejaku/features/sync/services/anchor_media_upload_queue_maintenance_service.dart';
 import 'package:jejaku/features/sync/states/anchor_media_upload_queue_provider.dart';
+import 'package:jejaku/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 
@@ -30,6 +32,7 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final settings = ref.watch(appSettingsProvider);
     final controller = ref.read(appSettingsProvider.notifier);
     ref.watch(anchorMediaRepositoryRevisionProvider);
@@ -58,60 +61,60 @@ class SettingsScreen extends ConsumerWidget {
             );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: ListView(
         padding: const EdgeInsets.only(bottom: JzSpacing.xl),
         children: [
-          const SettingsSectionHeader(title: 'Notifications'),
+          SettingsSectionHeader(title: l10n.settingsSectionNotifications),
           SwitchListTile(
             key: const ValueKey('nearby_notifications_switch'),
             secondary: const Icon(Icons.notifications_outlined),
-            title: const Text('Nearby notifications'),
-            subtitle: const Text('Alert when friends leave anchors nearby'),
+            title: Text(l10n.settingsNearbyTitle),
+            subtitle: Text(l10n.settingsNearbySubtitle),
             value: settings.nearbyNotifications,
             onChanged: controller.setNearbyNotifications,
           ),
           const Divider(),
-          const SettingsSectionHeader(title: 'Privacy and anchoring'),
+          SettingsSectionHeader(title: l10n.settingsSectionPrivacyAnchoring),
           SwitchListTile(
             key: const ValueKey('private_default_switch'),
             secondary: const Icon(Icons.lock_outline),
-            title: const Text('Private by default'),
-            subtitle: const Text('Start new memories as private'),
+            title: Text(l10n.settingsPrivateDefaultTitle),
+            subtitle: Text(l10n.settingsPrivateDefaultSubtitle),
             value: settings.privateByDefault,
             onChanged: controller.setPrivateByDefault,
           ),
           SwitchListTile(
             key: const ValueKey('high_accuracy_switch'),
             secondary: const Icon(Icons.gps_fixed),
-            title: const Text('High accuracy anchoring'),
-            subtitle: const Text('Use tighter GPS and orientation checks'),
+            title: Text(l10n.settingsHighAccuracyTitle),
+            subtitle: Text(l10n.settingsHighAccuracySubtitle),
             value: settings.highAccuracyMode,
             onChanged: controller.setHighAccuracyMode,
           ),
           const Divider(),
-          const SettingsSectionHeader(title: 'Family safety'),
+          SettingsSectionHeader(title: l10n.settingsSectionFamilySafety),
           SwitchListTile(
             key: const ValueKey('family_location_alerts_switch'),
             secondary: const Icon(Icons.location_searching_outlined),
-            title: const Text('Location boundary alerts'),
-            subtitle: const Text('Notify guardians when a child exits a zone'),
+            title: Text(l10n.settingsFamilyAlertsTitle),
+            subtitle: Text(l10n.settingsFamilyAlertsSubtitle),
             value: settings.familyLocationAlerts,
             onChanged: controller.setFamilyLocationAlerts,
           ),
           SwitchListTile(
             key: const ValueKey('guardian_digest_switch'),
             secondary: const Icon(Icons.summarize_outlined),
-            title: const Text('Weekly guardian digest'),
-            subtitle: const Text('Send a summary of screen time and anchors'),
+            title: Text(l10n.settingsGuardianDigestTitle),
+            subtitle: Text(l10n.settingsGuardianDigestSubtitle),
             value: settings.weeklyGuardianDigest,
             onChanged: controller.setWeeklyGuardianDigest,
           ),
           SwitchListTile(
             key: const ValueKey('approval_reminders_switch'),
             secondary: const Icon(Icons.fact_check_outlined),
-            title: const Text('Approval reminders'),
-            subtitle: const Text('Remind guardians about pending requests'),
+            title: Text(l10n.settingsApprovalRemindersTitle),
+            subtitle: Text(l10n.settingsApprovalRemindersSubtitle),
             value: settings.approvalReminders,
             onChanged: controller.setApprovalReminders,
           ),
@@ -181,10 +184,11 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             key: const ValueKey('default_frame_tile'),
             leading: const Icon(Icons.filter_frames_outlined),
-            title: const Text('Default frame'),
+            title: Text(l10n.settingsDefaultFrameTitle),
             subtitle: Text(
-              '${frameLookLabel(settings.defaultFrameLookId)} - used for new '
-              'frames. Change a frame later from its photo page.',
+              l10n.settingsDefaultFrameSubtitle(
+                frameLookLabel(settings.defaultFrameLookId),
+              ),
             ),
             trailing: FrameLookPreview(
               lookId: settings.defaultFrameLookId,
@@ -196,8 +200,8 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             key: const ValueKey('privacy_safety_tile'),
             leading: const Icon(Icons.security_outlined),
-            title: const Text('Privacy and safety'),
-            subtitle: Text(settings.privacySafetySummary),
+            title: Text(l10n.settingsPrivacySafetyTitle),
+            subtitle: Text(privacySafetySummaryText(l10n, settings)),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
               Navigator.of(context).push(
@@ -208,14 +212,12 @@ class SettingsScreen extends ConsumerWidget {
             },
           ),
           const Divider(),
-          const SettingsSectionHeader(title: 'About'),
+          SettingsSectionHeader(title: l10n.settingsSectionAbout),
           ListTile(
             key: const ValueKey('legal_tile'),
             leading: const Icon(Icons.gavel_outlined),
-            title: const Text('Terms and policies'),
-            subtitle: const Text(
-              'Terms of use, privacy policy, community guidelines',
-            ),
+            title: Text(l10n.settingsLegalTitle),
+            subtitle: Text(l10n.settingsLegalSubtitle),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).pushNamed(AppRoutes.legal),
           ),
@@ -232,18 +234,16 @@ class SettingsScreen extends ConsumerWidget {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: const Text('Clear cached media?'),
-          content: const Text(
-            'Offline previews will be downloaded again when needed.',
-          ),
+          title: Text(dialogContext.l10n.settingsClearCacheTitle),
+          content: Text(dialogContext.l10n.settingsClearCacheBody),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
+              child: Text(dialogContext.l10n.settingsCancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Clear'),
+              child: Text(dialogContext.l10n.settingsClear),
             ),
           ],
         );
@@ -258,7 +258,7 @@ class SettingsScreen extends ConsumerWidget {
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(
-        const SnackBar(content: Text('Cached media cleared.')),
+        SnackBar(content: Text(context.l10n.settingsCacheCleared)),
       );
   }
 
@@ -272,8 +272,10 @@ class SettingsScreen extends ConsumerWidget {
       return;
     }
 
-    final message =
-        result.removedAny ? 'Unused media cleaned.' : 'No unused media found.';
+    final l10n = context.l10n;
+    final message = result.removedAny
+        ? l10n.settingsUnusedMediaCleaned
+        : l10n.settingsNoUnusedMedia;
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(message)));
@@ -286,7 +288,7 @@ class SettingsScreen extends ConsumerWidget {
     }
 
     final message = result.repairedAny
-        ? 'Media storage repaired: ${result.summaryLabel}.'
+        ? context.l10n.settingsStorageRepaired(result.summaryLabel)
         : result.summaryLabel;
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
@@ -339,7 +341,7 @@ class SettingsScreen extends ConsumerWidget {
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(
-        const SnackBar(content: Text('AR diagnostics cache cleared.')),
+        SnackBar(content: Text(context.l10n.settingsArDiagnosticsCleared)),
       );
   }
 
@@ -379,7 +381,7 @@ class SettingsScreen extends ConsumerWidget {
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(
-        const SnackBar(content: Text('AR diagnostics bundles cleared.')),
+        SnackBar(content: Text(context.l10n.settingsArBundlesCleared)),
       );
   }
 
@@ -391,9 +393,10 @@ class SettingsScreen extends ConsumerWidget {
       return;
     }
 
+    final l10n = context.l10n;
     final message = removedCount == 0
-        ? 'No stale media uploads found.'
-        : 'Stale media uploads cleaned.';
+        ? l10n.settingsNoStaleUploads
+        : l10n.settingsStaleUploadsCleaned;
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(message)));
