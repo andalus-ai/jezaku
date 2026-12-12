@@ -2,6 +2,7 @@ import 'dart:ui' show Locale;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jejaku/features/home/states/sample_data_provider.dart';
 import 'package:jejaku/features/settings/screens/privacy_safety_screen.dart';
 import 'package:jejaku/features/settings/states/settings_providers.dart';
 import 'package:jejaku/l10n/l10n.dart';
@@ -17,7 +18,10 @@ Future<ProviderContainer> _pump(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 
-  final container = ProviderContainer();
+  // An honest empty block list, as a shipped build starts with.
+  final container = ProviderContainer(
+    overrides: [sampleDataEnabledProvider.overrideWithValue(false)],
+  );
   addTearDown(container.dispose);
   final settings = container.read(appSettingsProvider.notifier);
   for (final account in blocked) {
