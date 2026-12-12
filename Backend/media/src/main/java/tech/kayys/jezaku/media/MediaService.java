@@ -36,7 +36,6 @@ import tech.kayys.jezaku.media.MediaDtos.MediaMemorySnapshotSyncRetryRequest;
 import tech.kayys.jezaku.media.MediaDtos.MediaMemorySnapshotSyncStatusResponse;
 import tech.kayys.jezaku.media.MediaDtos.MediaMemorySnapshotSyncStatusesHeadline;
 import tech.kayys.jezaku.media.MediaDtos.MediaMemorySnapshotSyncStatusesResponse;
-import tech.kayys.jezaku.media.MediaDtos.MediaMemorySnapshotSyncStatusesSummary;
 import tech.kayys.jezaku.media.MediaDtos.MediaReferenceBatchRequest;
 import tech.kayys.jezaku.media.MediaDtos.MediaReferenceBatchResponse;
 import tech.kayys.jezaku.media.MediaDtos.MediaReferenceResponse;
@@ -73,22 +72,21 @@ import static tech.kayys.jezaku.media.MediaSyncParams.normalizeAfterSequence;
 import static tech.kayys.jezaku.media.MediaSyncParams.normalizeCheckpointSequence;
 import static tech.kayys.jezaku.media.MediaSyncParams.normalizeConsumerId;
 import static tech.kayys.jezaku.media.MediaSyncParams.normalizeMemorySnapshotSyncTimeoutSeconds;
+import static tech.kayys.jezaku.media.MediaSyncStatusAggregates.ACTIVE_DISPATCH_ACTION_WAIT;
+import static tech.kayys.jezaku.media.MediaSyncStatusAggregates.MEMORY_SYNC_RETRY_PATH;
+import static tech.kayys.jezaku.media.MediaSyncStatusAggregates.compareSyncStatusPriority;
+import static tech.kayys.jezaku.media.MediaSyncStatusAggregates.recommendedStatusRun;
+import static tech.kayys.jezaku.media.MediaSyncStatusAggregates.syncOpsHealth;
+import static tech.kayys.jezaku.media.MediaSyncStatusAggregates.syncOpsRecommendedAction;
+import static tech.kayys.jezaku.media.MediaSyncStatusAggregates.syncStatusesSummary;
 import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.ACTIVE_RUN_ACTION_INSPECT_MEMORY;
 import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.ACTIVE_RUN_ACTION_WAIT;
-import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.ATTENTION_LEVEL_CRITICAL;
-import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.ATTENTION_LEVEL_WAITING;
-import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.ATTENTION_LEVEL_WARNING;
-import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.ATTENTION_LEVEL_WORK;
 import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.DISPATCH_HISTORY_OUTCOME_COMPLETED;
 import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.DISPATCH_HISTORY_OUTCOME_FAILED;
 import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.DISPATCH_HISTORY_OUTCOME_SKIPPED;
 import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.DISPATCH_STOPPED_RUN_FAILED;
-import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.PERFORMANCE_HEALTH_SLOW;
-import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.SYNC_ACTION_NONE;
 import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.SYNC_OUTCOME_FAILED;
 import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.SYNC_STATE_FAILED;
-import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.SYNC_STATE_HEALTHY;
-import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.SYNC_STATE_PENDING;
 import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.durationMillis;
 import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.nextRetryAt;
 import static tech.kayys.jezaku.media.MediaSyncStatusPolicy.performanceHealth;
@@ -136,7 +134,6 @@ public class MediaService {
     private static final String SYNC_OUTCOME_SUCCEEDED = "succeeded";
     private static final String ACTIVE_RUN_ACTION_NONE = "none";
     private static final String ACTIVE_DISPATCH_ACTION_NONE = "none";
-    private static final String ACTIVE_DISPATCH_ACTION_WAIT = "wait";
     private static final String ACTIVE_DISPATCH_HEALTH_IDLE = "idle";
     private static final String ACTIVE_DISPATCH_HEALTH_RUNNING = "running";
     private static final String ACTIVE_RUN_HEALTH_IDLE = "idle";
@@ -146,7 +143,6 @@ public class MediaService {
     private static final String DISPATCH_SKIPPED_NO_RUNNABLE_SYNC = "no_runnable_sync";
     private static final String DISPATCH_STOPPED_MAX_RUNS_REACHED = "max_runs_reached";
     private static final String MEMORY_SYNC_RUN_PATH = "/media/events/memory-snapshots/sync";
-    private static final String MEMORY_SYNC_RETRY_PATH = "/media/events/memory-snapshots/retry";
     private static final String RETRY_AFTER_HEADER = "Retry-After";
     private static final Set<String> MEMORY_REFERENCE_PURPOSES = Set.of("memory_photo", "anchor_media");
 
@@ -880,7 +876,7 @@ public class MediaService {
         return memorySnapshotSyncConsumerIds()
                 .stream()
                 .map(consumerId -> memorySnapshotSyncStatusNow(consumerId, checkedAt))
-                .sorted(this::compareSyncStatusPriority)
+                .sorted(MediaSyncStatusAggregates::compareSyncStatusPriority)
                 .toList();
     }
 
@@ -952,148 +948,6 @@ public class MediaService {
         consumerIds.addAll(syncOpsStore.findMemorySnapshotSyncConsumerIds());
         consumerIds.addAll(activeMemorySnapshotSyncConsumers.keySet());
         return List.copyOf(consumerIds);
-    }
-
-    private int compareSyncStatusPriority(
-            MediaMemorySnapshotSyncStatusResponse left,
-            MediaMemorySnapshotSyncStatusResponse right) {
-        int priority = Integer.compare(syncStatusPriority(left), syncStatusPriority(right));
-        if (priority != 0) {
-            return priority;
-        }
-        int sequenceLag = Long.compare(right.sequenceLag(), left.sequenceLag());
-        if (sequenceLag != 0) {
-            return sequenceLag;
-        }
-        int pendingSnapshots = Integer.compare(right.pendingSnapshotCount(), left.pendingSnapshotCount());
-        if (pendingSnapshots != 0) {
-            return pendingSnapshots;
-        }
-        return left.consumerId().compareTo(right.consumerId());
-    }
-
-    private int syncStatusPriority(MediaMemorySnapshotSyncStatusResponse status) {
-        return status.attention().priority();
-    }
-
-    private MediaMemorySnapshotSyncRunHint recommendedStatusRun(
-            List<MediaMemorySnapshotSyncStatusResponse> statuses) {
-        return statuses.stream()
-                .map(this::recommendedStatusRun)
-                .filter(hint -> hint != null)
-                .findFirst()
-                .orElse(null);
-    }
-
-    private MediaMemorySnapshotSyncRunHint recommendedStatusRun(MediaMemorySnapshotSyncStatusResponse status) {
-        if (status.activeRun().inProgress() || !status.nextRun().shouldRun()) {
-            return null;
-        }
-        if (status.failure().hasFailure()) {
-            if (!status.failure().retryReady()) {
-                return null;
-            }
-            return new MediaMemorySnapshotSyncRunHint(
-                    true,
-                    true,
-                    "POST",
-                    MEMORY_SYNC_RETRY_PATH,
-                    status.consumerId(),
-                    status.checkpointSequence(),
-                    status.nextRun().limit());
-        }
-        return status.nextRun();
-    }
-
-    private MediaMemorySnapshotSyncStatusesSummary syncStatusesSummary(
-            List<MediaMemorySnapshotSyncStatusResponse> statuses) {
-        int healthyCount = 0;
-        int pendingCount = 0;
-        int failedCount = 0;
-        int activeRunCount = 0;
-        int overdueRunCount = 0;
-        int retryReadyCount = 0;
-        int escalationRecommendedCount = 0;
-        int totalPendingEventCount = 0;
-        int totalPendingSnapshotCount = 0;
-        long totalSequenceLag = 0L;
-        for (MediaMemorySnapshotSyncStatusResponse status : statuses) {
-            if (SYNC_STATE_HEALTHY.equals(status.syncState())) {
-                healthyCount++;
-            } else if (SYNC_STATE_PENDING.equals(status.syncState())) {
-                pendingCount++;
-            } else if (SYNC_STATE_FAILED.equals(status.syncState())) {
-                failedCount++;
-            }
-            if (status.activeRun().inProgress()) {
-                activeRunCount++;
-            }
-            if (status.activeRun().overdue()) {
-                overdueRunCount++;
-            }
-            if (status.failure().retryReady()) {
-                retryReadyCount++;
-            }
-            if (status.failure().escalationRecommended()) {
-                escalationRecommendedCount++;
-            }
-            totalPendingEventCount += status.pendingEventCount();
-            totalPendingSnapshotCount += status.pendingSnapshotCount();
-            totalSequenceLag += status.sequenceLag();
-        }
-        return new MediaMemorySnapshotSyncStatusesSummary(
-                healthyCount,
-                pendingCount,
-                failedCount,
-                activeRunCount,
-                overdueRunCount,
-                retryReadyCount,
-                escalationRecommendedCount,
-                totalPendingEventCount,
-                totalPendingSnapshotCount,
-                totalSequenceLag);
-    }
-
-    private String syncOpsHealth(
-            MediaMemorySnapshotSyncStatusesHeadline headline,
-            MediaMemorySnapshotSyncActiveDispatch activeDispatch,
-            MediaMemorySnapshotSyncRunHistorySummary runSummary,
-            MediaMemorySnapshotSyncDispatchHistorySummary dispatchSummary) {
-        if (headline != null && ATTENTION_LEVEL_CRITICAL.equals(headline.level())) {
-            return ATTENTION_LEVEL_CRITICAL;
-        }
-        if (activeDispatch != null && activeDispatch.inProgress()) {
-            return ATTENTION_LEVEL_WAITING;
-        }
-        if (headline != null && ATTENTION_LEVEL_WAITING.equals(headline.level())) {
-            return ATTENTION_LEVEL_WAITING;
-        }
-        if (headline != null && ATTENTION_LEVEL_WARNING.equals(headline.level())) {
-            return ATTENTION_LEVEL_WARNING;
-        }
-        if (dispatchSummary != null
-                && DISPATCH_HISTORY_OUTCOME_FAILED.equals(dispatchSummary.latestOutcome())) {
-            return ATTENTION_LEVEL_WARNING;
-        }
-        if (runSummary != null && PERFORMANCE_HEALTH_SLOW.equals(runSummary.performanceHealth())) {
-            return PERFORMANCE_HEALTH_SLOW;
-        }
-        if (dispatchSummary != null && PERFORMANCE_HEALTH_SLOW.equals(dispatchSummary.performanceHealth())) {
-            return PERFORMANCE_HEALTH_SLOW;
-        }
-        if (headline != null && ATTENTION_LEVEL_WORK.equals(headline.level())) {
-            return ATTENTION_LEVEL_WORK;
-        }
-        return SYNC_STATE_HEALTHY;
-    }
-
-    private String syncOpsRecommendedAction(
-            MediaMemorySnapshotSyncStatusesHeadline headline,
-            MediaMemorySnapshotSyncActiveDispatch activeDispatch) {
-        if (activeDispatch != null && activeDispatch.inProgress()) {
-            return ACTIVE_DISPATCH_ACTION_WAIT;
-        }
-        return headline == null ? SYNC_ACTION_NONE : headline.recommendedAction();
     }
 
     private MediaMemorySnapshotSyncActiveRun activeRun(String consumerId, Instant checkedAt) {
