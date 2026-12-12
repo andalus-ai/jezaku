@@ -20,6 +20,7 @@ import tech.kayys.jezaku.memory.MemoryDtos.MemoryDetailsUpdateRequest;
 import tech.kayys.jezaku.memory.MemoryDtos.MemoryFeedResponse;
 import tech.kayys.jezaku.memory.MemoryDtos.MemoryFrameStyleUpdateRequest;
 import tech.kayys.jezaku.memory.MemoryDtos.MemoryMediaSnapshotUpdateRequest;
+import tech.kayys.jezaku.memory.MemoryMediaSnapshotRules.NormalizedMediaSnapshot;
 import tech.kayys.jezaku.memory.MemoryDtos.MemoryMediaSnapshotUpdateResponse;
 import tech.kayys.jezaku.memory.MemoryDtos.MemoryMinimapCluster;
 import tech.kayys.jezaku.memory.MemoryDtos.MemoryMinimapDot;
@@ -39,8 +40,12 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.UUID;
 
+import static tech.kayys.jezaku.memory.MemoryMediaSnapshotRules.latestSnapshot;
+import static tech.kayys.jezaku.memory.MemoryMediaSnapshotRules.normalizeBatchItem;
+import static tech.kayys.jezaku.memory.MemoryMediaSnapshotRules.normalizeBatchRequest;
+import static tech.kayys.jezaku.memory.MemoryMediaSnapshotRules.normalizeMediaStatus;
+import static tech.kayys.jezaku.memory.MemoryMediaSnapshotRules.normalizeModerationStatus;
 import static tech.kayys.jezaku.taxonomy.JezakuChoices.VISIBILITIES;
-import static tech.kayys.jezaku.taxonomy.JezakuWorkflowChoices.MEDIA_MODERATION_STATUSES;
 import static tech.kayys.jezaku.memory.MemoryMinimapClusters.minimapClusterSector;
 import static tech.kayys.jezaku.memory.MemoryMinimapClusters.minimapClusters;
 import static tech.kayys.jezaku.memory.MemoryMinimapClusters.minimapSummary;
@@ -61,7 +66,6 @@ import static tech.kayys.jezaku.validation.RequestParams.normalizePositiveDouble
 import static tech.kayys.jezaku.validation.TextParams.normalizeUniqueStrings;
 import static tech.kayys.jezaku.validation.TextParams.optionalChoice;
 import static tech.kayys.jezaku.validation.TextParams.optionalTrim;
-import static tech.kayys.jezaku.validation.TextParams.requireChoice;
 import static tech.kayys.jezaku.validation.TextParams.requireText;
 
 @ApplicationScoped
@@ -72,10 +76,8 @@ public class MemoryService {
     private static final int MAX_MINIMAP_RESULT_LIMIT = 100;
     private static final double MINIMAP_PERIMETER_DISTANCE_RATIO = 0.85;
     private static final double MAX_GPS_ACCURACY_METERS = 10_000.0;
-    private static final int MAX_MEDIA_SNAPSHOT_BATCH = 100;
     private static final Set<String> ANCHOR_TYPES = Set.of("geo", "visual", "hybrid");
     private static final Set<String> MEMORY_MEDIA_PURPOSES = Set.of("memory_photo", "anchor_media");
-    private static final Set<String> MEDIA_STATUSES = Set.of("active", "rejected", "deleted");
 
     private final MemoryRepository repository;
     private final MemoryMediaResolver mediaResolver;
@@ -465,7 +467,7 @@ public class MemoryService {
             Map<String, NormalizedMediaSnapshot> latestByMediaId = new LinkedHashMap<>();
             for (MemoryMediaSnapshotBatchItem item : snapshots) {
                 NormalizedMediaSnapshot snapshot = normalizeBatchItem(item);
-                latestByMediaId.merge(snapshot.mediaId(), snapshot, this::latestSnapshot);
+                latestByMediaId.merge(snapshot.mediaId(), snapshot, MemoryMediaSnapshotRules::latestSnapshot);
             }
             List<MemoryMediaSnapshotUpdateResponse> results = latestByMediaId.values().stream()
                     .map(this::applyMediaSnapshot)
@@ -672,62 +674,6 @@ public class MemoryService {
     private GeoPoint validatedPosition(GeoPoint position) {
         validateLatLng(position.latitude(), position.longitude());
         return position;
-    }
-
-    private String normalizeMediaStatus(MemoryMediaSnapshotUpdateRequest request) {
-        if (request == null) {
-            throw new BadRequestException("Request body is required");
-        }
-        return normalizeMediaStatus(request.mediaStatus());
-    }
-
-    private String normalizeModerationStatus(MemoryMediaSnapshotUpdateRequest request) {
-        return normalizeModerationStatus(request.moderationStatus());
-    }
-
-    private String normalizeMediaStatus(String value) {
-        return requireChoice(value, MEDIA_STATUSES, "mediaStatus");
-    }
-
-    private String normalizeModerationStatus(String value) {
-        return requireChoice(value, MEDIA_MODERATION_STATUSES, "moderationStatus");
-    }
-
-    private List<MemoryMediaSnapshotBatchItem> normalizeBatchRequest(MemoryMediaSnapshotBatchRequest request) {
-        if (request == null) {
-            throw new BadRequestException("Request body is required");
-        }
-        if (request.snapshots() == null || request.snapshots().isEmpty()) {
-            throw new BadRequestException("snapshots must not be empty");
-        }
-        if (request.snapshots().size() > MAX_MEDIA_SNAPSHOT_BATCH) {
-            throw new BadRequestException("snapshots must contain at most " + MAX_MEDIA_SNAPSHOT_BATCH + " items");
-        }
-        return request.snapshots();
-    }
-
-    private NormalizedMediaSnapshot normalizeBatchItem(MemoryMediaSnapshotBatchItem item) {
-        if (item == null) {
-            throw new BadRequestException("snapshot item is required");
-        }
-        Long sequence = item.sequence();
-        if (sequence != null && sequence < 0L) {
-            throw new BadRequestException("sequence must be greater than or equal to zero");
-        }
-        return new NormalizedMediaSnapshot(
-                requireText(item.mediaId(), "mediaId"),
-                normalizeMediaStatus(item.mediaStatus()),
-                normalizeModerationStatus(item.moderationStatus()),
-                sequence);
-    }
-
-    private NormalizedMediaSnapshot latestSnapshot(
-            NormalizedMediaSnapshot existing,
-            NormalizedMediaSnapshot candidate) {
-        if (existing.sequence() != null && candidate.sequence() != null) {
-            return candidate.sequence() >= existing.sequence() ? candidate : existing;
-        }
-        return candidate;
     }
 
     private MemoryMediaSnapshotUpdateResponse applyMediaSnapshot(NormalizedMediaSnapshot snapshot) {
@@ -987,11 +933,5 @@ public class MemoryService {
         return normalizeBoundedInt(limit, DEFAULT_MINIMAP_RESULT_LIMIT, 1, MAX_MINIMAP_RESULT_LIMIT, "limit");
     }
 
-    private record NormalizedMediaSnapshot(
-            String mediaId,
-            String mediaStatus,
-            String moderationStatus,
-            Long sequence) {
-    }
 
 }
