@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:jejaku/features/home/services/anchor_media_repository.dart';
+import 'package:jejaku/features/settings/presentation/storage_labels.dart';
 import 'package:jejaku/features/settings/services/settings_diagnostics_formatters.dart';
 import 'package:jejaku/features/settings/widgets/diagnostics_value_row.dart';
+import 'package:jejaku/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 
@@ -42,7 +44,10 @@ class MediaStorageDiagnosticsSheet extends StatelessWidget {
             ],
           ),
           const SizedBox(height: JzSpacing.sm),
-          DiagnosticsValueRow(label: 'Status', value: report.statusLabel),
+          DiagnosticsValueRow(
+            label: 'Status',
+            value: storageStatusText(context.l10n, report),
+          ),
           DiagnosticsValueRow(label: 'Backend', value: report.backendLabel),
           DiagnosticsValueRow(
             label: 'Cached media',

@@ -13,6 +13,7 @@ import 'package:jejaku/features/home/services/anchor_media_maintenance_service.d
 import 'package:jejaku/features/home/services/anchor_media_repository.dart';
 import 'package:jejaku/features/home/states/anchor_providers.dart';
 import 'package:jejaku/features/settings/presentation/privacy_safety_summary.dart';
+import 'package:jejaku/features/settings/presentation/storage_labels.dart';
 import 'package:jejaku/features/settings/screens/privacy_safety_screen.dart';
 import 'package:jejaku/features/settings/states/settings_providers.dart';
 import 'package:jejaku/features/settings/widgets/ar_diagnostics_cache_widgets.dart';
@@ -287,9 +288,10 @@ class SettingsScreen extends ConsumerWidget {
       return;
     }
 
-    final message = result.repairedAny
-        ? context.l10n.settingsStorageRepaired(result.summaryLabel)
-        : result.summaryLabel;
+    final l10n = context.l10n;
+    final summary = storageRepairSummaryText(l10n, result);
+    final message =
+        result.repairedAny ? l10n.settingsStorageRepaired(summary) : summary;
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(SnackBar(content: Text(message)));

@@ -1,5 +1,6 @@
 import 'package:jejaku/features/home/services/anchor_media_maintenance_service.dart';
 import 'package:jejaku/features/home/services/anchor_media_repository.dart';
+import 'package:jejaku/features/settings/presentation/storage_labels.dart';
 import 'package:jejaku/features/settings/services/settings_diagnostics_formatters.dart';
 import 'package:jejaku/features/sync/services/anchor_media_upload_queue_maintenance_service.dart';
 import 'package:jejaku/l10n/l10n.dart';
@@ -42,7 +43,7 @@ class StorageSettingsTile extends StatelessWidget {
     if (!storageReport.hasStorageWarnings) {
       return cacheLabel;
     }
-    return '$cacheLabel - ${storageReport.statusLabel}';
+    return '$cacheLabel - ${storageStatusText(l10n, storageReport)}';
   }
 
   String _cacheLabel(AppLocalizations l10n) {
@@ -80,7 +81,7 @@ class StorageRepairSettingsTile extends StatelessWidget {
       key: const ValueKey('repair_media_storage_tile'),
       leading: const Icon(Icons.healing_outlined),
       title: Text(context.l10n.settingsStorageHealthTitle),
-      subtitle: Text(report.statusLabel),
+      subtitle: Text(storageStatusText(context.l10n, report)),
       onTap: onShowDetails,
       trailing: TextButton.icon(
         key: const ValueKey('repair_media_storage_button'),
@@ -109,7 +110,7 @@ class UnusedMediaSettingsTile extends StatelessWidget {
       leading: const Icon(Icons.delete_sweep_outlined),
       title: Text(context.l10n.settingsUnusedMediaTitle),
       subtitle: Text(
-        '${plan.orphanedMediaLabel} - '
+        '${unusedMediaText(context.l10n, plan)} - '
         '${formatCacheBytes(plan.orphanedByteLength)}',
       ),
       trailing: TextButton.icon(
@@ -138,7 +139,7 @@ class StaleUploadSettingsTile extends StatelessWidget {
       key: const ValueKey('stale_media_upload_tile'),
       leading: const Icon(Icons.sync_problem_outlined),
       title: Text(context.l10n.settingsStaleUploadsTitle),
-      subtitle: Text(plan.staleEntryLabel),
+      subtitle: Text(staleUploadsText(context.l10n, plan)),
       trailing: TextButton.icon(
         key: const ValueKey('clean_stale_media_uploads_button'),
         onPressed: onCleanStale,
