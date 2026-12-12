@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/features/settings/states/settings_providers.dart';
+import 'package:jejaku/l10n/l10n.dart';
 
 class PrivacySafetyScreen extends ConsumerWidget {
   const PrivacySafetyScreen({super.key});
@@ -10,53 +11,52 @@ class PrivacySafetyScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(appSettingsProvider);
     final controller = ref.read(appSettingsProvider.notifier);
+    final l10n = context.l10n;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Privacy and safety')),
+      appBar: AppBar(title: Text(l10n.privacyTitle)),
       body: ListView(
         padding: const EdgeInsets.only(bottom: JzSpacing.xl),
         children: [
-          const _PrivacySectionHeader(title: 'Sharing'),
+          _PrivacySectionHeader(title: l10n.privacySectionSharing),
           SwitchListTile(
             key: const ValueKey('share_precise_location_switch'),
             secondary: const Icon(Icons.location_on_outlined),
-            title: const Text('Precise location sharing'),
-            subtitle: const Text(
-              'Show exact coordinates on newly published memories',
-            ),
+            title: Text(l10n.privacyPreciseLocationTitle),
+            subtitle: Text(l10n.privacyPreciseLocationSubtitle),
             value: settings.sharePreciseLocation,
             onChanged: controller.setSharePreciseLocation,
           ),
           SwitchListTile(
             key: const ValueKey('comments_default_switch'),
             secondary: const Icon(Icons.mode_comment_outlined),
-            title: const Text('Comments by default'),
-            subtitle: const Text('Start newly published memories with replies'),
+            title: Text(l10n.privacyCommentsTitle),
+            subtitle: Text(l10n.privacyCommentsSubtitle),
             value: settings.commentsEnabledByDefault,
             onChanged: controller.setCommentsEnabledByDefault,
           ),
           SwitchListTile(
             key: const ValueKey('profile_discoverable_switch'),
             secondary: const Icon(Icons.travel_explore_outlined),
-            title: const Text('Discoverable profile'),
-            subtitle: const Text('Let nearby friends find your public anchors'),
+            title: Text(l10n.privacyDiscoverableTitle),
+            subtitle: Text(l10n.privacyDiscoverableSubtitle),
             value: settings.profileDiscoverable,
             onChanged: controller.setProfileDiscoverable,
           ),
           const Divider(),
-          const _PrivacySectionHeader(title: 'Blocked accounts'),
+          _PrivacySectionHeader(title: l10n.privacySectionBlocked),
           if (settings.blockedAccounts.isEmpty)
-            const ListTile(
-              leading: Icon(Icons.verified_user_outlined),
-              title: Text('No blocked accounts'),
-              subtitle: Text('Accounts you block will appear here'),
+            ListTile(
+              leading: const Icon(Icons.verified_user_outlined),
+              title: Text(l10n.privacyNoBlockedTitle),
+              subtitle: Text(l10n.privacyNoBlockedSubtitle),
             )
           else
             for (final account in settings.blockedAccounts)
               ListTile(
                 leading: const Icon(Icons.person_off_outlined),
                 title: Text(account),
-                subtitle: const Text('Cannot view or comment on your anchors'),
+                subtitle: Text(l10n.privacyBlockedAccountSubtitle),
                 trailing: TextButton(
                   key: ValueKey('unblock_account_${_accountKey(account)}'),
                   onPressed: () => _unblockAccount(
@@ -64,33 +64,33 @@ class PrivacySafetyScreen extends ConsumerWidget {
                     controller.unblockAccount,
                     account,
                   ),
-                  child: const Text('Unblock'),
+                  child: Text(l10n.privacyUnblock),
                 ),
               ),
           const Divider(),
-          const _PrivacySectionHeader(title: 'Review'),
+          _PrivacySectionHeader(title: l10n.privacySectionReview),
           ListTile(
             leading: Icon(
               settings.privateByDefault
                   ? Icons.lock_outline
                   : Icons.public_outlined,
             ),
-            title: const Text('Memory visibility'),
+            title: Text(l10n.privacyVisibilityTitle),
             subtitle: Text(
               settings.privateByDefault
-                  ? 'New memories start private'
-                  : 'New memories start public',
+                  ? l10n.privacyVisibilityPrivate
+                  : l10n.privacyVisibilityPublic,
             ),
           ),
           ListTile(
             leading: Icon(
               settings.highAccuracyMode ? Icons.gps_fixed : Icons.gps_not_fixed,
             ),
-            title: const Text('Anchor precision'),
+            title: Text(l10n.privacyPrecisionTitle),
             subtitle: Text(
               settings.highAccuracyMode
-                  ? 'High accuracy anchoring is enabled'
-                  : 'Standard anchoring is enabled',
+                  ? l10n.privacyPrecisionHigh
+                  : l10n.privacyPrecisionStandard,
             ),
           ),
         ],
@@ -107,7 +107,7 @@ class PrivacySafetyScreen extends ConsumerWidget {
     ScaffoldMessenger.of(context)
       ..clearSnackBars()
       ..showSnackBar(
-        SnackBar(content: Text('$account unblocked.')),
+        SnackBar(content: Text(context.l10n.privacyUnblocked(account))),
       );
   }
 }
