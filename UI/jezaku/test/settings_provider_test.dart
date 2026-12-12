@@ -39,7 +39,6 @@ void main() {
     expect(initialSettings.commentsEnabledByDefault, isTrue);
     expect(initialSettings.profileDiscoverable, isTrue);
     expect(initialSettings.blockedAccounts, contains('Spam Mapper'));
-    expect(initialSettings.blockedAccountsLabel, '2 blocked accounts');
 
     controller
       ..setSharePreciseLocation(false)
@@ -53,11 +52,7 @@ void main() {
     expect(settings.commentsEnabledByDefault, isFalse);
     expect(settings.profileDiscoverable, isFalse);
     expect(settings.blockedAccounts, isNot(contains('Spam Mapper')));
-    expect(settings.blockedAccountsLabel, '1 blocked account');
-    expect(
-      settings.privacySafetySummary,
-      'Approximate location only - Comments off - 1 blocked account',
-    );
+    expect(settings.blockedAccounts, hasLength(1));
   });
 
   test('settings controller clears cached media', () {

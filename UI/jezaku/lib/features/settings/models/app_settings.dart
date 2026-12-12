@@ -33,20 +33,6 @@ class AppSettings {
   final bool profileDiscoverable;
   final List<String> blockedAccounts;
 
-  String get privacySafetySummary {
-    final locationLabel = sharePreciseLocation
-        ? 'Precise location on'
-        : 'Approximate location only';
-    final commentsLabel =
-        commentsEnabledByDefault ? 'Comments on' : 'Comments off';
-    return '$locationLabel - $commentsLabel - $blockedAccountsLabel';
-  }
-
-  String get blockedAccountsLabel {
-    return '${blockedAccounts.length} blocked account'
-        '${blockedAccounts.length == 1 ? '' : 's'}';
-  }
-
   bool isAccountBlocked(String accountName) {
     final normalizedName = accountName.trim().toLowerCase();
     return blockedAccounts.any(
