@@ -29,6 +29,7 @@ export 'src/ar_runtime_diagnostics.dart';
 
 // ── Scene entities ────────────────────────────────────────────────────────────
 export 'src/ar_model_asset.dart';
+export 'src/ar_model_animation_info.dart';
 export 'src/ar_model_asset_validation.dart';
 export 'src/ar_node.dart';
 export 'src/ar_anchor.dart';
