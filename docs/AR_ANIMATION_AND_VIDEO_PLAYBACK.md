@@ -80,7 +80,8 @@ One slice per PR, each with tests. S1–S3 are pure Dart and need no device. Ord
 | S2 | `GlbAnimationReader` + `ARModelAsset` animation metadata | ar_engine | Unit with GLB byte fixtures (with/without animations, malformed) | Low |
 | S3 | `PlaybackController` interface, fake controller, playback widgets (controls, poster, error/loading states, semantics, l10n keys) | jezaku | Widget tests with the fake: states, 48 dp targets, semantics, Indonesian, reduced motion | Low |
 | S4 | `VideoPlaybackController` with `video_player`; inline player in the frame detail sheet for recordings (local files) | jezaku | Widget tests via fake; file-integrity checks unit-tested | Medium (plugin, file formats) |
-| S5 | AR frame card: poster + play affordance, muted autoplay for the focused card under the policy | jezaku | Widget tests; visibility tests prove hidden frames build no player | Medium (viewer perf) |
+| S5a | AR object types and interaction rules (frame, model, mascot, milestone, direction arrow; intents, actions, dispatcher) — see `docs/AR_OBJECT_INTERACTION.md` | jezaku | Unit: types, registry, every dispatch rule | Low |
+| S5b | AR viewer: frame card poster + play through the dispatcher; opt-in muted autoplay for the focused card under the policy | jezaku | Widget tests; visibility tests prove hidden frames build no player | Medium (viewer perf) |
 | S6 | Idle-motion presets for 3D models on `ARAnimationPlayer`, with reduced-motion and tracking-loss pause | ar_engine + jezaku | Unit: preset keyframes, pause/resume; widget: reduced motion off switch | Low |
 | S7 | `ARModelAnimationController` contract + `supportsModelAnimation` capability + test kit fake | ar_engine, ar_engine_testkit | Unit + testkit conformance | Low |
 | S8 | Android clip playback (skinning) behind the capability | ar_engine | Native unit where possible; **device validation required** | High |
