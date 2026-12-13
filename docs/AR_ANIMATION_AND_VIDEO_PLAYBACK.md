@@ -1,0 +1,117 @@
+# AR animation and video playback — design and slice plan
+
+- **Status:** Proposal for review. No code yet.
+- **Date:** 2026-12-13
+- **Scope:** play, pause, loop and seek **video** and **model animation** on AR objects (frames and placed 3D models) in the Flutter app, with the engine and backend support they need.
+- **Not in scope:** AI-generated content, audio tracks in recordings, live streaming, an asset marketplace.
+
+"AR object" below means anything placed in the AR viewer: a photo/recording frame (`AnchorMemory` with `AnchorMediaType`) or a 3D model (`AnchorMediaType.arModel`, `ARNode` with an `ARModelAsset`).
+
+## 1. What the repository has today
+
+Findings from reading the code on `main` (2026-12-13); statements about native behaviour are from source reading, not device runs.
+
+| Area | Today | Consequence |
+| --- | --- | --- |
+| Frames in the viewer | Flutter widgets (`ARAnchorMediaPlane`) positioned by projection over the camera view. They show a still preview (`Image.memory`) and a badge for recordings. | Video on a frame is a **Flutter** problem. No native work needed. |
+| Recordings | `AnchorMediaType.arRecording` exists; the capture flow can record and publish. There is **no playback** anywhere in the app and no video player dependency. | Users can record but never watch their recording. This is the cheapest, most visible first slice. |
+| Recording quality | Native encoders (Android MediaCodec, iOS/macOS AVAssetWriter) write video only, no audio. Web and Windows return a placeholder path, not a playable file. `ARRecordingResult.succeeded` alone does not prove a real file. | Playback must verify a real, decodable file and show an honest error state. |
+| Backend media | `video/mp4` is an accepted upload content type, 100 MB cap, purposes `memory_photo` / `anchor_media`. Moderation status gates public use. | Remote video needs no new content type. Duration, poster and moderation of video need decisions (section 6). |
+| 3D models | `ARModelAsset` (glb, gltf, obj, usdz, scn, reality), validation, an on-device model cache. Native renderers: Android `ARCoreGLRenderer` + `ModelMeshCache`, iOS Metal renderer, Web WebXR runtime. | No skeletal/clip animation code was found in the Android or iOS renderers. Model animation clips are a **native renderer feature** on every platform. |
+| Engine animation | `ARAnimationPlayer`: Dart-driven transform tweens (position/rotation/scale keyframes, easing, wrap modes) at 60 Hz through the controller. | Usable today for simple motion (spin, bob). It is not glTF clip playback. |
+| Rules | Frame visibility is decided only by `lib/features/ar_viewer/visibility/`; owner sees own frames anywhere, others only on site. | Playback must never decide, widen or bypass visibility. |
+
+## 2. Principles
+
+1. **Playback follows visibility, never the reverse.** If a frame is not visible by the rules, it is not built, so nothing plays. Playback state is never persisted into visibility, sync or moderation data.
+2. **One rule object decides what may play.** A pure `PlaybackPolicy` (no Flutter, no plugins) answers "may this object play now?" from focus, visibility, reduced motion, app lifecycle, tracking quality, thermal/battery state and a decoder budget. The widgets only obey it. This is the part that can be fully unit-tested without a device.
+3. **Quiet by default.** No autoplay with sound. Autoplay only for the single focused object, muted, and never when reduced motion is on or the user turned autoplay off. Everything else shows a poster frame.
+4. **Bounded resources.** At most 2 active video decoders (configurable, device dependent). Leaving focus pauses and releases the controller after a short grace period. Playback stops when the app is backgrounded, the AR session pauses, or tracking is lost.
+5. **Honest states.** Loading, buffering, ready, playing, paused, ended, error and unsupported are first-class, each with text and an accessible name. A missing or undecodable file shows a clear message, not an empty box.
+6. **Accessible and localized.** Controls are at least 48 dp, have semantic labels and tooltips from the ARB files (English + Indonesian), respect reduced motion and large text. Video has no audio today, so no caption work is needed until audio exists.
+7. **Packages stay generic.** `ar_engine` gets only generic animation contracts and a capability flag. Jezaku-specific rules (visibility, moderation, UI) stay in `UI/jezaku`.
+
+## 3. Architecture
+
+### 3.1 Shared playback core (pure Dart, in `UI/jezaku`)
+
+```
+PlaybackSource      what to play: local file | remote URL (approved media only) | model clip
+PlaybackState       idle | loading | ready | playing | paused | buffering | ended | error(reason) | unsupported
+PlaybackController  interface: load, play, pause, seek, setLooping, setSpeed, dispose; exposes state + position
+PlaybackPolicy      pure function: PlaybackContext -> PlaybackDecision(allowPlay, allowAutoplay, reason)
+PlaybackBudget      tracks active decoders; grants and revokes slots (focused object has priority)
+```
+
+`PlaybackContext` carries: `isVisible`, `isFocused`, `reducedMotion`, `autoplayEnabled`, `appInForeground`, `trackingStable`, `lowPower`, `activePlayers`. Decisions and reasons are plain enums so tests and diagnostics can assert them.
+
+### 3.2 Video
+
+- **Plugin:** add `video_player` to `UI/jezaku` only, behind a thin `VideoPlaybackController` implementing `PlaybackController`. Widget tests use a fake controller; the plugin is exercised on devices.
+- **Sources:** local file first (own recordings resolved through `AnchorMediaResolver`, same path as photos). Remote playback only for media whose moderation status is `approved` and whose frame is visible; no download of rejected or pending media for other users.
+- **Surfaces:** (a) frame detail sheet: inline player with poster, play/pause, scrubber, duration; (b) AR frame card: poster with a play affordance, muted autoplay only for the focused card when the policy allows, tap to open the detail player.
+- **Poster:** use the existing preview image; add poster extraction later if a recording has none.
+- **Integrity:** before playing, check file exists, non-zero size and a supported container; map failures to `error(reason)` (`missingFile`, `unsupportedFormat`, `decodeFailed`, `networkFailed`, `notApproved`).
+
+### 3.3 Model animation
+
+Two layers, in order of cost:
+
+1. **Presets on today's engine (cheap):** declarative idle motion (`spin`, `bob`, `pulse`) built on `ARAnimationPlayer`. Works with every renderer that already supports transforms; no new native code. Must respect reduced motion and pause on tracking loss.
+2. **glTF clips (expensive, native):**
+   - Read clip names and durations from the GLB JSON chunk in **pure Dart** (`GlbAnimationReader`, testable with byte fixtures) and expose them in `ARModelAsset.metadata['animations']`.
+   - New generic contract in `ar_engine`: `ARModelAnimationController` (`clips`, `play(clip, loop, speed)`, `pause`, `seek`, `state` stream) plus a capability flag `supportsModelAnimation` in `ARCapabilities`, so the app can hide controls on renderers that cannot skin.
+   - Native implementation per platform (skinning and morph targets): Android GL renderer, iOS Metal renderer, then Web. Each platform ships behind the capability flag and a device validation entry; unsupported platforms keep the preset layer.
+   - `ARModelAssetValidation` gains a warning when a model declares more clips or joints than a budget allows.
+
+### 3.4 Backend (small)
+
+- Media records gain optional `durationMillis` and `posterMediaId` for video (additive, nullable; clients that ignore them keep working).
+- Moderation: video follows the same `moderationStatus` gate as images; the admin console needs a way to review a video (open decision, section 6).
+- No new endpoint for playback itself: the existing media URL is used.
+
+## 4. Slice plan
+
+One slice per PR, each with tests. S1–S3 are pure Dart and need no device. Ordering is by value and risk.
+
+| # | Slice | Package | Tests | Risk |
+| --- | --- | --- | --- | --- |
+| S1 | `PlaybackState`, `PlaybackPolicy`, `PlaybackBudget` (pure Dart) | jezaku | Unit: every policy branch, budget grant/revoke, reasons | Low |
+| S2 | `GlbAnimationReader` + `ARModelAsset` animation metadata | ar_engine | Unit with GLB byte fixtures (with/without animations, malformed) | Low |
+| S3 | `PlaybackController` interface, fake controller, playback widgets (controls, poster, error/loading states, semantics, l10n keys) | jezaku | Widget tests with the fake: states, 48 dp targets, semantics, Indonesian, reduced motion | Low |
+| S4 | `VideoPlaybackController` with `video_player`; inline player in the frame detail sheet for recordings (local files) | jezaku | Widget tests via fake; file-integrity checks unit-tested | Medium (plugin, file formats) |
+| S5 | AR frame card: poster + play affordance, muted autoplay for the focused card under the policy | jezaku | Widget tests; visibility tests prove hidden frames build no player | Medium (viewer perf) |
+| S6 | Idle-motion presets for 3D models on `ARAnimationPlayer`, with reduced-motion and tracking-loss pause | ar_engine + jezaku | Unit: preset keyframes, pause/resume; widget: reduced motion off switch | Low |
+| S7 | `ARModelAnimationController` contract + `supportsModelAnimation` capability + test kit fake | ar_engine, ar_engine_testkit | Unit + testkit conformance | Low |
+| S8 | Android clip playback (skinning) behind the capability | ar_engine | Native unit where possible; **device validation required** | High |
+| S9 | iOS clip playback behind the capability | ar_engine | **Device validation required** | High |
+| S10 | Web clip playback, or documented as unsupported | ar_engine | Browser smoke test | Medium/High |
+| S11 | Backend: nullable `durationMillis` / `posterMediaId`, response mapping, tests | Backend/media | Unit (MediaMapper) | Low |
+| S12 | Video review in the admin console | jezaku_admin | Widget tests | Medium |
+
+Suggested first three PRs: S1, S3, S4. That gives users playback of their own recordings with the policy in place, before any native work.
+
+## 5. Validation and quality gates
+
+- **Unit/widget tests** as listed per slice; analyzer clean; Indonesian ARB parity test passes.
+- **Device validation** (add rows to `docs/AR_DEVICE_VALIDATION_V1.md` when S4+ land): play a real recording on Android and iOS; play/pause/seek; background and return; tracking loss; reduced motion on; large font; screen reader reads controls and state; two videos in view (only the focused one plays); airplane mode for a remote source; thermal check after 5 minutes of looped playback.
+- **Performance:** extend the existing `[ARViewerPerf]` stress profile with 1, 10 and 100 video frames in view; budget is no regression in the sampled total frame time when only posters are visible.
+- **Nothing is reported as working** until it ran on a device; CI covers logic only.
+
+## 6. Open decisions for the product owner
+
+1. **Which videos?** Only the owner's own AR recordings, or also imported videos? (Backend already allows `video/mp4`.)
+2. **Limits.** Maximum duration and size for published video (current hard cap is 100 MB per upload; a duration cap is not defined).
+3. **Audio.** Recordings have no audio today. Should playback ever have sound? If yes, a separate slice for audio capture, spatial audio and a mute-by-default control.
+4. **Autoplay default.** Muted autoplay of the focused frame on by default, or opt-in in settings?
+5. **Moderation of video.** Who reviews video before it is public, and what does the admin console show? Until decided, public frames with video should stay behind the existing `approved` gate and the review slice (S12).
+6. **Model animation source.** Where do animated GLBs come from (authored externally, a curated catalog, user upload)? This decides the validation budgets and whether S8–S10 are worth their cost compared to idle-motion presets.
+7. **Web and desktop.** Web and Windows currently cannot produce playable recordings. Treat them as playback-only (view existing videos) or unsupported?
+
+## 7. Risks
+
+- Native clip playback (S8–S10) is the largest and least certain piece. The capability flag lets the app ship video and presets without it.
+- Several simultaneous decoders can stall the AR camera on mid-range phones; the budget and posters-by-default rule exist for that reason.
+- Video of bystanders is a privacy risk: playback inherits the existing visibility, moderation and report flows, and must not add a way to see content outside them.
+- `video_player` platform behaviour differs (formats, seek accuracy); the file-integrity check and honest error states are required, not optional.
+- **Process risk:** GitHub CI has not run a job since 2026-12-12 03:34 UTC. Code slices should start only after a green run on `main`.
