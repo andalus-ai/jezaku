@@ -98,15 +98,27 @@ Suggested first three PRs: S1, S3, S4. That gives users playback of their own re
 - **Performance:** extend the existing `[ARViewerPerf]` stress profile with 1, 10 and 100 video frames in view; budget is no regression in the sampled total frame time when only posters are visible.
 - **Nothing is reported as working** until it ran on a device; CI covers logic only.
 
-## 6. Open decisions for the product owner
+## 6. Product decisions
 
-1. **Which videos?** Only the owner's own AR recordings, or also imported videos? (Backend already allows `video/mp4`.)
-2. **Limits.** Maximum duration and size for published video (current hard cap is 100 MB per upload; a duration cap is not defined).
-3. **Audio.** Recordings have no audio today. Should playback ever have sound? If yes, a separate slice for audio capture, spatial audio and a mute-by-default control.
-4. **Autoplay default.** Muted autoplay of the focused frame on by default, or opt-in in settings?
-5. **Moderation of video.** Who reviews video before it is public, and what does the admin console show? Until decided, public frames with video should stay behind the existing `approved` gate and the review slice (S12).
-6. **Model animation source.** Where do animated GLBs come from (authored externally, a curated catalog, user upload)? This decides the validation budgets and whether S8–S10 are worth their cost compared to idle-motion presets.
-7. **Web and desktop.** Web and Windows currently cannot produce playable recordings. Treat them as playback-only (view existing videos) or unsupported?
+Answered by the product owner on 2026-12-13. Where the answer left room, the reading taken here is marked **(reading)** and should be corrected if wrong.
+
+| # | Question | Decision | Effect on the plan |
+| --- | --- | --- | --- |
+| 1 | Which videos? | Both the owner's own AR recordings and imported videos. | S4 plays local files from either source; import needs a picker + the same integrity check. Imported video is user-supplied content, so it takes the full moderation path. |
+| 2 | Limits | 30 s to 60 s. **(reading)** Default cap 30 s; 60 s is the hard ceiling. Size stays under the existing 100 MB upload cap. | Duration check before upload; over-length video is rejected with a clear message or trimmed (trim UI is a later slice). Needs backend `durationMillis` (S11) so the server can enforce the ceiling too. |
+| 3 | Audio | Yes, playback should eventually have sound. | New slice S13: audio capture, mute-by-default control, spatial audio. Until then everything is silent. Muted by default stays. |
+| 4 | Autoplay default | Opt-in in Settings, off by default. | `PlaybackContext.autoplayEnabled` is fed from a new setting that defaults to false. An explicit tap always works. |
+| 5 | Moderation | Existing admin ban/takedown mechanism applies. Visibility by default follows the user's decision; the admin can control everything. | Video stays behind the `approved`/moderation gate. S12 shows video in the admin console with takedown. Owner chooses visibility per video, admin overrides. |
+| 6 | Model animation source | All sources are possible, and the admin can enable or disable each one. Default is the admin-curated catalog; a marketplace may come later. | Validation budgets are written for curated GLBs first. A source switch lives in admin settings (S14). S8–S10 are justified by a curated catalog; idle presets (S6) cover everything else. |
+| 7 | Web and desktop | Mobile first. | Android and iOS are the target of S4–S9. Web and desktop show a poster and the unsupported state; no web/desktop playback work until mobile is validated. |
+
+## 6.1 Slices added by these decisions
+
+| # | Slice | Package | Notes |
+| --- | --- | --- | --- |
+| S13 | Audio: capture, mute-by-default, spatial audio | jezaku + native | After S4 and S5 are validated on devices. |
+| S14 | Admin switch to enable/disable animated-model sources and video import | Backend + jezaku_admin | Default: curated catalog on, others off. |
+| S15 | Settings: autoplay opt-in toggle (default off) | jezaku | Small; feeds `PlaybackContext.autoplayEnabled`. |
 
 ## 7. Risks
 
