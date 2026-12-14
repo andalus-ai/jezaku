@@ -61,6 +61,10 @@ class AppSettingsController extends Notifier<AppSettings> {
     );
   }
 
+  void setAutoplayVideos(bool value) {
+    _update(state.copyWith(autoplayVideos: value));
+  }
+
   void setHighAccuracyMode(bool value) {
     _update(state.copyWith(highAccuracyMode: value));
   }

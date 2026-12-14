@@ -4,10 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jejaku/features/home/states/sample_data_provider.dart';
 import 'package:jejaku/features/settings/screens/settings_screen.dart';
+import 'package:jejaku/features/settings/states/settings_providers.dart';
 import 'package:jejaku/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
-Future<void> _pump(WidgetTester tester, {Locale? locale}) async {
+Future<ProviderContainer> _pumpWithContainer(
+  WidgetTester tester, {
+  Locale? locale,
+}) async {
   tester.view.physicalSize = const Size(800, 3000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -30,6 +34,11 @@ Future<void> _pump(WidgetTester tester, {Locale? locale}) async {
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 100));
+  return container;
+}
+
+Future<void> _pump(WidgetTester tester, {Locale? locale}) async {
+  await _pumpWithContainer(tester, locale: locale);
 }
 
 void main() {
@@ -57,5 +66,34 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Settings'), findsNothing);
+  });
+
+  testWidgets('the autoplay switch is off by default and turns on',
+      (tester) async {
+    final container = await _pumpWithContainer(tester);
+
+    expect(find.text('Videos'), findsOneWidget);
+    expect(find.text('Autoplay videos'), findsOneWidget);
+    expect(
+      tester
+          .widget<SwitchListTile>(
+            find.byKey(const ValueKey('autoplay_videos_switch')),
+          )
+          .value,
+      isFalse,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('autoplay_videos_switch')));
+    await tester.pump();
+
+    expect(container.read(appSettingsProvider).autoplayVideos, isTrue);
+  });
+
+  testWidgets('the autoplay switch speaks Indonesian', (tester) async {
+    await _pump(tester, locale: const Locale('id'));
+
+    expect(find.text('Video'), findsOneWidget);
+    expect(find.text('Putar video otomatis'), findsOneWidget);
+    expect(find.text('Autoplay videos'), findsNothing);
   });
 }

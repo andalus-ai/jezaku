@@ -94,6 +94,16 @@ class SettingsScreen extends ConsumerWidget {
             onChanged: controller.setHighAccuracyMode,
           ),
           const Divider(),
+          SettingsSectionHeader(title: l10n.settingsSectionVideos),
+          SwitchListTile(
+            key: const ValueKey('autoplay_videos_switch'),
+            secondary: const Icon(Icons.play_circle_outline),
+            title: Text(l10n.settingsAutoplayTitle),
+            subtitle: Text(l10n.settingsAutoplaySubtitle),
+            value: settings.autoplayVideos,
+            onChanged: controller.setAutoplayVideos,
+          ),
+          const Divider(),
           SettingsSectionHeader(title: l10n.settingsSectionFamilySafety),
           SwitchListTile(
             key: const ValueKey('family_location_alerts_switch'),
