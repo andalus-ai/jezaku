@@ -24,6 +24,7 @@
   "playbackFailureDecodeFailed": "Video berhenti karena tidak dapat didekode.",
   "playbackFailureNetworkFailed": "Tidak dapat memuat video. Periksa koneksi Anda lalu coba lagi.",
   "playbackFailureNotApproved": "Video ini tidak tersedia untuk Anda.",
+  "frameCardHintPlay": "Ketuk dua kali untuk memutar rekaman",
   "accountSignedIn": "Sudah masuk",
   "signOutTitle": "Keluar?",
   "signOutBody": "Bingkai yang tersimpan di perangkat ini tetap ada. Anda perlu masuk lagi untuk melanjutkan.",

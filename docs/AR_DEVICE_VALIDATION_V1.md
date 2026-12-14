@@ -88,6 +88,10 @@ Run these on one Android and one iOS phone. Not run yet; CI covers logic only (`
 | VID-07 | Large font and TalkBack/VoiceOver | Set font to largest; enable the screen reader; operate play, pause and the seek bar. | Controls readable and reachable; seek bar speaks "0:05 of 0:10"; spinner is named while loading. |
 | VID-08 | Silence | Play a recording while music is playing. | Music keeps playing; recording is silent. |
 | VID-09 | Thermal | Loop play/replay for 5 minutes. | No crash; record thermal state and battery change. |
+| VID-10 | Play on the AR card | Focus a frame with a recording in the AR viewer, tap it. | Video plays inside the card; tapping again pauses; camera preview and tracking keep running; record frame rate with and without playback. |
+| VID-11 | Change focus while playing | Play, then focus another frame. | The first card stops and releases its decoder; only one card ever plays. |
+| VID-12 | Tracking loss while playing | Play, cover the camera for 5 s. | Playback pauses when placement becomes unreliable and does not resume by itself. |
+| VID-13 | Card with TalkBack/VoiceOver | Focus the card with the screen reader, use the Play action. | The card announces "Double tap to play the recording" and offers Play/Pause as an action. |
 
 ## 4. Measurements to record
 

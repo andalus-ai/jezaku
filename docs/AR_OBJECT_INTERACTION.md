@@ -28,7 +28,7 @@ A frame is one kind of AR object. The product also needs a mascot that waves and
 
 ## Not done
 
-- **S5b**: use the dispatcher in the AR viewer (frame card poster and play, hit selection to `objectId`, accessible actions on the card). Needs care: `ar_viewer_screen.dart` is at its size ceiling, so the wiring goes into new files.
+- **Frames only so far (S5b)**: `ARAnchorBubble` uses the dispatcher for frames: an unfocused card still focuses on tap; a focused card with a local recording plays/pauses it inside the card (`frame_card_playback.dart`), with a screen-reader action. Mascots, milestones, direction arrows and models have no viewer wiring yet, and hit selection from the 3D scene (`ARGestureEvent.entityId` to an object id) is not connected.
 - Object-type data from the backend (`type`, `interactionProfile` fields), type registry from extension manifests, schema versions.
 - Navigation target hand-off (`NavigateToAction`) to the route planner.
 - Localised labels for accessible actions.

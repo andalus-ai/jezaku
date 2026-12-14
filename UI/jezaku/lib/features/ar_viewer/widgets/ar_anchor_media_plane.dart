@@ -3,6 +3,10 @@ import 'package:jejaku/features/ar_viewer/presentation/ar_anchor_bubble_presenta
 import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/home/services/anchor_media_resolver.dart';
 import 'package:jejaku/features/home/widgets/anchor_media_pill.dart';
+import 'package:jejaku/features/ar_viewer/widgets/ar_frame_card_play_badge.dart';
+import 'package:jejaku/features/playback/models/playback_state.dart';
+import 'package:jejaku/features/playback/presentation/playback_text.dart';
+import 'package:jejaku/l10n/l10n.dart';
 import 'package:jezaku_ds/jezaku_ds.dart'
     show JzRadius, JzSpacing, JzTypography;
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +20,9 @@ class ARAnchorMediaPlane extends StatelessWidget {
     required this.wallTitles,
     required this.isFocused,
     required this.qualityColor,
+    this.video,
+    this.playback,
+    this.canPlay = false,
   });
 
   final ARMemoryProjection anchor;
@@ -23,6 +30,16 @@ class ARAnchorMediaPlane extends StatelessWidget {
   final List<String> wallTitles;
   final bool isFocused;
   final Color qualityColor;
+
+  /// The live picture of the frame's recording, shown in place of the still
+  /// preview while it plays. Null shows the still.
+  final Widget? video;
+
+  /// State of the frame's player. Null until one exists.
+  final PlaybackState? playback;
+
+  /// The card can play a recording: shows the play hint on the preview.
+  final bool canPlay;
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +77,9 @@ class ARAnchorMediaPlane extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                if (previewBytes != null)
+                if (video != null)
+                  ColoredBox(color: Colors.black, child: video)
+                else if (previewBytes != null)
                   Image.memory(
                     previewBytes,
                     key: ValueKey('ar_floating_media_${memory.id}'),
@@ -78,6 +97,12 @@ class ARAnchorMediaPlane extends StatelessWidget {
                     key: ValueKey('ar_floating_media_${memory.id}'),
                     memory: memory,
                     attachment: attachment,
+                  ),
+                if (canPlay && isFocused)
+                  Positioned(
+                    right: 8,
+                    bottom: 8,
+                    child: ARFrameCardPlayBadge(state: playback),
                   ),
                 if (wallTitles.isNotEmpty)
                   Positioned(
@@ -107,7 +132,7 @@ class ARAnchorMediaPlane extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    anchorMediaCaption(attachment, wallTitles),
+                    _caption(context),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -123,6 +148,18 @@ class ARAnchorMediaPlane extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// The line under the preview: why playback failed, or the media caption.
+  String _caption(BuildContext context) {
+    final state = playback;
+    if (state != null && state.failure != null) {
+      return playbackFailureText(context.l10n, state.failure!);
+    }
+    if (state?.phase == PlaybackPhase.unsupported) {
+      return context.l10n.playbackUnsupported;
+    }
+    return anchorMediaCaption(anchor.memory.mediaAttachment, wallTitles);
   }
 }
 
