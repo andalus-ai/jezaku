@@ -5,6 +5,7 @@ import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/home/presentation/anchor_media_detail_presentation.dart';
 import 'package:jejaku/features/home/services/anchor_media_resolver.dart';
 import 'package:jejaku/features/home/widgets/anchor_media_pill.dart';
+import 'package:jejaku/features/home/widgets/anchor_media_video_player.dart';
 import 'package:jejaku/features/home/widgets/ar_diagnostics_tools.dart';
 import 'package:jejaku/features/home/widgets/media_detail_section.dart';
 import 'package:jejaku/features/home/widgets/media_preview_fallback.dart';
@@ -136,7 +137,15 @@ class _MediaDetailBody extends StatelessWidget {
           ],
         ),
         const SizedBox(height: JzSpacing.lg),
-        AspectRatio(
+        if (attachment.type == AnchorMediaType.arRecording &&
+            attachment.hasFile)
+          AnchorMediaVideoPlayer(
+            key: ValueKey('anchor_media_video_${memory.id}'),
+            filePath: attachment.filePath!,
+            poster: MediaPreviewFallback(attachment: attachment),
+          )
+        else
+          AspectRatio(
           aspectRatio: 16 / 9,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(JzRadius.sm),

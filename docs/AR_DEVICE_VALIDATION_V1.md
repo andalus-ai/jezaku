@@ -73,6 +73,22 @@ For each test, capture the device model, app SHA, result, elapsed time, and expo
 | AND-AR-11 | Thermal/battery | Run a 15-minute continuous session. | No crash; record FPS, thermal state, battery change, and tracking interruptions. |
 | AND-AR-12 | Diagnostics export | Reproduce one warning and export the diagnostics bundle. | Bundle contains app/device context and relevant AR timeline without secrets or precise location unless explicitly consented. |
 
+### 3.1 Video playback of AR recordings (slice S4)
+
+Run these on one Android and one iOS phone. Not run yet; CI covers logic only (`docs/AR_ANIMATION_AND_VIDEO_PLAYBACK.md`, section 5).
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| VID-01 | Play a real recording | Record 10 s in the AR viewer, open the frame's media detail sheet, press play. | Picture appears in the right shape, plays to the end, shows "Replay" at the end. |
+| VID-02 | Pause and seek | Pause, drag the seek bar, resume. | Seek lands near the chosen position; one seek per release; no stutter loop. |
+| VID-03 | Background and return | Play, send app to background for 10 s, return. | No crash; either still paused or playing, but controls match what the screen shows. |
+| VID-04 | Leave the sheet | Play, close the sheet, open the AR viewer. | Camera and tracking unaffected; no decoder left running (battery/thermal normal). |
+| VID-05 | Missing file | Delete the recording's file (or clear app storage of the clip), press play. | "This video file is missing from your device."; no crash; no retry button. |
+| VID-06 | Corrupt file | Replace the clip with a JPEG renamed `.mp4`, press play. | "This device cannot play this video format."; no crash. |
+| VID-07 | Large font and TalkBack/VoiceOver | Set font to largest; enable the screen reader; operate play, pause and the seek bar. | Controls readable and reachable; seek bar speaks "0:05 of 0:10"; spinner is named while loading. |
+| VID-08 | Silence | Play a recording while music is playing. | Music keeps playing; recording is silent. |
+| VID-09 | Thermal | Loop play/replay for 5 minutes. | No crash; record thermal state and battery change. |
+
 ## 4. Measurements to record
 
 Do not treat proposed targets as current performance claims. Establish a baseline first.
