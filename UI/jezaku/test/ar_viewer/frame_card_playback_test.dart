@@ -1,0 +1,171 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:jejaku/features/ar_objects/services/builtin_spatial_types.dart';
+import 'package:jejaku/features/ar_objects/services/spatial_interaction_dispatcher.dart';
+import 'package:jejaku/features/ar_viewer/services/frame_card_playback.dart';
+import 'package:jejaku/features/home/models/anchor_memory.dart';
+import 'package:jezaku_ar/jezaku_ar.dart' show JejakuPlacementQuality;
+
+AnchorMemory _memory({AnchorMediaAttachment? attachment}) {
+  return AnchorMemory(
+    id: 'frame-1',
+    title: 'Frame',
+    caption: '',
+    distanceLabel: '5 m',
+    capturedAgo: 'today',
+    locationLabel: 'Bandung',
+    latitude: -6.9,
+    longitude: 107.6,
+    reactions: 0,
+    mediaAttachment: attachment,
+    captureMetadata: const AnchorCaptureMetadata(
+      altitudeMeters: 700,
+      headingDegrees: 0,
+      pitchDegrees: 0,
+      rollDegrees: 0,
+      gpsAccuracyMeters: 3,
+      anchorType: 'geospatial',
+      captureSource: 'test',
+    ),
+  );
+}
+
+const _recording = AnchorMediaAttachment(
+  type: AnchorMediaType.arRecording,
+  filePath: '/clips/a.mp4',
+);
+
+SpatialInteractionDispatcher _dispatcher([DateTime Function()? now]) {
+  return SpatialInteractionDispatcher(
+    type: frameType,
+    profile: defaultProfileFor(frameType),
+    now: now,
+  );
+}
+
+void main() {
+  group('frameHasPlayableRecording', () {
+    test('needs a recording with a local file', () {
+      expect(frameHasPlayableRecording(_memory(attachment: _recording)), isTrue);
+    });
+
+    test('a recording without a file, a photo and no media are not playable',
+        () {
+      expect(
+        frameHasPlayableRecording(
+          _memory(
+            attachment: const AnchorMediaAttachment(
+              type: AnchorMediaType.arRecording,
+            ),
+          ),
+        ),
+        isFalse,
+      );
+      expect(
+        frameHasPlayableRecording(
+          _memory(
+            attachment: const AnchorMediaAttachment(
+              type: AnchorMediaType.arSnapshot,
+              filePath: '/photos/a.jpg',
+            ),
+          ),
+        ),
+        isFalse,
+      );
+      expect(frameHasPlayableRecording(_memory()), isFalse);
+    });
+  });
+
+  group('resolveFrameTap', () {
+    test('an unfocused frame is focused, even with a recording', () {
+      expect(
+        resolveFrameTap(
+          memory: _memory(attachment: _recording),
+          isFocused: false,
+          dispatcher: _dispatcher(),
+        ),
+        FrameTapResult.focus,
+      );
+    });
+
+    test('a focused frame with nothing to play keeps the old behaviour', () {
+      expect(
+        resolveFrameTap(
+          memory: _memory(),
+          isFocused: true,
+          dispatcher: _dispatcher(),
+        ),
+        FrameTapResult.focus,
+      );
+    });
+
+    test('a focused frame with a recording toggles playback', () {
+      expect(
+        resolveFrameTap(
+          memory: _memory(attachment: _recording),
+          isFocused: true,
+          dispatcher: _dispatcher(),
+        ),
+        FrameTapResult.togglePlayback,
+      );
+    });
+
+    test('a double-fired tap toggles once, a later tap toggles again', () {
+      var now = DateTime.utc(2026, 12, 14);
+      final dispatcher = _dispatcher(() => now);
+      final memory = _memory(attachment: _recording);
+
+      FrameTapResult tap() => resolveFrameTap(
+            memory: memory,
+            isFocused: true,
+            dispatcher: dispatcher,
+          );
+
+      expect(tap(), FrameTapResult.togglePlayback);
+      now = now.add(const Duration(milliseconds: 100));
+      expect(tap(), FrameTapResult.none);
+      now = now.add(const Duration(seconds: 1));
+      expect(tap(), FrameTapResult.togglePlayback);
+    });
+  });
+
+  group('frameCardPlaybackContext', () {
+    test('unreliable placement counts as unstable tracking', () {
+      final context = frameCardPlaybackContext(
+        isFocused: true,
+        quality: JejakuPlacementQuality.unreliable,
+        appInForeground: true,
+        reducedMotion: false,
+      );
+
+      expect(context.trackingStable, isFalse);
+    });
+
+    test('every other quality is stable enough to play', () {
+      for (final quality in JejakuPlacementQuality.values
+          .where((q) => q != JejakuPlacementQuality.unreliable)) {
+        expect(
+          frameCardPlaybackContext(
+            isFocused: true,
+            quality: quality,
+            appInForeground: true,
+            reducedMotion: false,
+          ).trackingStable,
+          isTrue,
+          reason: '$quality',
+        );
+      }
+    });
+
+    test('autoplay stays off until the setting exists', () {
+      final context = frameCardPlaybackContext(
+        isFocused: true,
+        quality: JejakuPlacementQuality.stable,
+        appInForeground: true,
+        reducedMotion: false,
+      );
+
+      expect(context.autoplayEnabled, isFalse);
+      expect(context.isVisible, isTrue);
+    });
+  });
+}
