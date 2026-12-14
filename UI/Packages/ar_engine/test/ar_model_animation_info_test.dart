@@ -13,7 +13,7 @@ Uint8List _glb(
   int? declaredChunkLength,
   bool withBin = true,
 }) {
-  var payload = utf8.encode(json is String ? json : jsonEncode(json));
+  List<int> payload = utf8.encode(json is String ? json : jsonEncode(json));
   // JSON chunks are padded with spaces to a 4-byte boundary.
   while (payload.length % 4 != 0) {
     payload = [...payload, 0x20];
@@ -40,6 +40,10 @@ Uint8List _glb(
   }
   return out.toBytes();
 }
+
+/// Typed empties for the JSON fixtures (strict inference rejects bare `{}`).
+const _o = <String, Object?>{};
+const _l = <Object?>[];
 
 const _plain = <String, Object?>{
   'asset': {'version': '2.0'},
@@ -79,7 +83,7 @@ void main() {
           'animations': [
             {
               'name': '  Walk ',
-              'channels': [{}, {}, {}],
+              'channels': [_o, _o, _o],
               'samplers': [
                 {'input': 0},
                 {'input': 2},
@@ -87,7 +91,7 @@ void main() {
             },
             {
               'name': 'Wave',
-              'channels': [{}],
+              'channels': [_o],
               'samplers': [
                 {'input': 1},
               ],
@@ -112,8 +116,8 @@ void main() {
       final info = GlbAnimationReader.tryRead(
         _glb({
           'animations': [
-            {'channels': [], 'samplers': []},
-            {'name': '   ', 'channels': [], 'samplers': []},
+            {'channels': _l, 'samplers': _l},
+            {'name': '   ', 'channels': _l, 'samplers': _l},
           ],
         }),
       );
@@ -127,14 +131,14 @@ void main() {
         _glb({
           'accessors': [
             <String, Object?>{},
-            {'max': []},
+            {'max': _l},
             {
               'max': ['soon'],
             },
           ],
           'animations': [
             {
-              'channels': [{}],
+              'channels': [_o],
               'samplers': [
                 {'input': 0},
                 {'input': 1},
@@ -189,17 +193,17 @@ void main() {
             {
               'primitives': [
                 {
-                  'targets': [{}, {}],
+                  'targets': [_o, _o],
                 },
                 {
-                  'targets': [{}, {}, {}],
+                  'targets': [_o, _o, _o],
                 },
               ],
             },
             {
               'primitives': [
                 {
-                  'targets': [{}],
+                  'targets': [_o],
                 },
               ],
             },
@@ -217,7 +221,7 @@ void main() {
         _glb(
           {
             'animations': [
-              {'name': 'Spin', 'channels': [{}], 'samplers': []},
+              {'name': 'Spin', 'channels': [_o], 'samplers': _l},
             ],
           },
           withBin: false,
