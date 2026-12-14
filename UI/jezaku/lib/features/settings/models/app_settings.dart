@@ -15,7 +15,12 @@ class AppSettings {
     required this.blockedAccounts,
     this.defaultFrameLookId = 'classic',
     this.defaultFrameColorValue,
+    this.autoplayVideos = false,
   });
+
+  /// Play the focused frame's recording by itself (muted). Opt-in: a person
+  /// who never turns it on only ever plays videos with an explicit tap.
+  final bool autoplayVideos;
 
   /// The look (and optional colour) new frames get. Changing it never touches
   /// frames that already exist.
@@ -56,6 +61,7 @@ class AppSettings {
       'blockedAccounts': blockedAccounts,
       'defaultFrameLook': defaultFrameLookId,
       'defaultFrameColor': defaultFrameColorValue,
+      'autoplayVideos': autoplayVideos,
     };
   }
 
@@ -96,6 +102,7 @@ class AppSettings {
       profileDiscoverable:
           flag('profileDiscoverable', fallback.profileDiscoverable),
       blockedAccounts: List.unmodifiable(blocked),
+      autoplayVideos: flag('autoplayVideos', fallback.autoplayVideos),
       defaultFrameLookId: json['defaultFrameLook'] is String
           ? json['defaultFrameLook']! as String
           : fallback.defaultFrameLookId,
@@ -121,8 +128,10 @@ class AppSettings {
     List<String>? blockedAccounts,
     String? defaultFrameLookId,
     Object? defaultFrameColorValue = _keep,
+    bool? autoplayVideos,
   }) {
     return AppSettings(
+      autoplayVideos: autoplayVideos ?? this.autoplayVideos,
       nearbyNotifications: nearbyNotifications ?? this.nearbyNotifications,
       privateByDefault: privateByDefault ?? this.privateByDefault,
       highAccuracyMode: highAccuracyMode ?? this.highAccuracyMode,
