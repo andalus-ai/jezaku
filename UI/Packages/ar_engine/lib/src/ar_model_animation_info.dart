@@ -195,7 +195,7 @@ class GlbAnimationReader {
           continue;
         }
         final accessor = accessors[input];
-        final max = accessor is Map ? _list(accessor['max']) : const [];
+        final max = accessor is Map ? _list(accessor['max']) : const <Object?>[];
         final end = max.isNotEmpty ? max.first : null;
         if (end is num && end.isFinite && end > duration) {
           duration = end.toDouble();
