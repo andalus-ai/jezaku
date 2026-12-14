@@ -8,6 +8,8 @@ import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/playback/models/playback_state.dart';
 import 'package:jejaku/features/playback/services/playback_budget.dart';
 import 'package:jejaku/features/playback/states/playback_providers.dart';
+import 'package:jejaku/features/settings/models/app_settings.dart';
+import 'package:jejaku/features/settings/states/settings_providers.dart';
 import 'package:jezaku_ar/jezaku_ar.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -63,9 +65,25 @@ ARMemoryProjection _anchor({
   );
 }
 
+/// The real settings with video autoplay forced to a known value.
+class _Settings extends AppSettingsController {
+  _Settings({required this.autoplay});
+
+  final bool autoplay;
+
+  @override
+  AppSettings build() => super.build().copyWith(autoplayVideos: autoplay);
+}
+
 class _Rig {
-  _Rig({Map<String, List<int>>? files})
-      : probe = FakeVideoFileProbe(files ?? {_path: mp4Head});
+  _Rig({
+    Map<String, List<int>>? files,
+    this.autoplay = false,
+    this.reduceMotion = false,
+  }) : probe = FakeVideoFileProbe(files ?? {_path: mp4Head});
+
+  final bool autoplay;
+  final bool reduceMotion;
 
   final FakeVideoFileProbe probe;
   final List<FakeVideoPlayerPort> ports = [];
@@ -75,6 +93,7 @@ class _Rig {
   Widget host(ARMemoryProjection anchor, {required bool isFocused}) {
     return ProviderScope(
       overrides: [
+        appSettingsProvider.overrideWith(() => _Settings(autoplay: autoplay)),
         videoFileProbeProvider.overrideWithValue(probe),
         playbackBudgetProvider.overrideWithValue(budget),
         videoPlayerPortFactoryProvider.overrideWithValue((path) {
@@ -84,6 +103,12 @@ class _Rig {
         }),
       ],
       child: MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            disableAnimations: reduceMotion,
+          ),
+          child: child!,
+        ),
         home: Scaffold(
           body: Center(
             child: ARAnchorBubble(
@@ -291,6 +316,135 @@ void main() {
 
       expect(rig.ports, hasLength(1));
       expect(find.byKey(const Key('fake_video_view')), findsOneWidget);
+    });
+  });
+
+  group('autoplay (opt-in)', () {
+    testWidgets('off by default: a focused card waits for a tap',
+        (tester) async {
+      final rig = _Rig();
+      await tester.pumpWidget(rig.host(_anchor(), isFocused: true));
+      await _settle(tester);
+
+      expect(rig.ports, isEmpty);
+    });
+
+    testWidgets('on: a card that is already focused plays by itself',
+        (tester) async {
+      final rig = _Rig(autoplay: true);
+      await tester.pumpWidget(rig.host(_anchor(), isFocused: true));
+      await _settle(tester);
+      await _settle(tester);
+
+      expect(rig.ports, hasLength(1));
+      expect(rig.ports.single.calls, ['initialize', 'play']);
+      expect(find.byKey(const Key('fake_video_view')), findsOneWidget);
+    });
+
+    testWidgets('on: an unfocused card does not play', (tester) async {
+      final rig = _Rig(autoplay: true);
+      await tester.pumpWidget(rig.host(_anchor(), isFocused: false));
+      await _settle(tester);
+
+      expect(rig.ports, isEmpty);
+    });
+
+    testWidgets('on: gaining focus starts it and losing focus releases it',
+        (tester) async {
+      final rig = _Rig(autoplay: true);
+      await tester.pumpWidget(rig.host(_anchor(), isFocused: false));
+      await _settle(tester);
+
+      await tester.pumpWidget(rig.host(_anchor(), isFocused: true));
+      await _settle(tester);
+      await _settle(tester);
+
+      expect(rig.ports, hasLength(1));
+      expect(rig.ports.single.calls, contains('play'));
+
+      await tester.pumpWidget(rig.host(_anchor(), isFocused: false));
+      await _settle(tester);
+
+      expect(rig.ports.single.disposed, isTrue);
+    });
+
+    testWidgets('on: a person who pauses stays paused', (tester) async {
+      final rig = _Rig(autoplay: true);
+      await tester.pumpWidget(rig.host(_anchor(), isFocused: true));
+      await _settle(tester);
+      await _settle(tester);
+      await _waitOutRepeatGuard(tester);
+
+      await tester.tap(_bubble);
+      await _settle(tester);
+      await tester.pumpWidget(rig.host(_anchor(), isFocused: true));
+      await _settle(tester);
+      await _settle(tester);
+
+      expect(rig.ports, hasLength(1));
+      expect(rig.ports.single.calls.last, 'pause');
+    });
+
+    testWidgets('on, but reduced motion is set: no autoplay, a tap still plays',
+        (tester) async {
+      final rig = _Rig(autoplay: true, reduceMotion: true);
+      await tester.pumpWidget(rig.host(_anchor(), isFocused: true));
+      await _settle(tester);
+      expect(rig.ports, isEmpty);
+
+      await tester.tap(_bubble);
+      await _settle(tester);
+
+      expect(rig.ports, hasLength(1));
+      expect(rig.ports.single.calls, contains('play'));
+    });
+
+    testWidgets('on, but placement is unreliable: no autoplay',
+        (tester) async {
+      final rig = _Rig(autoplay: true);
+      await tester.pumpWidget(
+        rig.host(
+          _anchor(quality: JejakuPlacementQuality.unreliable),
+          isFocused: true,
+        ),
+      );
+      await _settle(tester);
+
+      expect(rig.ports, isEmpty);
+    });
+
+    testWidgets('on: a photo card never autoplays', (tester) async {
+      final rig = _Rig(autoplay: true);
+      await tester.pumpWidget(
+        rig.host(
+          _anchor(
+            attachment: const AnchorMediaAttachment(
+              type: AnchorMediaType.arSnapshot,
+            ),
+          ),
+          isFocused: true,
+        ),
+      );
+      await _settle(tester);
+
+      expect(rig.ports, isEmpty);
+    });
+
+    testWidgets('turning the setting on while a card is focused plays it',
+        (tester) async {
+      final rig = _Rig();
+      await tester.pumpWidget(rig.host(_anchor(), isFocused: true));
+      await _settle(tester);
+      expect(rig.ports, isEmpty);
+
+      ProviderScope.containerOf(tester.element(find.byType(ARAnchorBubble)))
+          .read(appSettingsProvider.notifier)
+          .setAutoplayVideos(true);
+      await _settle(tester);
+      await _settle(tester);
+
+      expect(rig.ports, hasLength(1));
+      expect(rig.ports.single.calls, contains('play'));
     });
   });
 
