@@ -92,6 +92,21 @@ class ARIdleMotion {
   /// Spin axis in the object's local space. Unused by the other kinds.
   final ARVector3 axis;
 
+  @override
+  bool operator ==(Object other) {
+    return other is ARIdleMotion &&
+        other.kind == kind &&
+        other.periodSeconds == periodSeconds &&
+        other.amount == amount &&
+        other.axis == axis;
+  }
+
+  @override
+  int get hashCode => Object.hash(kind, periodSeconds, amount, axis);
+
+  @override
+  String toString() => 'ARIdleMotion(${kind.name}, ${periodSeconds}s)';
+
   /// The animation that plays this motion on [rest], the node as placed.
   ///
   /// The id is stable per node and kind, so starting the same motion twice

@@ -52,6 +52,13 @@ void main() {
       expect(ARIdleMotion.breathe(fraction: 3).amount, 0.2);
     });
 
+    test('equal presets compare equal', () {
+      expect(ARIdleMotion.bob(), ARIdleMotion.bob());
+      expect(ARIdleMotion.bob().hashCode, ARIdleMotion.bob().hashCode);
+      expect(ARIdleMotion.bob(), isNot(ARIdleMotion.bob(heightMeters: 0.1)));
+      expect(ARIdleMotion.spin(), isNot(ARIdleMotion.breathe()));
+    });
+
     test('a zero spin axis falls back to up', () {
       final motion = ARIdleMotion.spin(axis: const ARVector3.zero());
       expect(motion.axis.y, 1);
@@ -184,6 +191,15 @@ void main() {
 
       expect(idle.isMoving('mascot'), isFalse);
       expect(idle.isMoving('arrow'), isTrue);
+    });
+
+    test('stop without restoring leaves the scene alone', () {
+      idle.start(rest, ARIdleMotion.bob());
+      idle.stop('mascot', restoreRest: false);
+
+      expect(player.isPlaying('mascot_idle_bob'), isFalse);
+      expect(idle.requestedCount, 0);
+      expect(applied, isEmpty);
     });
 
     test('stopping a node with no motion does nothing', () {
