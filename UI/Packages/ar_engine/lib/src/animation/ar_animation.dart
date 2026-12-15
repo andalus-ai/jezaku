@@ -119,6 +119,27 @@ class ARKeyframe<T> {
   const ARKeyframe(this.time, this.value, {this.curve = ARCurve.easeInOut});
 }
 
+/// Keyframes for one full turn of [axis] applied on top of [base], in four
+/// quarter turns.
+///
+/// A single keyframe pair from 0 to 2π cannot work: `axisAngle(axis, 2π)` is
+/// the negated identity, and slerp takes the shortest path between a rotation
+/// and its negation, which is no movement at all. Four 90° segments each have
+/// an unambiguous shortest path.
+List<ARKeyframe<ARQuaternion>> quarterTurnKeyframes(
+  ARQuaternion base,
+  ARVector3 axis,
+) {
+  return <ARKeyframe<ARQuaternion>>[
+    for (var i = 0; i <= 4; i++)
+      ARKeyframe<ARQuaternion>(
+        i / 4,
+        base * ARQuaternion.axisAngle(axis, i * math.pi / 2),
+        curve: ARCurve.linear,
+      ),
+  ];
+}
+
 // ─── Tweens ───────────────────────────────────────────────────────────────────
 
 abstract class ARTween<T> {
@@ -256,11 +277,10 @@ class ARAnimation {
         nodeId: nodeId,
         durationSeconds: period,
         wrapMode: ARAnimationWrapMode.loop,
-        rotationTrack: ARTrack([
-          ARKeyframe(0, const ARQuaternion.identity()),
-          ARKeyframe(1, ARQuaternion.axisAngle(axis, 2 * math.pi),
-              curve: ARCurve.linear),
-        ], QuaternionTween()),
+        rotationTrack: ARTrack(
+          quarterTurnKeyframes(const ARQuaternion.identity(), axis),
+          QuaternionTween(),
+        ),
       );
 
   /// Elastic pop-in from scale 0 → 1.
@@ -520,6 +540,12 @@ class ARAnimationPlayer {
   bool isPlaying(String animId) {
     _ensureActive();
     return _running.containsKey(animId);
+  }
+
+  /// Whether [animId] is running but currently paused.
+  bool isPaused(String animId) {
+    _ensureActive();
+    return _running[animId]?.paused ?? false;
   }
 
   // ── Tick ──────────────────────────────────────────────────────────────────

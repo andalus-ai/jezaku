@@ -11,7 +11,11 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 ### Status clarification
 - **ARPortalManager**, **AREnvironmentProbe** and **ARSpatialAudioManager** currently provide Dart-side scaffolding only. Native stencil-clipped portals, cubemap/spherical-harmonics capture and spatial audio playback are not wired; see the package README for verified status.
 
+### Fixed
+- `ARAnimation.spin` never rotated the node: its single keyframe pair ended at a 2π rotation, which is the negated identity, and slerp's shortest path between those is no movement. It now uses four quarter-turn keyframes (`quarterTurnKeyframes`).
+
 ### Added
+- Idle motion for 3D objects: `ARIdleMotion` (`spin`, `bob`, `breathe`; values clamped to a calm range, relative to the node's rest pose) and `ARIdleMotionController`, which runs it for many nodes, stops everything and restores the rest pose under reduced motion, and pauses while tracking is unreliable. Works on any renderer that can move a node. `ARAnimationPlayer.isPaused` added.
 - Model animation info: `GlbAnimationReader.tryRead(bytes)` reads clip names, durations, channel counts, joint count and morph-target count from a GLB 2.0 JSON chunk in pure Dart (no native code, no mesh decoding). `ARModelAsset.withAnimationInfo` / `animationInfo` carry the result in `metadata['animations']`. This only describes what a model contains; clip playback is not implemented on any renderer yet.
 - Geospatial quality API: `ARController.getGeospatialStatus()` returns `ARGeospatialStatus` (Earth state, tracking flag, camera `ARGeospatialPose` with horizontal, vertical and heading accuracy), and `ARController.checkVpsAvailability()` returns `ARVpsAvailability`. Android (ARCore) implements both; other backends report unsupported.
 - Geospatial anchor API: `ARGeoOrigin`, `ARGeospatialAnchor`, `ARGeospatialProjector`, and `ARController.addGeospatialAnchor()` provide a portable WGS84-to-AR path with native ARCore Earth / ARKit GeoAnchor attempts and local projection fallback.

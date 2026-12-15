@@ -49,6 +49,8 @@ export 'src/models/ar_pose.dart';
 
 // ── Animation ─────────────────────────────────────────────────────────────────
 export 'src/animation/ar_animation.dart';
+export 'src/animation/ar_idle_motion.dart';
+export 'src/animation/ar_idle_motion_controller.dart';
 
 // ── Physics ───────────────────────────────────────────────────────────────────
 export 'src/physics/ar_physics.dart';
