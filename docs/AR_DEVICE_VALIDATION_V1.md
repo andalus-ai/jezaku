@@ -92,6 +92,7 @@ Run these on one Android and one iOS phone. Not run yet; CI covers logic only (`
 | VID-11 | Change focus while playing | Play, then focus another frame. | The first card stops and releases its decoder; only one card ever plays. |
 | VID-12 | Tracking loss while playing | Play, cover the camera for 5 s. | Playback pauses when placement becomes unreliable and does not resume by itself. |
 | VID-13 | Card with TalkBack/VoiceOver | Focus the card with the screen reader, use the Play action. | The card announces "Double tap to play the recording" and offers Play/Pause as an action. |
+| VID-14 | Autoplay opt-in | Settings > Videos: turn autoplay on, focus a frame with a recording. Then turn it off and repeat; then turn it on with system reduce-motion enabled. | On: the focused card plays muted by itself, one card at a time, and stops when focus moves. Off (default): nothing plays until tapped. Reduce motion: no autoplay, tap still plays. A card the person paused stays paused. |
 
 ## 4. Measurements to record
 

@@ -82,7 +82,8 @@ One slice per PR, each with tests. S1–S3 are pure Dart and need no device. Ord
 | S4 | `VideoPlaybackController` with `video_player`; inline player in the frame detail sheet for recordings (local files) | jezaku | Widget tests via fake; file-integrity checks unit-tested | Medium (plugin, file formats) |
 | S5a | AR object types and interaction rules (frame, model, mascot, milestone, direction arrow; intents, actions, dispatcher) — see `docs/AR_OBJECT_INTERACTION.md` | jezaku | Unit: types, registry, every dispatch rule | Low |
 | S5b | AR viewer: frame card play/pause through the dispatcher (done for local recordings). Opt-in muted autoplay waits for S15 (the setting) | jezaku | Widget tests; visibility tests prove hidden frames build no player | Medium (viewer perf) |
-| S6 | Idle-motion presets for 3D models on `ARAnimationPlayer`, with reduced-motion and tracking-loss pause | ar_engine + jezaku | Unit: preset keyframes, pause/resume; widget: reduced motion off switch | Low |
+| S6a | Idle-motion presets (`spin`, `bob`, `breathe`) and `ARIdleMotionController` in ar_engine, with reduced-motion and tracking-loss pause. Done; also fixes `ARAnimation.spin`, which never rotated | ar_engine | Unit: keyframes, clamping, rest-pose restore, controller state | Low |
+| S6b | Viewer wiring: give model, mascot and milestone objects an idle motion, driven by the system reduced-motion flag and placement quality | jezaku | Widget tests | Low |
 | S7 | `ARModelAnimationController` contract + `supportsModelAnimation` capability + test kit fake | ar_engine, ar_engine_testkit | Unit + testkit conformance | Low |
 | S8 | Android clip playback (skinning) behind the capability | ar_engine | Native unit where possible; **device validation required** | High |
 | S9 | iOS clip playback behind the capability | ar_engine | **Device validation required** | High |
@@ -119,7 +120,7 @@ Answered by the product owner on 2026-12-13. Where the answer left room, the rea
 | --- | --- | --- | --- |
 | S13 | Audio: capture, mute-by-default, spatial audio | jezaku + native | After S4 and S5 are validated on devices. |
 | S14 | Admin switch to enable/disable animated-model sources and video import | Backend + jezaku_admin | Default: curated catalog on, others off. |
-| S15 | Settings: autoplay opt-in toggle (default off) | jezaku | Small; feeds `PlaybackContext.autoplayEnabled`. |
+| S15 | Settings: autoplay opt-in toggle (default off) | jezaku | Small; feeds `PlaybackContext.autoplayEnabled`. Done: the toggle exists and the AR card reads it. |
 
 ## 7. Risks
 

@@ -45,6 +45,45 @@ void main() {
       expect(restored.nearbyNotifications, isTrue);
     });
 
+    test('video autoplay is off until the person turns it on', () async {
+      final preferences = await _preferences();
+      final first = _container(preferences);
+
+      expect(first.read(appSettingsProvider).autoplayVideos, isFalse);
+
+      first.read(appSettingsProvider.notifier).setAutoplayVideos(true);
+
+      expect(_container(preferences).read(appSettingsProvider).autoplayVideos,
+          isTrue);
+
+      first.read(appSettingsProvider.notifier).setAutoplayVideos(false);
+
+      expect(_container(preferences).read(appSettingsProvider).autoplayVideos,
+          isFalse);
+    });
+
+    test('a mistyped autoplay value is ignored and stays off', () async {
+      final preferences = await _preferences({
+        'jejaku.app_settings': '{"autoplayVideos": "yes"}',
+      });
+
+      expect(
+        _container(preferences).read(appSettingsProvider).autoplayVideos,
+        isFalse,
+      );
+    });
+
+    test('settings saved before autoplay existed still load', () async {
+      final preferences = await _preferences({
+        'jejaku.app_settings': '{"privateByDefault": true}',
+      });
+
+      final restored = _container(preferences).read(appSettingsProvider);
+
+      expect(restored.privateByDefault, isTrue);
+      expect(restored.autoplayVideos, isFalse);
+    });
+
     test('unblocking is remembered too', () async {
       final preferences = await _preferences();
       final first = _container(preferences);
