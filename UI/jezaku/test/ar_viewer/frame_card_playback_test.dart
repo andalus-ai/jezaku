@@ -3,6 +3,7 @@ import 'package:jejaku/features/ar_objects/services/builtin_spatial_types.dart';
 import 'package:jejaku/features/ar_objects/services/spatial_interaction_dispatcher.dart';
 import 'package:jejaku/features/ar_viewer/services/frame_card_playback.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
+import 'package:jejaku/features/playback/services/playback_policy.dart';
 import 'package:jezaku_ar/jezaku_ar.dart' show JejakuPlacementQuality;
 
 AnchorMemory _memory({AnchorMediaAttachment? attachment}) {
@@ -128,6 +129,62 @@ void main() {
     });
   });
 
+  group('shouldAutoplayFrameCard', () {
+    PlaybackDecision decision({
+      bool autoplay = true,
+      bool reducedMotion = false,
+      JejakuPlacementQuality quality = JejakuPlacementQuality.stable,
+    }) {
+      return decidePlayback(
+        frameCardPlaybackContext(
+          isFocused: true,
+          quality: quality,
+          appInForeground: true,
+          reducedMotion: reducedMotion,
+          autoplayEnabled: autoplay,
+        ),
+      );
+    }
+
+    bool should({
+      bool canPlay = true,
+      bool focused = true,
+      bool hasPlayer = false,
+      PlaybackDecision? by,
+    }) {
+      return shouldAutoplayFrameCard(
+        canPlayRecording: canPlay,
+        isFocused: focused,
+        hasPlayer: hasPlayer,
+        decision: by ?? decision(),
+      );
+    }
+
+    test('a focused, playable card with the setting on autoplays', () {
+      expect(should(), isTrue);
+    });
+
+    test('nothing autoplays when the setting is off', () {
+      expect(should(by: decision(autoplay: false)), isFalse);
+    });
+
+    test('nothing autoplays under reduced motion or unreliable placement',
+        () {
+      expect(should(by: decision(reducedMotion: true)), isFalse);
+      expect(
+        should(by: decision(quality: JejakuPlacementQuality.unreliable)),
+        isFalse,
+      );
+    });
+
+    test('not for an unfocused card, a card with nothing to play, or one '
+        'that already has a player', () {
+      expect(should(focused: false), isFalse);
+      expect(should(canPlay: false), isFalse);
+      expect(should(hasPlayer: true), isFalse);
+    });
+  });
+
   group('frameCardPlaybackContext', () {
     test('unreliable placement counts as unstable tracking', () {
       final context = frameCardPlaybackContext(
@@ -156,7 +213,7 @@ void main() {
       }
     });
 
-    test('autoplay stays off until the setting exists', () {
+    test('autoplay follows the setting and defaults to off', () {
       final context = frameCardPlaybackContext(
         isFocused: true,
         quality: JejakuPlacementQuality.stable,
@@ -166,6 +223,16 @@ void main() {
 
       expect(context.autoplayEnabled, isFalse);
       expect(context.isVisible, isTrue);
+      expect(
+        frameCardPlaybackContext(
+          isFocused: true,
+          quality: JejakuPlacementQuality.stable,
+          appInForeground: true,
+          reducedMotion: false,
+          autoplayEnabled: true,
+        ).autoplayEnabled,
+        isTrue,
+      );
     });
   });
 }
