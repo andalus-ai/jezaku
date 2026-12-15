@@ -838,14 +838,11 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final repairTile = find.byKey(const ValueKey('repair_media_storage_tile'));
     await tester.scrollUntilVisible(
-      repairTile,
+      find.byKey(const ValueKey('clear_cached_media_button')),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.ensureVisible(repairTile);
-    await tester.pumpAndSettle();
 
     expect(
       find.text(
@@ -854,6 +851,18 @@ void main() {
       ),
       findsOneWidget,
     );
+
+    // The repair tile sits below the storage tile; once it is in view the
+    // storage label above may scroll out of the built range, so check the
+    // label first.
+    final repairTile = find.byKey(const ValueKey('repair_media_storage_tile'));
+    await tester.scrollUntilVisible(
+      repairTile,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(repairTile);
+    await tester.pumpAndSettle();
 
     await tester.tap(repairTile);
     await tester.pumpAndSettle();
