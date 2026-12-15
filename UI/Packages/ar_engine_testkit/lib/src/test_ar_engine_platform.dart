@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:ar_engine/ar_engine.dart';
 
+import 'fake_model_animation_controller.dart';
+
 typedef TestArEngineNodeIdFactory = String Function(
   ARNode node,
   int existingNodeCount,
@@ -296,6 +298,23 @@ class TestArEnginePlatform extends ArEnginePlatform {
     await _planeController.close();
     await _anchorController.close();
     await _lightController.close();
+  }
+
+  /// Controllers handed out by [openModelAnimation], oldest first.
+  final List<FakeARModelAnimationController> modelAnimationControllers =
+      <FakeARModelAnimationController>[];
+
+  /// Hands out a [FakeARModelAnimationController] when [capabilities] says
+  /// model animation is supported, and `null` otherwise, like a real backend.
+  @override
+  Future<ARModelAnimationController?> openModelAnimation(
+    String nodeId,
+    List<ARModelAnimationClip> clips,
+  ) async {
+    if (!capabilities.supportsModelAnimation) return null;
+    final controller = FakeARModelAnimationController(clips);
+    modelAnimationControllers.add(controller);
+    return controller;
   }
 
   @override

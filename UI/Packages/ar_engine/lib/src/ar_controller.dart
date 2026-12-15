@@ -1,10 +1,13 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'animation/ar_model_animation_controller.dart';
 import 'ar_anchor.dart';
 import 'ar_camera.dart';
 import 'ar_capabilities.dart';
 import 'ar_hit_test.dart';
+import 'ar_model_animation_info.dart';
+import 'ar_model_asset.dart';
 import 'ar_node.dart';
 import 'ar_plane.dart';
 import 'ar_runtime_diagnostics.dart';
@@ -531,6 +534,37 @@ class ARController {
     final status = await _platform.getGeospatialStatus();
     _ensureActiveEpoch(epoch);
     return status;
+  }
+
+  /// Opens clip playback for the model on [nodeId].
+  ///
+  /// [asset] must declare clips (see `ARModelAsset.animationInfo`), otherwise
+  /// this throws [ArgumentError]. Throws [ARNotSupportedException] when the
+  /// backend cannot play model clips; check
+  /// `ARCapabilities.supportsModelAnimation` first to hide the controls. The
+  /// caller disposes the returned controller.
+  Future<ARModelAnimationController> openModelAnimation({
+    required String nodeId,
+    required ARModelAsset asset,
+  }) async {
+    final clips = asset.animationInfo?.clips ?? const <ARModelAnimationClip>[];
+    if (clips.isEmpty) {
+      throw ArgumentError.value(asset, 'asset', 'declares no animation clips');
+    }
+    final epoch = _activeEpoch();
+    final controller = await _platform.openModelAnimation(nodeId, clips);
+    try {
+      _ensureActiveEpoch(epoch);
+    } catch (_) {
+      await controller?.dispose();
+      rethrow;
+    }
+    if (controller == null) {
+      throw const ARNotSupportedException(
+        'Model animation is not supported by this backend.',
+      );
+    }
+    return controller;
   }
 
   /// Remove an anchor and all its attached nodes.
