@@ -2,11 +2,13 @@ import 'dart:typed_data';
 
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
+import '../animation/ar_model_animation_controller.dart';
 import '../ar_anchor.dart';
 import '../ar_camera.dart';
 import '../ar_capabilities.dart';
 import '../ar_controller.dart';
 import '../ar_hit_test.dart';
+import '../ar_model_animation_info.dart';
 import '../ar_node.dart';
 import '../ar_plane.dart';
 import '../ar_runtime_diagnostics.dart';
@@ -192,6 +194,20 @@ abstract class ArEnginePlatform extends PlatformInterface {
   /// the camera geospatial pose with its accuracy estimates.
   Future<ARGeospatialStatus> getGeospatialStatus() async =>
       const ARGeospatialStatus.unsupported();
+
+  // ─── Model animation ──────────────────────────────────────────────────────
+
+  /// Opens clip playback for the model on [nodeId], or returns `null` when
+  /// this backend cannot play model clips (the default).
+  ///
+  /// Backends that return a controller also report
+  /// `ARCapabilities.supportsModelAnimation`. The caller owns the controller
+  /// and disposes it.
+  Future<ARModelAnimationController?> openModelAnimation(
+    String nodeId,
+    List<ARModelAnimationClip> clips,
+  ) async =>
+      null;
 
   // ─── Nodes ────────────────────────────────────────────────────────────────
 

@@ -52,6 +52,7 @@ class ARCapabilities {
     this.supportsCloudAnchors = false,
     this.supportsSnapshotCapture = false,
     this.supportsRecordingEncode = false,
+    this.supportsModelAnimation = false,
   });
 
   const ARCapabilities.unsupported()
@@ -67,7 +68,8 @@ class ARCapabilities {
         supportsGeospatial = false,
         supportsCloudAnchors = false,
         supportsSnapshotCapture = false,
-        supportsRecordingEncode = false;
+        supportsRecordingEncode = false,
+        supportsModelAnimation = false;
 
   factory ARCapabilities.fromMap(Map<dynamic, dynamic>? map) {
     if (map == null) return const ARCapabilities.unsupported();
@@ -85,6 +87,7 @@ class ARCapabilities {
       supportsCloudAnchors: _bool(map, 'supportsCloudAnchors'),
       supportsSnapshotCapture: _bool(map, 'supportsSnapshotCapture'),
       supportsRecordingEncode: _bool(map, 'supportsRecordingEncode'),
+      supportsModelAnimation: _bool(map, 'supportsModelAnimation'),
     );
   }
 
@@ -101,6 +104,11 @@ class ARCapabilities {
   final bool supportsCloudAnchors;
   final bool supportsSnapshotCapture;
   final bool supportsRecordingEncode;
+
+  /// Whether the renderer can play the skeletal and morph-target clips a
+  /// glTF/GLB model declares (see `ARModelAnimationController`). When false,
+  /// apps hide clip controls and fall back to idle motion presets.
+  final bool supportsModelAnimation;
 
   bool get supportsAnyOcclusion => supportsSceneDepth || supportsHumanOcclusion;
 
@@ -121,6 +129,7 @@ class ARCapabilities {
         'supportsCloudAnchors': supportsCloudAnchors,
         'supportsSnapshotCapture': supportsSnapshotCapture,
         'supportsRecordingEncode': supportsRecordingEncode,
+        'supportsModelAnimation': supportsModelAnimation,
       };
 
   ARCapabilities copyWith({
@@ -137,6 +146,7 @@ class ARCapabilities {
     bool? supportsCloudAnchors,
     bool? supportsSnapshotCapture,
     bool? supportsRecordingEncode,
+    bool? supportsModelAnimation,
   }) =>
       ARCapabilities(
         isARSupported: isARSupported ?? this.isARSupported,
@@ -159,6 +169,8 @@ class ARCapabilities {
             supportsSnapshotCapture ?? this.supportsSnapshotCapture,
         supportsRecordingEncode:
             supportsRecordingEncode ?? this.supportsRecordingEncode,
+        supportsModelAnimation:
+            supportsModelAnimation ?? this.supportsModelAnimation,
       );
 
   /// Returns features from [config] that this backend cannot satisfy natively.
@@ -273,7 +285,8 @@ class ARCapabilities {
       supportsGeospatial == other.supportsGeospatial &&
       supportsCloudAnchors == other.supportsCloudAnchors &&
       supportsSnapshotCapture == other.supportsSnapshotCapture &&
-      supportsRecordingEncode == other.supportsRecordingEncode;
+      supportsRecordingEncode == other.supportsRecordingEncode &&
+      supportsModelAnimation == other.supportsModelAnimation;
 
   @override
   int get hashCode => Object.hash(
@@ -290,6 +303,7 @@ class ARCapabilities {
         supportsCloudAnchors,
         supportsSnapshotCapture,
         supportsRecordingEncode,
+        supportsModelAnimation,
       );
 
   @override
@@ -300,7 +314,8 @@ class ARCapabilities {
       'depth:$supportsSceneDepth human:$supportsHumanOcclusion '
       'body:$supportsBodyTracking geo:$supportsGeospatial '
       'cloud:$supportsCloudAnchors snapshot:$supportsSnapshotCapture '
-      'recording:$supportsRecordingEncode)';
+      'recording:$supportsRecordingEncode '
+      'modelAnimation:$supportsModelAnimation)';
 
   static bool _bool(Map<dynamic, dynamic> map, String key) =>
       map[key] as bool? ?? false;
