@@ -16,6 +16,7 @@ import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import tech.kayys.jezaku.auth.AuthContext;
+import tech.kayys.jezaku.auth.ServiceScopes;
 import tech.kayys.jezaku.media.MediaDtos.MediaLifecycleEventsResponse;
 import tech.kayys.jezaku.media.MediaDtos.MediaListResponse;
 import tech.kayys.jezaku.media.MediaDtos.MediaMemorySnapshotSyncResponse;
@@ -169,6 +170,17 @@ public class MediaResource {
     @Path("/events/memory-snapshots/checkpoint")
     public Uni<MediaSyncCheckpointResponse> updateMemorySnapshotCheckpoint(MediaSyncCheckpointRequest request) {
         return service.updateMemorySnapshotCheckpoint(request);
+    }
+
+    @GET
+    @Path("/moderation/queue")
+    public Uni<MediaDtos.MediaModerationQueueResponse> moderationQueue(
+            @QueryParam("moderationStatus") String moderationStatus,
+            @QueryParam("contentType") String contentType,
+            @QueryParam("purpose") String purpose,
+            @QueryParam("limit") Integer limit) {
+        AuthContext.requireService(requestContext, ServiceScopes.MEDIA_MODERATION_READ);
+        return service.moderationQueue(moderationStatus, contentType, purpose, limit);
     }
 
     @GET

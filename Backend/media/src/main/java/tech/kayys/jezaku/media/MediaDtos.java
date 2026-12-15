@@ -90,6 +90,20 @@ public final class MediaDtos {
             List<String> missingMediaIds) {
     }
 
+    /**
+     * One page of the moderation queue. {@code hasMore} says whether more
+     * items match than were returned.
+     */
+    public record MediaModerationQueueResponse(
+            String moderationStatus,
+            String contentType,
+            String purpose,
+            int limit,
+            int count,
+            boolean hasMore,
+            List<MediaResponse> items) {
+    }
+
     public record MediaListResponse(String ownerId, int count, List<MediaResponse> media) {
     }
 

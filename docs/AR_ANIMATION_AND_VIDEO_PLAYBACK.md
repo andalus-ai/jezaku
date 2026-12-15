@@ -91,6 +91,9 @@ One slice per PR, each with tests. S1–S3 are pure Dart and need no device. Ord
 | S10 | Web clip playback, or documented as unsupported | ar_engine | Browser smoke test | Medium/High |
 | S11 | Backend: nullable `durationMillis` / `posterMediaId` on upload, media and reference responses; durations over 60 s rejected; poster must be the owner's active image. Done. A video without a duration is still accepted (old clients), so requiring one is a later decision | Backend/media | Unit (MediaMapper, MediaUploadRules) | Low |
 | S12 | Video review in the admin console | jezaku_admin | Widget tests | Medium |
+| S11 | Backend: nullable `durationMillis` / `posterMediaId`, response mapping, tests | Backend/media | Unit (MediaMapper) | Low |
+| S12a | Backend: `GET /media/moderation/queue` (pending by default, filter by content type and purpose, oldest first, service-only scope). Done | Backend/media | Unit (queue rules) + resource tests incl. a user token getting 403 | Low |
+| S12b | Admin console: media API client, review list with video preview, takedown through the existing moderation route. The admin app has no media client or screen yet, and no moderation contract was verified (see `admin-console-implementation-plan.md`), so this needs the gateway and an operator-auth decision first | jezaku_admin | Widget tests | Medium |
 
 Suggested first three PRs: S1, S3, S4. That gives users playback of their own recordings with the policy in place, before any native work.
 
