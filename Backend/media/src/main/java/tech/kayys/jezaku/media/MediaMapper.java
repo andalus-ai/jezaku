@@ -38,7 +38,9 @@ final class MediaMapper {
                 upload.moderationStatus(),
                 upload.expiresAt(),
                 upload.createdAt(),
-                upload.updatedAt());
+                upload.updatedAt(),
+                upload.durationMillis(),
+                upload.posterMediaId());
     }
 
     static MediaResponse toMediaResponse(MediaRecord record) {
@@ -55,7 +57,9 @@ final class MediaMapper {
                 record.status(),
                 record.moderationStatus(),
                 record.createdAt(),
-                record.updatedAt());
+                record.updatedAt(),
+                record.durationMillis(),
+                record.posterMediaId());
     }
 
     static MediaReferenceResponse toMediaReferenceResponse(MediaRecord record) {
@@ -71,7 +75,9 @@ final class MediaMapper {
                 record.contentType(),
                 memoryAttachable,
                 memoryAttachable && MODERATION_APPROVED.equals(record.moderationStatus()),
-                record.updatedAt());
+                record.updatedAt(),
+                record.durationMillis(),
+                record.posterMediaId());
     }
 
     static MediaLifecycleEventResponse toLifecycleEventResponse(MediaLifecycleEventRecord event) {

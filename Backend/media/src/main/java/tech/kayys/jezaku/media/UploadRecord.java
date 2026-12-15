@@ -19,7 +19,9 @@ record UploadRecord(
         String moderationStatus,
         Instant expiresAt,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        Long durationMillis,
+        String posterMediaId) {
     UploadRecord withCompletion(long byteSize, String checksumSha256, Instant updatedAt) {
         return new UploadRecord(
                 uploadId,
@@ -37,6 +39,8 @@ record UploadRecord(
                 moderationStatus,
                 expiresAt,
                 createdAt,
-                updatedAt);
+                updatedAt,
+                durationMillis,
+                posterMediaId);
     }
 }
