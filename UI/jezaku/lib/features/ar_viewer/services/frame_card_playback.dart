@@ -55,10 +55,24 @@ FrameTapResult resolveFrameTap({
   return FrameTapResult.focus;
 }
 
+/// Whether a card should start its recording by itself right now.
+///
+/// Only a focused card that can play, has no player yet (a person who paused
+/// stays paused) and whose context allows autoplay: the setting is on, no
+/// reduced-motion preference, tracking steady, app in the foreground.
+bool shouldAutoplayFrameCard({
+  required bool canPlayRecording,
+  required bool isFocused,
+  required bool hasPlayer,
+  required PlaybackDecision decision,
+}) {
+  return canPlayRecording && isFocused && !hasPlayer && decision.canAutoplay;
+}
+
 /// The playback context of a floating frame card.
 ///
-/// Autoplay is not available yet (it waits for the opt-in setting), so
-/// [autoplayEnabled] defaults to false; a tap is always an explicit start.
+/// [autoplayEnabled] is the person's opt-in setting (off unless they turned
+/// it on); a tap is always an explicit start and ignores it.
 /// Placement the app rates `unreliable` counts as unstable tracking: a
 /// running video pauses rather than playing on a card that is drifting.
 PlaybackContext frameCardPlaybackContext({

@@ -120,7 +120,7 @@ Answered by the product owner on 2026-12-13. Where the answer left room, the rea
 | --- | --- | --- | --- |
 | S13 | Audio: capture, mute-by-default, spatial audio | jezaku + native | After S4 and S5 are validated on devices. |
 | S14 | Admin switch to enable/disable animated-model sources and video import | Backend + jezaku_admin | Default: curated catalog on, others off. |
-| S15 | Settings: autoplay opt-in toggle (default off) | jezaku | Small; feeds `PlaybackContext.autoplayEnabled`. |
+| S15 | Settings: autoplay opt-in toggle (default off) | jezaku | Small; feeds `PlaybackContext.autoplayEnabled`. Done: the toggle exists and the AR card reads it. |
 
 ## 7. Risks
 

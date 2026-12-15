@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/features/ar_objects/services/builtin_spatial_types.dart';
 import 'package:jejaku/features/ar_objects/services/spatial_interaction_dispatcher.dart';
@@ -11,6 +12,7 @@ import 'package:jejaku/features/playback/models/playback_state.dart';
 import 'package:jejaku/features/playback/services/playback_policy.dart';
 import 'package:jejaku/features/playback/services/video_playback_controller.dart';
 import 'package:jejaku/features/playback/states/playback_providers.dart';
+import 'package:jejaku/features/settings/states/settings_providers.dart';
 import 'package:jejaku/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -60,6 +62,7 @@ class _ARAnchorBubbleState extends ConsumerState<ARAnchorBubble>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _scheduleAutoplay();
   }
 
   @override
@@ -74,6 +77,7 @@ class _ARAnchorBubbleState extends ConsumerState<ARAnchorBubble>
   void didUpdateWidget(ARAnchorBubble oldWidget) {
     super.didUpdateWidget(oldWidget);
     final lostFocus = oldWidget.isFocused && !widget.isFocused;
+    final gainedFocus = !oldWidget.isFocused && widget.isFocused;
     final otherFile = oldWidget.anchor.memory.mediaAttachment?.filePath !=
         widget.anchor.memory.mediaAttachment?.filePath;
     if (lostFocus || otherFile) {
@@ -81,6 +85,9 @@ class _ARAnchorBubbleState extends ConsumerState<ARAnchorBubble>
     } else if (_player != null && !_decision().canContinue) {
       // Placement turned unreliable while playing: pause, do not drop it.
       _player!.pause();
+    }
+    if (gainedFocus || otherFile) {
+      _scheduleAutoplay();
     }
   }
 
@@ -109,8 +116,28 @@ class _ARAnchorBubbleState extends ConsumerState<ARAnchorBubble>
         quality: widget.anchor.projection.quality,
         appInForeground: _inForeground,
         reducedMotion: MediaQuery.disableAnimationsOf(context),
+        autoplayEnabled: ref.read(appSettingsProvider).autoplayVideos,
       ),
     );
+  }
+
+  /// Starts the recording by itself when the person opted in and the policy
+  /// allows it. Runs after the frame so it never changes state mid-build.
+  void _scheduleAutoplay() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      final start = shouldAutoplayFrameCard(
+        canPlayRecording: _canPlay,
+        isFocused: widget.isFocused,
+        hasPlayer: _player != null,
+        decision: _decision(),
+      );
+      if (start) {
+        _startPlayer();
+      }
+    });
   }
 
   void _handleTap() {
@@ -142,19 +169,23 @@ class _ARAnchorBubbleState extends ConsumerState<ARAnchorBubble>
       return;
     }
     if (player == null) {
-      final attachment = widget.anchor.memory.mediaAttachment;
-      final created = VideoPlaybackController(
-        path: attachment!.filePath!,
-        slotId: widget.anchor.memory.id,
-        createPort: ref.read(videoPlayerPortFactoryProvider),
-        probe: ref.read(videoFileProbeProvider),
-        budget: ref.read(playbackBudgetProvider),
-      );
-      setState(() => _player = created);
-      created.play();
+      _startPlayer();
     } else {
       player.play();
     }
+  }
+
+  void _startPlayer() {
+    final attachment = widget.anchor.memory.mediaAttachment;
+    final created = VideoPlaybackController(
+      path: attachment!.filePath!,
+      slotId: widget.anchor.memory.id,
+      createPort: ref.read(videoPlayerPortFactoryProvider),
+      probe: ref.read(videoFileProbeProvider),
+      budget: ref.read(playbackBudgetProvider),
+    );
+    setState(() => _player = created);
+    created.play();
   }
 
   @override
@@ -172,6 +203,14 @@ class _ARAnchorBubbleState extends ConsumerState<ARAnchorBubble>
     );
     final l10n = context.l10n;
     final canPlayNow = _canPlay && widget.isFocused;
+    ref.listen<bool>(
+      appSettingsProvider.select((settings) => settings.autoplayVideos),
+      (previous, next) {
+        if (next) {
+          _scheduleAutoplay();
+        }
+      },
+    );
 
     return Semantics(
       button: true,
