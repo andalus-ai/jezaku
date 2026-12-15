@@ -6610,6 +6610,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Settings'), findsOneWidget);
+    // Family safety sits below the notification, privacy and video sections.
+    await _scrollIntoTapZone(
+      tester,
+      find.byKey(const ValueKey('guardian_digest_switch')),
+    );
     expect(find.text('Family safety'), findsOneWidget);
     expect(find.text('Location boundary alerts'), findsOneWidget);
     expect(find.text('Weekly guardian digest'), findsOneWidget);
@@ -6630,6 +6635,10 @@ void main() {
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
 
+    await _scrollIntoTapZone(
+      tester,
+      find.byKey(const ValueKey('guardian_digest_switch')),
+    );
     final reopenedDigestSwitch = find.descendant(
       of: find.byKey(const ValueKey('guardian_digest_switch')),
       matching: find.byType(Switch),

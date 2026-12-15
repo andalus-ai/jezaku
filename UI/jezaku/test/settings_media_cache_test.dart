@@ -523,6 +523,8 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(arCacheTile);
+    await tester.pumpAndSettle();
 
     expect(find.text('AR diagnostics cache'), findsOneWidget);
     expect(
@@ -836,11 +838,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    final repairTile = find.byKey(const ValueKey('repair_media_storage_tile'));
     await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('clear_cached_media_button')),
+      repairTile,
       300,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(repairTile);
+    await tester.pumpAndSettle();
 
     expect(
       find.text(
@@ -850,7 +855,7 @@ void main() {
       findsOneWidget,
     );
 
-    await tester.tap(find.byKey(const ValueKey('repair_media_storage_tile')));
+    await tester.tap(repairTile);
     await tester.pumpAndSettle();
 
     expect(find.text('Media storage diagnostics'), findsOneWidget);
