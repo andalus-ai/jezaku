@@ -55,11 +55,15 @@ class ARIdleMotionController {
     if (!_reducedMotion) _run(entry);
   }
 
-  /// Stop the motion on [nodeId] and put its animated channel back at rest.
-  void stop(String nodeId) {
+  /// Stop the motion on [nodeId].
+  ///
+  /// The animated channel is put back at rest unless [restoreRest] is false.
+  /// Pass false when the node is gone or was just replaced by the scene, so
+  /// the old rest pose is not pushed over the new one.
+  void stop(String nodeId, {bool restoreRest = true}) {
     final entry = _entries.remove(nodeId);
     if (entry == null) return;
-    _halt(entry);
+    _halt(entry, restoreRest: restoreRest);
   }
 
   /// Set the system reduced-motion preference.
@@ -112,11 +116,12 @@ class ARIdleMotionController {
     if (!_trackingStable) _player.pause(animation.id);
   }
 
-  void _halt(_Entry entry) {
+  void _halt(_Entry entry, {bool restoreRest = true}) {
     if (!entry.running) return;
     entry.running = false;
     if (_player.isDisposed) return;
     _player.stop(entry.animationId);
+    if (!restoreRest) return;
     final current = _player.getTracked(entry.rest.id) ?? entry.rest;
     final restored = entry.motion.restoreRest(current, entry.rest);
     _player.trackNode(restored);
