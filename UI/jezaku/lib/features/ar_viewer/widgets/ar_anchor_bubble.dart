@@ -1,3 +1,4 @@
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/features/ar_objects/services/builtin_spatial_types.dart';
 import 'package:jejaku/features/ar_objects/services/spatial_interaction_dispatcher.dart';
