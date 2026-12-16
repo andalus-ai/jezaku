@@ -78,10 +78,24 @@ abstract final class OutboxPresentation {
         ),
       OutboxHold.unsupported => const OutboxStatusView(
           title: 'Cannot be sent yet',
-          detail: 'Only frames with a photo are sent for now. Recordings and '
+          detail: 'Only frames with a photo or a recording are sent for now. '
               '3D objects stay on this device.',
           canSendNow: false,
           canRetry: false,
+        ),
+      OutboxHold.videoTooLong => const OutboxStatusView(
+          title: 'Video is too long to publish',
+          detail: 'Published videos are at most 30 seconds, or 60 seconds if '
+              'you allow longer videos. It stays on this device.',
+          canSendNow: false,
+          canRetry: true,
+        ),
+      OutboxHold.videoNotReady => const OutboxStatusView(
+          title: 'Video is not ready to send',
+          detail: 'The recording file, its length or its cover image is '
+              'missing. It stays on this device.',
+          canSendNow: false,
+          canRetry: true,
         ),
     };
   }
@@ -89,7 +103,10 @@ abstract final class OutboxPresentation {
   /// The local sync status a frame should show for [entry].
   static AnchorSyncStatus syncStatusFor(OutboxEntry entry) {
     final hold = entry.hold;
-    if (hold == OutboxHold.rejected || hold == OutboxHold.unsupported) {
+    if (hold == OutboxHold.rejected ||
+        hold == OutboxHold.unsupported ||
+        hold == OutboxHold.videoTooLong ||
+        hold == OutboxHold.videoNotReady) {
       return AnchorSyncStatus.failed;
     }
     return AnchorSyncStatus.queued;

@@ -33,7 +33,15 @@ enum OutboxHold {
   rejected(retries: false),
 
   /// This kind of frame cannot be uploaded yet (for example a recording).
-  unsupported(retries: false);
+  unsupported(retries: false),
+
+  /// The recording is longer than the published limit. Shorter, or allowing
+  /// longer videos in Settings, lets it go.
+  videoTooLong(retries: false),
+
+  /// The recording cannot be sent as it is: its file is missing or not an MP4,
+  /// its length is unknown, or there is no still frame for it yet.
+  videoNotReady(retries: false);
 
   const OutboxHold({required this.retries});
 

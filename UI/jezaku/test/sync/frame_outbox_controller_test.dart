@@ -122,7 +122,7 @@ void main() {
     expect(storedFrame(container, memory.id).syncStatus, AnchorSyncStatus.queued);
   });
 
-  test('a recording stays on the device and shows as not sent', () async {
+  test('a recording without a local file stays on the device, not sent', () async {
     final publisher = OutboxTestPublisher();
     final container = outboxContainer(publisher: publisher);
 
@@ -134,7 +134,7 @@ void main() {
           .read(frameOutboxControllerProvider)
           .entryFor(memory.id)
           ?.hold,
-      OutboxHold.unsupported,
+      OutboxHold.videoNotReady,
     );
     expect(publisher.created, isEmpty);
     expect(storedFrame(container, memory.id).syncStatus, AnchorSyncStatus.failed);

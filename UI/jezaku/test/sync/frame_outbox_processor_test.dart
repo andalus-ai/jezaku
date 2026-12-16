@@ -26,6 +26,17 @@ class _FakePublisher implements FramePublisher {
     return 'media-$uploads';
   }
 
+  Object? videoError;
+
+  @override
+  Future<String> uploadVideo(FrameVideo video, {required String ownerId}) async {
+    calls.add('upload-video');
+    if (videoError != null) {
+      throw videoError!;
+    }
+    return 'media-video';
+  }
+
   @override
   Future<MediaReview> reviewOf(String mediaId) async {
     calls.add('review');
@@ -57,6 +68,8 @@ FramePublishJob _job(
   String id, {
   String visibility = 'friends',
   bool withPhoto = true,
+  FrameVideo? video,
+  VideoPublishRefusal? refusal,
 }) {
   return FramePublishJob(
     memoryId: id,
@@ -74,8 +87,21 @@ FramePublishJob _job(
             contentType: 'image/jpeg',
           )
         : null,
+    video: video,
+    videoRefusal: refusal,
   );
 }
+
+FrameVideo _video() => FrameVideo(
+      filePath: '/rec/clip.mp4',
+      fileName: 'clip.mp4',
+      durationMillis: 12000,
+      poster: FramePhoto(
+        bytes: Uint8List.fromList([0xFF, 0xD8, 0xFF, 1]),
+        fileName: 'clip-poster.jpg',
+        contentType: 'image/jpeg',
+      ),
+    );
 
 const _network = ApiFailure(ApiFailureReason.network);
 
@@ -110,8 +136,20 @@ class _Rig {
   DateTime now = DateTime.utc(2026, 11, 26, 9);
   late final FrameOutboxProcessor processor;
 
-  Future<void> add(String id, {String visibility = 'friends', bool photo = true}) {
-    jobs.jobs[id] = _job(id, visibility: visibility, withPhoto: photo);
+  Future<void> add(
+    String id, {
+    String visibility = 'friends',
+    bool photo = true,
+    FrameVideo? video,
+    VideoPublishRefusal? refusal,
+  }) {
+    jobs.jobs[id] = _job(
+      id,
+      visibility: visibility,
+      withPhoto: photo,
+      video: video,
+      refusal: refusal,
+    );
     return processor.enqueue(id);
   }
 
@@ -420,6 +458,75 @@ void main() {
       expect(summary.stoppedBy, isNull);
       expect(rig.published.keys, ['b']);
       expect(rig.publisher.uploads, 1);
+    });
+
+    test('a recording goes out as a video, then review and frame', () async {
+      final rig = _Rig();
+      await rig.add('clip', photo: false, video: _video());
+
+      final summary = await rig.processor.run(userId: 'u-1');
+
+      expect(rig.publisher.calls, ['upload-video', 'review', 'create:clip']);
+      expect(summary.published, 1);
+      expect(rig.published, {'clip': 'srv-clip'});
+    });
+
+    test('a recording held back says why and does not stop other frames',
+        () async {
+      final cases = <VideoPublishRefusal, OutboxHold>{
+        VideoPublishRefusal.tooLong: OutboxHold.videoTooLong,
+        VideoPublishRefusal.overCeiling: OutboxHold.videoTooLong,
+        VideoPublishRefusal.unknownLength: OutboxHold.videoNotReady,
+        VideoPublishRefusal.notAVideoFile: OutboxHold.videoNotReady,
+        VideoPublishRefusal.noPoster: OutboxHold.videoNotReady,
+      };
+      for (final entry in cases.entries) {
+        final rig = _Rig();
+        await rig.add('clip', photo: false, refusal: entry.key);
+        await rig.add('b');
+
+        final summary = await rig.processor.run(userId: 'u-1');
+
+        expect(rig.entry('clip').hold, entry.value, reason: '${entry.key}');
+        expect(summary.stoppedBy, isNull, reason: '${entry.key}');
+        expect(rig.published.keys, ['b'], reason: '${entry.key}');
+        expect(rig.publisher.calls, isNot(contains('upload-video')));
+      }
+    });
+
+    test('a recording that is gone from the device is held, not retried',
+        () async {
+      final rig = _Rig();
+      rig.publisher.videoError = const FrameVideoUnreadable('/gone.mp4');
+      await rig.add('clip', photo: false, video: _video());
+
+      final summary = await rig.processor.run(userId: 'u-1');
+
+      expect(rig.entry('clip').hold, OutboxHold.videoNotReady);
+      expect(rig.entry('clip').nextAttemptAt, isNull);
+      expect(summary.stoppedBy, isNull);
+      expect(rig.publisher.creates, 0);
+    });
+
+    test('a video upload that fails on the network waits like a photo',
+        () async {
+      final rig = _Rig();
+      rig.publisher.videoError = _network;
+      await rig.add('clip', photo: false, video: _video());
+
+      final summary = await rig.processor.run(userId: 'u-1');
+
+      expect(rig.entry('clip').hold, OutboxHold.offline);
+      expect(summary.stoppedBy, OutboxHold.offline);
+    });
+
+    test('a photo wins when a job has both', () async {
+      final rig = _Rig();
+      await rig.add('both', video: _video());
+
+      await rig.processor.run(userId: 'u-1');
+
+      expect(rig.publisher.calls.first, 'upload');
     });
 
     test('"discard" gives up the upload', () async {

@@ -62,6 +62,51 @@ void main() {
           isFalse);
     });
 
+    test('longer videos are off until the person allows them', () async {
+      final preferences = await _preferences();
+      final first = _container(preferences);
+
+      expect(first.read(appSettingsProvider).allowLongerVideos, isFalse);
+
+      first.read(appSettingsProvider.notifier).setAllowLongerVideos(true);
+
+      expect(
+        _container(preferences).read(appSettingsProvider).allowLongerVideos,
+        isTrue,
+      );
+
+      first.read(appSettingsProvider.notifier).setAllowLongerVideos(false);
+
+      expect(
+        _container(preferences).read(appSettingsProvider).allowLongerVideos,
+        isFalse,
+      );
+    });
+
+    test('a mistyped longer-videos value is ignored and stays off', () async {
+      final preferences = await _preferences({
+        'jejaku.app_settings': '{"allowLongerVideos": 1}',
+      });
+
+      expect(
+        _container(preferences).read(appSettingsProvider).allowLongerVideos,
+        isFalse,
+      );
+    });
+
+    test('allowing longer videos leaves autoplay alone', () async {
+      final preferences = await _preferences({
+        'jejaku.app_settings': '{"autoplayVideos": true}',
+      });
+      final container = _container(preferences);
+
+      container.read(appSettingsProvider.notifier).setAllowLongerVideos(true);
+
+      final restored = _container(preferences).read(appSettingsProvider);
+      expect(restored.autoplayVideos, isTrue);
+      expect(restored.allowLongerVideos, isTrue);
+    });
+
     test('a mistyped autoplay value is ignored and stays off', () async {
       final preferences = await _preferences({
         'jejaku.app_settings': '{"autoplayVideos": "yes"}',

@@ -112,6 +112,35 @@ void main() {
     });
   });
 
+  group('videos', () {
+    test('too long says the limit and that it stays on the device', () {
+      final view = _view(_entry(hold: OutboxHold.videoTooLong));
+      expect(view.title, 'Video is too long to publish');
+      expect(view.detail, contains('30 seconds'));
+      expect(view.detail, contains('stays on this device'));
+      expect(view.canRetry, isTrue);
+      expect(view.canSendNow, isFalse);
+    });
+
+    test('not ready says what is missing', () {
+      final view = _view(_entry(hold: OutboxHold.videoNotReady));
+      expect(view.title, 'Video is not ready to send');
+      expect(view.detail, contains('cover image'));
+      expect(view.canRetry, isTrue);
+      expect(view.canSendNow, isFalse);
+    });
+
+    test('both show as failed on the frame', () {
+      for (final hold in [OutboxHold.videoTooLong, OutboxHold.videoNotReady]) {
+        expect(
+          OutboxPresentation.syncStatusFor(_entry(hold: hold)),
+          AnchorSyncStatus.failed,
+          reason: '$hold',
+        );
+      }
+    });
+  });
+
   group('syncStatusFor', () {
     test('only frames that need the person show as failed', () {
       expect(

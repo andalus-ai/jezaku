@@ -16,7 +16,12 @@ class AppSettings {
     this.defaultFrameLookId = 'classic',
     this.defaultFrameColorValue,
     this.autoplayVideos = false,
+    this.allowLongerVideos = false,
   });
+
+  /// Publish recordings longer than the default 30 seconds, up to the 60
+  /// second ceiling. Opt-in: without it a longer recording stays on the device.
+  final bool allowLongerVideos;
 
   /// Play the focused frame's recording by itself (muted). Opt-in: a person
   /// who never turns it on only ever plays videos with an explicit tap.
@@ -62,6 +67,7 @@ class AppSettings {
       'defaultFrameLook': defaultFrameLookId,
       'defaultFrameColor': defaultFrameColorValue,
       'autoplayVideos': autoplayVideos,
+      'allowLongerVideos': allowLongerVideos,
     };
   }
 
@@ -103,6 +109,8 @@ class AppSettings {
           flag('profileDiscoverable', fallback.profileDiscoverable),
       blockedAccounts: List.unmodifiable(blocked),
       autoplayVideos: flag('autoplayVideos', fallback.autoplayVideos),
+      allowLongerVideos:
+          flag('allowLongerVideos', fallback.allowLongerVideos),
       defaultFrameLookId: json['defaultFrameLook'] is String
           ? json['defaultFrameLook']! as String
           : fallback.defaultFrameLookId,
@@ -129,9 +137,11 @@ class AppSettings {
     String? defaultFrameLookId,
     Object? defaultFrameColorValue = _keep,
     bool? autoplayVideos,
+    bool? allowLongerVideos,
   }) {
     return AppSettings(
       autoplayVideos: autoplayVideos ?? this.autoplayVideos,
+      allowLongerVideos: allowLongerVideos ?? this.allowLongerVideos,
       nearbyNotifications: nearbyNotifications ?? this.nearbyNotifications,
       privateByDefault: privateByDefault ?? this.privateByDefault,
       highAccuracyMode: highAccuracyMode ?? this.highAccuracyMode,

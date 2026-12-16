@@ -181,11 +181,15 @@ class FrameOutboxProcessor {
     try {
       if (entry.stage == OutboxStage.queued) {
         final photo = job.photo;
-        if (photo == null) {
-          await _replace(entry.copyWith(hold: OutboxHold.unsupported));
-          return const _SendOutcome(hold: OutboxHold.unsupported);
+        final video = job.video;
+        final unsent = photo == null && video == null ? _holdFor(job) : null;
+        if (unsent != null) {
+          await _replace(entry.copyWith(hold: unsent));
+          return _SendOutcome(hold: unsent);
         }
-        final mediaId = await _publisher.uploadPhoto(photo, ownerId: userId);
+        final mediaId = photo != null
+            ? await _publisher.uploadPhoto(photo, ownerId: userId)
+            : await _publisher.uploadVideo(video!, ownerId: userId);
         entry = entry.copyWith(
           stage: OutboxStage.mediaUploaded,
           mediaId: mediaId,
@@ -247,8 +251,24 @@ class FrameOutboxProcessor {
     }
   }
 
+  /// Why a job with nothing to upload waits.
+  static OutboxHold _holdFor(FramePublishJob job) {
+    return switch (job.videoRefusal) {
+      null => OutboxHold.unsupported,
+      VideoPublishRefusal.tooLong => OutboxHold.videoTooLong,
+      VideoPublishRefusal.overCeiling => OutboxHold.videoTooLong,
+      VideoPublishRefusal.unknownLength ||
+      VideoPublishRefusal.notAVideoFile ||
+      VideoPublishRefusal.noPoster =>
+        OutboxHold.videoNotReady,
+    };
+  }
+
   /// Maps a failed call to the reason the frame has to wait.
   static OutboxHold classify(Object error) {
+    if (error is FrameVideoUnreadable) {
+      return OutboxHold.videoNotReady;
+    }
     if (error is! ApiFailure) {
       // An answer we could not read: keep the frame and try again later.
       return OutboxHold.serverBusy;

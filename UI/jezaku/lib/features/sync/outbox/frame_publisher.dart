@@ -15,6 +15,66 @@ class FramePhoto {
   final String contentType;
 }
 
+/// The recording of a frame, ready to upload as a video.
+///
+/// The bytes are not held here (a minute of video is large); the publisher
+/// reads [filePath] when it uploads.
+class FrameVideo {
+  const FrameVideo({
+    required this.filePath,
+    required this.fileName,
+    required this.durationMillis,
+    required this.poster,
+  });
+
+  /// Where the recording is on this device.
+  final String filePath;
+
+  /// The name sent to the media service, such as `memory-1.mp4`.
+  final String fileName;
+
+  /// Length in milliseconds, already checked against the product limits
+  /// (1 to 60000).
+  final int durationMillis;
+
+  /// The still shown before the video plays. Required: other people see the
+  /// frame through it.
+  final FramePhoto poster;
+
+  /// The only video type the media service accepts.
+  String get contentType => 'video/mp4';
+}
+
+/// Why a recording is not sent as a video.
+enum VideoPublishRefusal {
+  /// Longer than the published limit and the person has not allowed longer.
+  tooLong,
+
+  /// Longer than the 60 s ceiling, which nothing lifts.
+  overCeiling,
+
+  /// The length is not known, so it cannot be checked against the limits.
+  unknownLength,
+
+  /// No local file, or it is not an MP4.
+  notAVideoFile,
+
+  /// No still frame is available yet to stand in for the video.
+  noPoster,
+}
+
+/// The recording could not be read from this device when it was time to send
+/// it (deleted, moved or empty). Not a network problem: trying again later
+/// does not help until the file is back.
+class FrameVideoUnreadable implements Exception {
+  const FrameVideoUnreadable(this.path);
+
+  final String path;
+
+  @override
+  String toString() => 'FrameVideoUnreadable($path)';
+}
+
 /// What the media service says about an uploaded photo.
 enum MediaReview {
   /// Cleared: a public frame may use it.
@@ -40,6 +100,8 @@ class FramePublishJob {
     required this.frameStyle,
     required this.capturedAt,
     this.photo,
+    this.video,
+    this.videoRefusal,
     this.caption = '',
     this.altitudeMeters,
     this.headingDegrees,
@@ -69,6 +131,15 @@ class FramePublishJob {
   /// yet (a recording or a 3D object).
   final FramePhoto? photo;
 
+  /// The recording to upload when the frame has one that may be published.
+  /// Never set together with [photo].
+  final FrameVideo? video;
+
+  /// Why a recording is held back, when the frame has one that may not be
+  /// published (see [VideoPublishRefusal]). Null when [video] is set or the
+  /// frame has no recording.
+  final VideoPublishRefusal? videoRefusal;
+
   final String caption;
   final double? altitudeMeters;
   final double? headingDegrees;
@@ -84,6 +155,11 @@ class FramePublishJob {
 abstract interface class FramePublisher {
   /// Uploads [photo] for [ownerId] and returns its media id.
   Future<String> uploadPhoto(FramePhoto photo, {required String ownerId});
+
+  /// Uploads the poster, then [video] with its length and poster, for
+  /// [ownerId] and returns the video's media id. Throws
+  /// [FrameVideoUnreadable] when the file is gone.
+  Future<String> uploadVideo(FrameVideo video, {required String ownerId});
 
   Future<MediaReview> reviewOf(String mediaId);
 

@@ -28,12 +28,18 @@ class MediaApi {
   final Dio _storageDio;
 
   /// Reserves an upload slot (`POST /media/uploads`).
+  ///
+  /// For a video, [durationMillis] (1 to 60000) and [posterMediaId] (an image
+  /// the same person already uploaded) tell the service how long it is and
+  /// which frame stands in for it before it plays.
   Future<UploadSlot> createUpload({
     required String ownerId,
     required String fileName,
     required String contentType,
     required int byteSize,
     String purpose = 'memory_photo',
+    int? durationMillis,
+    String? posterMediaId,
   }) async {
     final body = await postJson(
       _dio,
@@ -44,6 +50,11 @@ class MediaApi {
         'contentType': contentType,
         'byteSize': byteSize,
         'purpose': purpose,
+        // Video only; the service refuses them on other content types and
+        // caps the duration at 60 s. Left out entirely when not given so a
+        // photo upload is byte-for-byte what it was.
+        if (durationMillis != null) 'durationMillis': durationMillis,
+        if (posterMediaId != null) 'posterMediaId': posterMediaId,
       },
     );
     if (body is! Map) {

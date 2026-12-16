@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/home/models/frame_audience.dart';
 import 'package:jejaku/features/sync/outbox/frame_publish_job_mapper.dart';
+import 'package:jejaku/features/sync/outbox/frame_publisher.dart';
 
 final _jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10]);
 final _png = Uint8List.fromList(
@@ -230,6 +231,135 @@ void main() {
         final media = AnchorMediaAttachment(type: type, bytes: _png);
         expect(FramePublishJobMapper.photoOf(_memory(media: media)), isNotNull);
       }
+    });
+  });
+
+  group('FramePublishJobMapper.videoOf', () {
+    AnchorMemory recording({
+      String? filePath = '/rec/clip.mp4',
+      String? format = 'mp4',
+      Duration? duration = const Duration(seconds: 12),
+    }) =>
+        _memory(
+          media: AnchorMediaAttachment(
+            type: AnchorMediaType.arRecording,
+            filePath: filePath,
+            outputFormat: format,
+            duration: duration,
+          ),
+        );
+
+    test('a short mp4 with a poster is a video', () {
+      final result = FramePublishJobMapper.videoOf(
+        recording(duration: const Duration(milliseconds: 12000, microseconds: 400)),
+        posterBytes: _jpeg,
+      );
+
+      expect(result.refusal, isNull);
+      final video = result.video!;
+      expect(video.filePath, '/rec/clip.mp4');
+      expect(video.fileName, 'frame-1.mp4');
+      expect(video.durationMillis, 12001);
+      expect(video.contentType, 'video/mp4');
+      expect(video.poster.contentType, 'image/jpeg');
+      expect(video.poster.fileName, 'frame-1-poster.jpg');
+    });
+
+    test('an undeclared format is accepted; the file header is checked later',
+        () {
+      expect(
+        FramePublishJobMapper.videoOf(recording(format: null), posterBytes: _jpeg)
+            .video,
+        isNotNull,
+      );
+    });
+
+    test('refusals say why', () {
+      VideoPublishRefusal? why(AnchorMemory m, {bool longer = false}) =>
+          FramePublishJobMapper.videoOf(
+            m,
+            allowLongerVideos: longer,
+            posterBytes: _jpeg,
+          ).refusal;
+
+      expect(why(recording(filePath: null)), VideoPublishRefusal.notAVideoFile);
+      expect(why(recording(filePath: '  ')), VideoPublishRefusal.notAVideoFile);
+      expect(why(recording(format: 'mov')), VideoPublishRefusal.notAVideoFile);
+      expect(why(recording(duration: null)), VideoPublishRefusal.unknownLength);
+      expect(
+        why(recording(duration: Duration.zero)),
+        VideoPublishRefusal.unknownLength,
+      );
+      expect(
+        why(recording(duration: const Duration(seconds: 31))),
+        VideoPublishRefusal.tooLong,
+      );
+      expect(
+        why(recording(duration: const Duration(seconds: 61)), longer: true),
+        VideoPublishRefusal.overCeiling,
+      );
+    });
+
+    test('allowing longer videos lets up to 60 s through', () {
+      final memory = recording(duration: const Duration(seconds: 45));
+
+      expect(
+        FramePublishJobMapper.videoOf(memory, posterBytes: _jpeg).refusal,
+        VideoPublishRefusal.tooLong,
+      );
+      expect(
+        FramePublishJobMapper.videoOf(
+          memory,
+          allowLongerVideos: true,
+          posterBytes: _jpeg,
+        ).video?.durationMillis,
+        45000,
+      );
+    });
+
+    test('without a usable poster the recording is held back', () {
+      for (final poster in [
+        null,
+        Uint8List(0),
+        Uint8List.fromList([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]),
+      ]) {
+        expect(
+          FramePublishJobMapper.videoOf(recording(), posterBytes: poster).refusal,
+          VideoPublishRefusal.noPoster,
+        );
+      }
+    });
+
+    test('photos and frames without media have no video and no refusal', () {
+      final photo = FramePublishJobMapper.videoOf(
+        _memory(media: _photo(_jpeg)),
+        posterBytes: _jpeg,
+      );
+      final none = FramePublishJobMapper.videoOf(_memory(), posterBytes: _jpeg);
+
+      expect(photo.video, isNull);
+      expect(photo.refusal, isNull);
+      expect(none.video, isNull);
+      expect(none.refusal, isNull);
+    });
+
+    test('fromMemory carries the video or the refusal into the job', () {
+      final ready = FramePublishJobMapper.fromMemory(
+        recording(),
+        ownerId: 'u-1',
+        posterBytes: _jpeg,
+      );
+      final held = FramePublishJobMapper.fromMemory(
+        recording(duration: const Duration(seconds: 50)),
+        ownerId: 'u-1',
+        posterBytes: _jpeg,
+      );
+
+      expect(ready.photo, isNull);
+      expect(ready.video, isNotNull);
+      expect(ready.videoRefusal, isNull);
+      expect(held.video, isNull);
+      expect(held.videoRefusal, VideoPublishRefusal.tooLong);
     });
   });
 }
