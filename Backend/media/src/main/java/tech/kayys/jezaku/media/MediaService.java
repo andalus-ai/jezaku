@@ -343,6 +343,30 @@ public class MediaService {
         });
     }
 
+    public Uni<MediaDtos.MediaModerationQueueResponse> moderationQueue(
+            String moderationStatus, String contentType, String purpose, Integer limit) {
+        return Uni.createFrom().item(() -> {
+            String status = MediaModerationQueue.normalizeModerationStatus(moderationStatus);
+            String type = MediaModerationQueue.normalizeContentType(contentType);
+            String normalizedPurpose = MediaModerationQueue.normalizePurpose(purpose);
+            int normalizedLimit = MediaModerationQueue.normalizeLimit(limit);
+            List<MediaRecord> matching = MediaModerationQueue.select(
+                    repository.findAllMedia(), status, type, normalizedPurpose);
+            List<MediaResponse> items = matching.stream()
+                    .limit(normalizedLimit)
+                    .map(MediaMapper::toMediaResponse)
+                    .toList();
+            return new MediaDtos.MediaModerationQueueResponse(
+                    status,
+                    type,
+                    normalizedPurpose,
+                    normalizedLimit,
+                    items.size(),
+                    matching.size() > normalizedLimit,
+                    items);
+        });
+    }
+
     public Uni<Void> delete(String mediaId, String ownerId) {
         return Uni.createFrom().item(() -> {
             MediaRecord record = requireMedia(mediaId);
