@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/sync/outbox/anchor_memory_job_source.dart';
+import 'package:jejaku/features/sync/outbox/frame_publisher.dart';
 
 final _jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10]);
 
@@ -97,5 +98,61 @@ void main() {
     final job = source.jobFor('a', ownerId: 'u-1');
     expect(job, isNotNull);
     expect(job!.photo, isNull);
+  });
+
+  group('recordings', () {
+    AnchorMemory clip() => _memory(
+          'rec',
+          media: const AnchorMediaAttachment(
+            type: AnchorMediaType.arRecording,
+            filePath: '/rec/clip.mp4',
+            outputFormat: 'mp4',
+            duration: Duration(seconds: 45),
+          ),
+        );
+
+    test('are held back when nothing makes a poster', () {
+      final source = AnchorMemoryJobSource(
+        memories: () => [clip()],
+        mediaBytes: (_) => null,
+        allowLongerVideos: () => true,
+      );
+
+      final job = source.jobFor('rec', ownerId: 'u-1')!;
+
+      expect(job.video, isNull);
+      expect(job.videoRefusal, VideoPublishRefusal.noPoster);
+    });
+
+    test('the cap applies until the person allows longer videos', () {
+      var allowed = false;
+      final source = AnchorMemoryJobSource(
+        memories: () => [clip()],
+        mediaBytes: (_) => null,
+        allowLongerVideos: () => allowed,
+        posterBytes: (_) => _jpeg,
+      );
+
+      expect(
+        source.jobFor('rec', ownerId: 'u-1')!.videoRefusal,
+        VideoPublishRefusal.tooLong,
+      );
+
+      allowed = true;
+      expect(source.jobFor('rec', ownerId: 'u-1')!.video, isNotNull);
+    });
+
+    test('without a setting the cap applies', () {
+      final source = AnchorMemoryJobSource(
+        memories: () => [clip()],
+        mediaBytes: (_) => null,
+        posterBytes: (_) => _jpeg,
+      );
+
+      expect(
+        source.jobFor('rec', ownerId: 'u-1')!.videoRefusal,
+        VideoPublishRefusal.tooLong,
+      );
+    });
   });
 }

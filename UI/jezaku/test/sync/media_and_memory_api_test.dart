@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io' show FileSystemException;
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jejaku/features/api/api_failure.dart';
 import 'package:jejaku/features/home/models/frame_audience.dart';
+import 'package:jejaku/features/playback/services/video_file_check.dart';
 import 'package:jejaku/features/remote_frames/services/memory_api.dart';
 import 'package:jejaku/features/sync/outbox/api_frame_publisher.dart';
 import 'package:jejaku/features/sync/outbox/frame_publisher.dart';
@@ -60,6 +62,24 @@ Future<ApiFailure> _failure(Future<Object?> call) async {
     return failure;
   }
   fail('expected an ApiFailure');
+}
+
+/// A file system with one file: [length] bytes whose first bytes are [head]
+/// (an MP4 `ftyp` header by default). A null length means it does not exist.
+class _Probe implements VideoFileProbe {
+  const _Probe({
+    this.size = 100,
+    this.head = const [0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73],
+  });
+
+  final int? size;
+  final List<int> head;
+
+  @override
+  Future<int?> length(String path) async => size;
+
+  @override
+  Future<List<int>> readHead(String path, int count) async => head;
 }
 
 final _photo = FramePhoto(
@@ -531,6 +551,108 @@ void main() {
         expect(await api.review('media 1'), entry.value, reason: entry.key);
         expect(adapter.requests.single.path, '/media/media%201/reference');
       }
+    });
+  });
+
+  group('ApiFramePublisher.uploadVideo', () {
+    final video = FrameVideo(
+      filePath: '/rec/clip.mp4',
+      fileName: 'clip.mp4',
+      durationMillis: 12000,
+      poster: FramePhoto(
+        bytes: Uint8List.fromList([1, 2]),
+        fileName: 'clip-poster.jpg',
+        contentType: 'image/jpeg',
+      ),
+    );
+
+    ApiFramePublisher build(
+      _Adapter media,
+      _Adapter storage, {
+      VideoFileProbe probe = const _Probe(),
+      Future<Uint8List> Function(String)? read,
+    }) =>
+        ApiFramePublisher(
+          mediaApi: MediaApi(
+            dio: _dio(media, 'http://media.test'),
+            storageDio: _dio(storage, 'http://unused.test'),
+          ),
+          memoryApi: MemoryApi(
+            dio: _dio(_Adapter((_) => _json(201, {'id': 'x'})), 'http://m.test'),
+          ),
+          videoProbe: probe,
+          readFile: read ?? (_) async => Uint8List.fromList([5, 6, 7, 8, 9]),
+        );
+
+    test('uploads the poster first, then the video with length and poster',
+        () async {
+      var uploads = 0;
+      final media = _Adapter((options) {
+        if (options.path == '/media/uploads') {
+          uploads++;
+          return _json(201, {
+            'uploadId': 'up_$uploads',
+            'uploadUrl': 'https://store.test/up_$uploads',
+          });
+        }
+        return _json(200, {'mediaId': 'media_${options.path.contains('up_1') ? 'poster' : 'video'}'});
+      });
+      final storage = _Adapter((_) => ResponseBody.fromString('', 200));
+
+      final id = await build(media, storage).uploadVideo(video, ownerId: 'u-1');
+
+      expect(id, 'media_video');
+      final creates = media.requests
+          .where((r) => r.path == '/media/uploads')
+          .map(_bodyOf)
+          .toList();
+      expect(creates, hasLength(2));
+      expect(creates[0]['contentType'], 'image/jpeg');
+      expect(creates[0].containsKey('durationMillis'), isFalse);
+      expect(creates[1]['contentType'], 'video/mp4');
+      expect(creates[1]['durationMillis'], 12000);
+      expect(creates[1]['posterMediaId'], 'media_poster');
+      expect(creates[1]['byteSize'], 5);
+      expect(storage.bodies.last, [5, 6, 7, 8, 9]);
+    });
+
+    test('a file that is gone uploads nothing', () async {
+      final media = _Adapter((_) => _json(500, {}));
+      final storage = _Adapter((_) => ResponseBody.fromString('', 200));
+
+      await expectLater(
+        build(media, storage, probe: const _Probe(size: null))
+            .uploadVideo(video, ownerId: 'u-1'),
+        throwsA(isA<FrameVideoUnreadable>()),
+      );
+      expect(media.requests, isEmpty);
+    });
+
+    test('a file that is not an mp4 uploads nothing', () async {
+      final media = _Adapter((_) => _json(500, {}));
+      final storage = _Adapter((_) => ResponseBody.fromString('', 200));
+
+      await expectLater(
+        build(media, storage, probe: const _Probe(head: [0, 0, 0, 0, 1, 2, 3, 4]))
+            .uploadVideo(video, ownerId: 'u-1'),
+        throwsA(isA<FrameVideoUnreadable>()),
+      );
+      expect(media.requests, isEmpty);
+    });
+
+    test('a file that cannot be read uploads nothing', () async {
+      final media = _Adapter((_) => _json(500, {}));
+      final storage = _Adapter((_) => ResponseBody.fromString('', 200));
+
+      await expectLater(
+        build(
+          media,
+          storage,
+          read: (_) async => throw const FileSystemException('gone'),
+        ).uploadVideo(video, ownerId: 'u-1'),
+        throwsA(isA<FrameVideoUnreadable>()),
+      );
+      expect(media.requests, isEmpty);
     });
   });
 
