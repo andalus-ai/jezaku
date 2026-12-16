@@ -7,6 +7,7 @@ import 'package:jejaku/features/home/models/placement_offset.dart';
 import 'package:jejaku/features/home/services/anchor_media_repository.dart';
 import 'package:jejaku/features/home/states/anchor_providers.dart';
 import 'package:jejaku/features/remote_frames/states/memory_api_provider.dart';
+import 'package:jejaku/features/settings/states/settings_providers.dart';
 import 'package:jejaku/features/sync/outbox/anchor_memory_job_source.dart';
 import 'package:jejaku/features/sync/outbox/api_frame_publisher.dart';
 import 'package:jejaku/features/sync/outbox/frame_audience_syncer.dart';
@@ -82,6 +83,9 @@ final Provider<FrameOutboxProcessor?> frameOutboxProcessorProvider =
         memories: () => ref.read(nearbyAnchorsProvider),
         mediaBytes: (mediaId) =>
             ref.read(anchorMediaRepositoryProvider).mediaById(mediaId)?.bytes,
+        // Read at send time, so turning it on lets a held recording go.
+        allowLongerVideos: () =>
+            ref.read(appSettingsProvider).allowLongerVideos,
       ),
       sent,
       (memoryId) => ref
