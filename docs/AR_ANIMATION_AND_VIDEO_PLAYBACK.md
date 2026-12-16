@@ -91,6 +91,7 @@ One slice per PR, each with tests. S1–S3 are pure Dart and need no device. Ord
 | S10 | Web clip playback, or documented as unsupported | ar_engine | Browser smoke test | Medium/High |
 | S11 | Backend: nullable `durationMillis` / `posterMediaId`, response mapping, tests | Backend/media | Unit (MediaMapper) | Low |
 | S12 | Video review in the admin console | jezaku_admin | Widget tests | Medium |
+| S16 | App side of the video limits: `MediaApi.createUpload` sends `durationMillis` / `posterMediaId`; `assessVideoDuration` / `publishableDurationMillis` apply the 30 s cap and 60 s ceiling. Done. Still missing: a video publish path in the outbox (poster frame, upload, retry), an "allow longer" setting, and the user-facing messages | jezaku | Unit | Low |
 
 Suggested first three PRs: S1, S3, S4. That gives users playback of their own recordings with the policy in place, before any native work.
 
