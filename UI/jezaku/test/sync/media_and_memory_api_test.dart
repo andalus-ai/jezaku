@@ -415,6 +415,33 @@ void main() {
       });
     });
 
+    test('a video slot carries its duration and poster', () async {
+      final adapter = _Adapter(
+        (_) => _json(201, {'uploadId': 'up_2', 'uploadUrl': 'https://store.test/up_2'}),
+      );
+      final api = MediaApi(dio: _dio(adapter, 'http://media.test'));
+
+      await api.createUpload(
+        ownerId: 'u-1',
+        fileName: 'clip.mp4',
+        contentType: 'video/mp4',
+        byteSize: 3200000,
+        purpose: 'anchor_media',
+        durationMillis: 12500,
+        posterMediaId: 'media_poster',
+      );
+
+      expect(_bodyOf(adapter.requests.single), {
+        'ownerId': 'u-1',
+        'fileName': 'clip.mp4',
+        'contentType': 'video/mp4',
+        'byteSize': 3200000,
+        'purpose': 'anchor_media',
+        'durationMillis': 12500,
+        'posterMediaId': 'media_poster',
+      });
+    });
+
     test('a slot answer missing its id or address is a server failure', () async {
       for (final body in <Object>[
         {'uploadId': 'up_1'},
