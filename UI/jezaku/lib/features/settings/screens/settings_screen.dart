@@ -103,6 +103,14 @@ class SettingsScreen extends ConsumerWidget {
             value: settings.autoplayVideos,
             onChanged: controller.setAutoplayVideos,
           ),
+          SwitchListTile(
+            key: const ValueKey('allow_longer_videos_switch'),
+            secondary: const Icon(Icons.timer_outlined),
+            title: Text(l10n.settingsLongerVideosTitle),
+            subtitle: Text(l10n.settingsLongerVideosSubtitle),
+            value: settings.allowLongerVideos,
+            onChanged: controller.setAllowLongerVideos,
+          ),
           const Divider(),
           SettingsSectionHeader(title: l10n.settingsSectionFamilySafety),
           SwitchListTile(

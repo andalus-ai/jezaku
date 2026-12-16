@@ -30,6 +30,13 @@ class OutboxTestPublisher implements FramePublisher {
       'media-1';
 
   @override
+  Future<String> uploadVideo(
+    FrameVideo video, {
+    required String ownerId,
+  }) async =>
+      'media-video-1';
+
+  @override
   Future<MediaReview> reviewOf(String mediaId) async => MediaReview.approved;
 
   @override

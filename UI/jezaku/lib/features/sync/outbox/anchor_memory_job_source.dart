@@ -11,11 +11,24 @@ class AnchorMemoryJobSource implements FramePublishJobSource {
   const AnchorMemoryJobSource({
     required List<AnchorMemory> Function() memories,
     required Uint8List? Function(String mediaId) mediaBytes,
+    bool Function()? allowLongerVideos,
+    Uint8List? Function(AnchorMemory memory)? posterBytes,
   })  : _memories = memories,
-        _mediaBytes = mediaBytes;
+        _mediaBytes = mediaBytes,
+        _allowLongerVideos = allowLongerVideos,
+        _posterBytes = posterBytes;
 
   final List<AnchorMemory> Function() _memories;
   final Uint8List? Function(String mediaId) _mediaBytes;
+
+  /// Whether the person allows videos longer than the default cap. Read at
+  /// send time; when absent, nobody has, so the cap applies.
+  final bool Function()? _allowLongerVideos;
+
+  /// A still frame for a recording. Until something produces one (it needs
+  /// the platform's video decoder), recordings are held back, never sent
+  /// without a cover.
+  final Uint8List? Function(AnchorMemory memory)? _posterBytes;
 
   @override
   FramePublishJob? jobFor(String memoryId, {required String ownerId}) {
@@ -29,6 +42,8 @@ class AnchorMemoryJobSource implements FramePublishJobSource {
         ownerId: ownerId,
         storedBytes:
             mediaId == null || mediaId.isEmpty ? null : _mediaBytes(mediaId),
+        allowLongerVideos: _allowLongerVideos?.call() ?? false,
+        posterBytes: _posterBytes?.call(memory),
       );
     }
     return null;

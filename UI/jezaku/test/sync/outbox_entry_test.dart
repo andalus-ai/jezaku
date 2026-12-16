@@ -80,6 +80,8 @@ void main() {
         OutboxHold.signInRequired,
         OutboxHold.rejected,
         OutboxHold.unsupported,
+        OutboxHold.videoTooLong,
+        OutboxHold.videoNotReady,
       ]) {
         final entry = OutboxEntry(memoryId: 'm', queuedAt: _t0, hold: hold);
         expect(entry.isDue(_t0.add(const Duration(days: 1))), isFalse, reason: '$hold');
@@ -138,6 +140,8 @@ void main() {
         OutboxHold.signInRequired,
         OutboxHold.rejected,
         OutboxHold.unsupported,
+        OutboxHold.videoTooLong,
+        OutboxHold.videoNotReady,
       ]) {
         expect(delay(hold, 1), isNull, reason: '$hold');
       }

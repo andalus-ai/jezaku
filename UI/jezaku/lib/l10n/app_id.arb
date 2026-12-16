@@ -42,6 +42,8 @@
   "settingsSectionVideos": "Video",
   "settingsAutoplayTitle": "Putar video otomatis",
   "settingsAutoplaySubtitle": "Putar rekaman bingkai yang difokuskan secara otomatis, tanpa suara. Mati secara bawaan.",
+  "settingsLongerVideosTitle": "Izinkan video lebih panjang",
+  "settingsLongerVideosSubtitle": "Publikasikan rekaman hingga 60 detik, bukan 30 detik. Yang lebih panjang selalu tetap di perangkat ini. Mati secara bawaan.",
   "settingsSectionFamilySafety": "Keamanan keluarga",
   "settingsFamilyAlertsTitle": "Peringatan batas lokasi",
   "settingsFamilyAlertsSubtitle": "Beri tahu wali saat anak keluar dari zona",

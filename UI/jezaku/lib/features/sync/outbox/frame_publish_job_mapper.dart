@@ -1,18 +1,30 @@
 import 'dart:typed_data';
 
 import 'package:jejaku/features/home/models/anchor_memory.dart';
+import 'package:jejaku/features/publish/services/video_duration_policy.dart';
 import 'package:jejaku/features/sync/outbox/frame_publisher.dart';
 
 /// Turns a frame stored on this device into what the memory service expects.
 abstract final class FramePublishJobMapper {
   /// [storedBytes] are the photo's bytes from the device's media store, for a
   /// frame whose own attachment no longer carries them.
+  ///
+  /// [allowLongerVideos] is the person's opt-in to videos longer than the
+  /// default cap; [posterBytes] are a still from the recording (null while
+  /// none can be made, which holds the recording back).
   static FramePublishJob fromMemory(
     AnchorMemory memory, {
     required String ownerId,
     Uint8List? storedBytes,
+    bool allowLongerVideos = false,
+    Uint8List? posterBytes,
   }) {
     final meta = memory.captureMetadata;
+    final recording = videoOf(
+      memory,
+      allowLongerVideos: allowLongerVideos,
+      posterBytes: posterBytes,
+    );
     // Others see the frame where the owner moved it to.
     final position = memory.placementOffset.applyTo(
       latitude: memory.latitude,
@@ -30,6 +42,8 @@ abstract final class FramePublishJobMapper {
       frameStyle: memory.frameLookId,
       capturedAt: (memory.capturedAt ?? DateTime.now()).toUtc(),
       photo: photoOf(memory, storedBytes: storedBytes),
+      video: recording.video,
+      videoRefusal: recording.refusal,
       caption: memory.caption,
       altitudeMeters: memory.placementOffset.raiseAltitude(meta.altitudeMeters),
       headingDegrees: _heading(meta.headingDegrees),
@@ -64,6 +78,73 @@ abstract final class FramePublishJobMapper {
       bytes: bytes,
       fileName: '${memory.id}.${_extensionOf(contentType)}',
       contentType: contentType,
+    );
+  }
+
+  /// Decides whether the frame's recording may be sent as a video.
+  ///
+  /// A frame without a local recording gives neither a video nor a refusal.
+  static ({FrameVideo? video, VideoPublishRefusal? refusal}) videoOf(
+    AnchorMemory memory, {
+    bool allowLongerVideos = false,
+    Uint8List? posterBytes,
+  }) {
+    const none = (video: null, refusal: null);
+    final attachment = memory.mediaAttachment;
+    if (attachment == null || attachment.type != AnchorMediaType.arRecording) {
+      return none;
+    }
+    ({FrameVideo? video, VideoPublishRefusal? refusal}) refuse(
+      VideoPublishRefusal reason,
+    ) =>
+        (video: null, refusal: reason);
+
+    final path = attachment.filePath?.trim() ?? '';
+    final format = attachment.outputFormat?.trim().toLowerCase();
+    // The native recorders write MP4. A different declared format is refused;
+    // an undeclared one is checked by the file's own header when it is read.
+    final declaredOther =
+        format != null && format.isNotEmpty && format != 'mp4';
+    if (path.isEmpty || declaredOther) {
+      return refuse(VideoPublishRefusal.notAVideoFile);
+    }
+    final verdict = assessVideoDuration(attachment.duration);
+    if (verdict == VideoDurationVerdict.overCeiling) {
+      return refuse(VideoPublishRefusal.overCeiling);
+    }
+    if (!mayPublishVideo(verdict, allowLonger: allowLongerVideos)) {
+      return refuse(
+        verdict == VideoDurationVerdict.overCap
+            ? VideoPublishRefusal.tooLong
+            : VideoPublishRefusal.unknownLength,
+      );
+    }
+    final millis = publishableDurationMillis(
+      attachment.duration,
+      allowLonger: allowLongerVideos,
+    );
+    if (millis == null) {
+      return refuse(VideoPublishRefusal.unknownLength);
+    }
+    if (posterBytes == null || posterBytes.isEmpty) {
+      return refuse(VideoPublishRefusal.noPoster);
+    }
+    final posterType = sniffImageContentType(posterBytes);
+    if (posterType == null) {
+      return refuse(VideoPublishRefusal.noPoster);
+    }
+    return (
+      video: FrameVideo(
+        filePath: path,
+        fileName: '${memory.id}.mp4',
+        durationMillis: millis,
+        poster: FramePhoto(
+          bytes: posterBytes,
+          fileName: '${memory.id}-poster.${_extensionOf(posterType)}',
+          contentType: posterType,
+        ),
+      ),
+      refusal: null,
     );
   }
 
