@@ -57,6 +57,8 @@
   "settingsSectionVideos": "Videos",
   "settingsAutoplayTitle": "Autoplay videos",
   "settingsAutoplaySubtitle": "Play the focused frame's recording on its own, muted. Off by default.",
+  "settingsLongerVideosTitle": "Allow longer videos",
+  "settingsLongerVideosSubtitle": "Publish recordings of up to 60 seconds instead of 30. Longer ones always stay on this device. Off by default.",
   "settingsSectionFamilySafety": "Family safety",
   "settingsFamilyAlertsTitle": "Location boundary alerts",
   "settingsFamilyAlertsSubtitle": "Notify guardians when a child exits a zone",

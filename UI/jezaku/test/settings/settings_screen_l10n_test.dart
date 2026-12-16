@@ -89,6 +89,46 @@ void main() {
     expect(container.read(appSettingsProvider).autoplayVideos, isTrue);
   });
 
+  testWidgets('the longer-videos switch is off by default and turns on',
+      (tester) async {
+    final container = await _pumpWithContainer(tester);
+    final switchFinder = find.byKey(const ValueKey('allow_longer_videos_switch'));
+
+    await tester.scrollUntilVisible(
+      switchFinder,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(switchFinder);
+    await tester.pump();
+
+    expect(find.text('Allow longer videos'), findsOneWidget);
+    expect(tester.widget<SwitchListTile>(switchFinder).value, isFalse);
+
+    await tester.tap(switchFinder);
+    await tester.pump();
+
+    final settings = container.read(appSettingsProvider);
+    expect(settings.allowLongerVideos, isTrue);
+    expect(settings.autoplayVideos, isFalse);
+  });
+
+  testWidgets('the longer-videos switch speaks Indonesian', (tester) async {
+    await _pump(tester, locale: const Locale('id'));
+    final switchFinder = find.byKey(const ValueKey('allow_longer_videos_switch'));
+
+    await tester.scrollUntilVisible(
+      switchFinder,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(switchFinder);
+    await tester.pump();
+
+    expect(find.text('Izinkan video lebih panjang'), findsOneWidget);
+    expect(find.text('Allow longer videos'), findsNothing);
+  });
+
   testWidgets('the autoplay switch speaks Indonesian', (tester) async {
     await _pump(tester, locale: const Locale('id'));
 
