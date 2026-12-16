@@ -113,6 +113,11 @@ class ArEngineWebPlugin extends ArEnginePlatform {
       supportsHitTesting: supported,
       supportsLightEstimation: supported,
       supportsSnapshotCapture: supported,
+      // Skinned and morph-target clip playback is mobile-first (S8/S9). The
+      // WebXR runtime does not play model clips, so the flag stays false and
+      // `openModelAnimation` keeps the base-class `null` (apps show the poster
+      // or the static model).
+      supportsModelAnimation: false,
     );
   }
 
