@@ -18,7 +18,9 @@ public final class MediaDtos {
             long byteSize,
             String checksumSha256,
             String purpose,
-            List<String> tags) {
+            List<String> tags,
+            Long durationMillis,
+            String posterMediaId) {
     }
 
     public record UploadResponse(
@@ -36,7 +38,9 @@ public final class MediaDtos {
             String moderationStatus,
             Instant expiresAt,
             Instant createdAt,
-            Instant updatedAt) {
+            Instant updatedAt,
+            Long durationMillis,
+            String posterMediaId) {
     }
 
     public record UploadCompleteRequest(String ownerId, Long byteSize, String checksumSha256) {
@@ -55,7 +59,9 @@ public final class MediaDtos {
             String status,
             String moderationStatus,
             Instant createdAt,
-            Instant updatedAt) {
+            Instant updatedAt,
+            Long durationMillis,
+            String posterMediaId) {
     }
 
     public record MediaReferenceResponse(
@@ -69,7 +75,9 @@ public final class MediaDtos {
             String contentType,
             boolean memoryAttachable,
             boolean publicMemoryEligible,
-            Instant updatedAt) {
+            Instant updatedAt,
+            Long durationMillis,
+            String posterMediaId) {
     }
 
     public record MediaReferenceBatchRequest(List<String> mediaIds) {

@@ -6,10 +6,13 @@ import org.junit.jupiter.api.function.Executable;
 import tech.kayys.jezaku.media.MediaDtos.MediaReferenceBatchRequest;
 import tech.kayys.jezaku.media.MediaDtos.UploadCreateRequest;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class MediaUploadRulesTest {
@@ -74,6 +77,71 @@ class MediaUploadRulesTest {
                 () -> MediaUploadRules.normalizeReferenceMediaIds(batchOf(101)));
     }
 
+    @Test
+    void videoDurationIsOptionalAndBoundedByTheHardCeiling() {
+        assertDoesNotThrow(() -> MediaUploadRules.validateUploadCreate(video(null, null)));
+        assertDoesNotThrow(() -> MediaUploadRules.validateUploadCreate(video(1L, null)));
+        assertDoesNotThrow(() -> MediaUploadRules.validateUploadCreate(
+                video(MediaUploadRules.MAX_VIDEO_DURATION_MILLIS, null)));
+
+        String message = "durationMillis must be between 1 and " + MediaUploadRules.MAX_VIDEO_DURATION_MILLIS;
+        assertMessage(message, () -> MediaUploadRules.validateUploadCreate(video(0L, null)));
+        assertMessage(message, () -> MediaUploadRules.validateUploadCreate(video(-5L, null)));
+        assertMessage(message, () -> MediaUploadRules.validateUploadCreate(
+                video(MediaUploadRules.MAX_VIDEO_DURATION_MILLIS + 1, null)));
+    }
+
+    @Test
+    void durationAndPosterAreOnlyAllowedOnVideo() {
+        assertMessage("durationMillis is only valid for video uploads",
+                () -> MediaUploadRules.validateUploadCreate(withExtras("image/jpeg", 5_000L, null)));
+        assertMessage("posterMediaId is only valid for video uploads",
+                () -> MediaUploadRules.validateUploadCreate(withExtras("image/jpeg", null, "media_1")));
+        assertDoesNotThrow(() -> MediaUploadRules.validateUploadCreate(withExtras("image/jpeg", null, "  ")));
+        assertDoesNotThrow(() -> MediaUploadRules.validateUploadCreate(withExtras(" VIDEO/MP4 ", 5_000L, "media_1")));
+    }
+
+    @Test
+    void posterIdIsTrimmedAndBounded() {
+        assertNull(MediaUploadRules.normalizePosterMediaId(null));
+        assertNull(MediaUploadRules.normalizePosterMediaId("   "));
+        assertEquals("media_1", MediaUploadRules.normalizePosterMediaId("  media_1 "));
+        assertEquals("a".repeat(128), MediaUploadRules.normalizePosterMediaId("a".repeat(128)));
+        assertMessage("posterMediaId must be 128 characters or fewer",
+                () -> MediaUploadRules.normalizePosterMediaId("a".repeat(129)));
+    }
+
+    @Test
+    void aPosterMustBeAnActiveImageOfTheSameOwner() {
+        assertDoesNotThrow(() -> MediaUploadRules.requireUsablePoster(poster("user_1", "image/webp", "active", "pending"), "user_1"));
+        assertDoesNotThrow(() -> MediaUploadRules.requireUsablePoster(poster("user_1", "image/jpeg", "active", "approved"), "user_1"));
+
+        String message = "posterMediaId must be one of your active images";
+        assertMessage(message, () -> MediaUploadRules.requireUsablePoster(null, "user_1"));
+        assertMessage(message, () -> MediaUploadRules.requireUsablePoster(poster("user_2", "image/jpeg", "active", "approved"), "user_1"));
+        assertMessage(message, () -> MediaUploadRules.requireUsablePoster(poster("user_1", "video/mp4", "active", "approved"), "user_1"));
+        assertMessage(message, () -> MediaUploadRules.requireUsablePoster(poster("user_1", "application/pdf", "active", "approved"), "user_1"));
+        assertMessage(message, () -> MediaUploadRules.requireUsablePoster(poster("user_1", "image/jpeg", "deleted", "approved"), "user_1"));
+        assertMessage(message, () -> MediaUploadRules.requireUsablePoster(poster("user_1", "image/jpeg", "active", "rejected"), "user_1"));
+    }
+
+    private static UploadCreateRequest video(Long durationMillis, String posterMediaId) {
+        return withExtras("video/mp4", durationMillis, posterMediaId);
+    }
+
+    private static UploadCreateRequest withExtras(String contentType, Long durationMillis, String posterMediaId) {
+        return new UploadCreateRequest(
+                "user_1", "clip.mp4", contentType, 1024L, null, "anchor_media", List.of(),
+                durationMillis, posterMediaId);
+    }
+
+    private static MediaRecord poster(String ownerId, String contentType, String status, String moderation) {
+        Instant now = Instant.parse("2026-12-15T00:00:00Z");
+        return new MediaRecord(
+                "media_poster", ownerId, "poster.jpg", contentType, 100L, "sha", "anchor_media", List.of(),
+                "objects/poster", "https://cdn/poster", status, moderation, now, now, null, null);
+    }
+
     private static MediaReferenceBatchRequest batchOf(int count) {
         List<String> ids = new ArrayList<>();
         for (int i = 0; i < count; i++) {
@@ -88,7 +156,7 @@ class MediaUploadRulesTest {
             String contentType,
             String purpose,
             long byteSize) {
-        return new UploadCreateRequest(ownerId, fileName, contentType, byteSize, null, purpose, List.of());
+        return new UploadCreateRequest(ownerId, fileName, contentType, byteSize, null, purpose, List.of(), null, null);
     }
 
     private static void assertMessage(String expected, Executable action) {

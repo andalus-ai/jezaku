@@ -30,7 +30,7 @@ class InMemoryMediaRepositoryTest {
                 "pending",
                 Instant.parse("2026-05-30T00:15:00Z"),
                 createdAt,
-                updatedAt);
+                updatedAt, null, null);
         MediaRecord media = new MediaRecord(
                 "media_repo",
                 "user_repo",
@@ -45,7 +45,7 @@ class InMemoryMediaRepositoryTest {
                 "active",
                 "pending",
                 createdAt,
-                updatedAt);
+                updatedAt, null, null);
 
         repository.saveUpload(upload);
         repository.saveMedia(media);

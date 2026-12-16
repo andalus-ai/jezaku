@@ -17,7 +17,9 @@ record MediaRecord(
         String status,
         String moderationStatus,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        Long durationMillis,
+        String posterMediaId) {
     MediaRecord withStatus(String status, Instant updatedAt) {
         return new MediaRecord(
                 mediaId,
@@ -33,7 +35,9 @@ record MediaRecord(
                 status,
                 moderationStatus,
                 createdAt,
-                updatedAt);
+                updatedAt,
+                durationMillis,
+                posterMediaId);
     }
 
     MediaRecord withModeration(String moderationStatus, String status, Instant updatedAt) {
@@ -51,6 +55,8 @@ record MediaRecord(
                 status,
                 moderationStatus,
                 createdAt,
-                updatedAt);
+                updatedAt,
+                durationMillis,
+                posterMediaId);
     }
 }
