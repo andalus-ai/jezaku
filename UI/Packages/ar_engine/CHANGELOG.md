@@ -11,6 +11,9 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 ### Status clarification
 - **ARPortalManager**, **AREnvironmentProbe** and **ARSpatialAudioManager** currently provide Dart-side scaffolding only. Native stencil-clipped portals, cubemap/spherical-harmonics capture and spatial audio playback are not wired; see the package README for verified status.
 
+### Documented
+- Web (WebXR) and desktop backends do not play model animation clips: `supportsModelAnimation` is false and `ARController.openModelAnimation` throws `ARNotSupportedException`. Tests lock the default so a backend must opt in deliberately.
+
 ### Fixed
 - `ARAnimation.spin` never rotated the node: its single keyframe pair ended at a 2π rotation, which is the negated identity, and slerp's shortest path between those is no movement. It now uses four quarter-turn keyframes (`quarterTurnKeyframes`).
 
