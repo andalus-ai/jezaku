@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:ar_engine/ar_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +28,7 @@ class ARViewerCaptureState {
     this.healthAssessment,
     this.latestSnapshot,
     this.latestRecording,
+    this.latestRecordingPoster,
     this.errorMessage,
   });
 
@@ -43,6 +45,10 @@ class ARViewerCaptureState {
   final ARSessionHealthAssessment? healthAssessment;
   final JejakuARSnapshotCapture? latestSnapshot;
   final JejakuARRecordingCapture? latestRecording;
+
+  /// A still from the last finished recording, taken just before it was
+  /// stopped. It becomes the cover other people see for the published video.
+  final Uint8List? latestRecordingPoster;
   final String? errorMessage;
 
   ARSessionReadiness? get activeReadiness {
@@ -235,6 +241,7 @@ class ARViewerCaptureState {
     Object? healthAssessment = _unchanged,
     Object? latestSnapshot = _unchanged,
     Object? latestRecording = _unchanged,
+    Object? latestRecordingPoster = _unchanged,
     Object? errorMessage = _unchanged,
   }) {
     return ARViewerCaptureState(
@@ -264,6 +271,9 @@ class ARViewerCaptureState {
       latestRecording: identical(latestRecording, _unchanged)
           ? this.latestRecording
           : latestRecording as JejakuARRecordingCapture?,
+      latestRecordingPoster: identical(latestRecordingPoster, _unchanged)
+          ? this.latestRecordingPoster
+          : latestRecordingPoster as Uint8List?,
       errorMessage: identical(errorMessage, _unchanged)
           ? this.errorMessage
           : errorMessage as String?,
@@ -443,6 +453,7 @@ class ARViewerCaptureController extends Notifier<ARViewerCaptureState>
           recordingElapsed: manager.recordingElapsed,
           recordingFrameCount: manager.recordingFrameCount,
           latestRecording: null,
+          latestRecordingPoster: null,
         );
       }
     } on Object catch (error) {
@@ -524,6 +535,8 @@ class ARViewerCaptureController extends Notifier<ARViewerCaptureState>
       errorMessage: null,
     );
     try {
+      // Before stopping: the recorder drops its frames once it has finished.
+      final poster = _posterFrom(manager);
       final recording = await manager.stopRecording();
       _clearRecordingProgressWatch();
       if (_isCurrentManager(manager, epoch)) {
@@ -533,6 +546,7 @@ class ARViewerCaptureController extends Notifier<ARViewerCaptureState>
           recordingElapsed: recording.result.duration,
           recordingFrameCount: recording.result.frameCount,
           latestRecording: recording,
+          latestRecordingPoster: recording.succeeded ? poster : null,
           errorMessage: recording.result.errorMessage,
         );
       }
@@ -568,6 +582,7 @@ class ARViewerCaptureController extends Notifier<ARViewerCaptureState>
           recordingFrameCount: 0,
           recordingTargetFps: null,
           latestRecording: null,
+          latestRecordingPoster: null,
           errorMessage: null,
         );
       }
@@ -579,6 +594,17 @@ class ARViewerCaptureController extends Notifier<ARViewerCaptureState>
         );
       }
       rethrow;
+    }
+  }
+
+  /// The newest recorded frame as a copy, or null when there is none or the
+  /// recorder cannot give one (it never blocks stopping the recording).
+  static Uint8List? _posterFrom(JejakuARCaptureManager manager) {
+    try {
+      final frame = manager.latestRecordingThumbnail;
+      return frame == null || frame.isEmpty ? null : Uint8List.fromList(frame);
+    } on Object {
+      return null;
     }
   }
 

@@ -115,6 +115,7 @@ void main() {
       final source = AnchorMemoryJobSource(
         memories: () => [clip()],
         mediaBytes: (_) => null,
+        publishVideos: true,
         allowLongerVideos: () => true,
       );
 
@@ -129,6 +130,7 @@ void main() {
       final source = AnchorMemoryJobSource(
         memories: () => [clip()],
         mediaBytes: (_) => null,
+        publishVideos: true,
         allowLongerVideos: () => allowed,
         posterBytes: (_) => _jpeg,
       );
@@ -146,6 +148,7 @@ void main() {
       final source = AnchorMemoryJobSource(
         memories: () => [clip()],
         mediaBytes: (_) => null,
+        publishVideos: true,
         posterBytes: (_) => _jpeg,
       );
 
@@ -153,6 +156,40 @@ void main() {
         source.jobFor('rec', ownerId: 'u-1')!.videoRefusal,
         VideoPublishRefusal.tooLong,
       );
+    });
+
+    test('stay on the device unless video publishing is switched on', () {
+      final source = AnchorMemoryJobSource(
+        memories: () => [clip()],
+        mediaBytes: (_) => null,
+        allowLongerVideos: () => true,
+        posterBytes: (_) => _jpeg,
+      );
+
+      final job = source.jobFor('rec', ownerId: 'u-1')!;
+
+      expect(job.video, isNull);
+      expect(job.videoRefusal, VideoPublishRefusal.notEnabled);
+    });
+
+    test('photos are unaffected by the switch', () {
+      final source = AnchorMemoryJobSource(
+        memories: () => [
+          _memory(
+            'p',
+            media: AnchorMediaAttachment(
+              type: AnchorMediaType.cameraPhoto,
+              bytes: _jpeg,
+            ),
+          ),
+        ],
+        mediaBytes: (_) => null,
+      );
+
+      final job = source.jobFor('p', ownerId: 'u-1')!;
+
+      expect(job.photo, isNotNull);
+      expect(job.videoRefusal, isNull);
     });
   });
 }

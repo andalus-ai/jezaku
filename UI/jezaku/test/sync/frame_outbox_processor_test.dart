@@ -479,6 +479,7 @@ void main() {
         VideoPublishRefusal.unknownLength: OutboxHold.videoNotReady,
         VideoPublishRefusal.notAVideoFile: OutboxHold.videoNotReady,
         VideoPublishRefusal.noPoster: OutboxHold.videoNotReady,
+        VideoPublishRefusal.notEnabled: OutboxHold.unsupported,
       };
       for (final entry in cases.entries) {
         final rig = _Rig();

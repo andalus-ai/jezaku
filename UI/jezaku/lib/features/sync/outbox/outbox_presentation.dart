@@ -78,7 +78,7 @@ abstract final class OutboxPresentation {
         ),
       OutboxHold.unsupported => const OutboxStatusView(
           title: 'Cannot be sent yet',
-          detail: 'Only frames with a photo or a recording are sent for now. '
+          detail: 'Only frames with a photo are sent for now. Recordings and '
               '3D objects stay on this device.',
           canSendNow: false,
           canRetry: false,

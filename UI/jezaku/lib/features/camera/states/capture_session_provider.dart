@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:ar_engine/ar_engine.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jejaku/features/ar_viewer/states/ar_capture_provider.dart';
 import 'package:jejaku/features/camera/models/capture_anchor_preset.dart';
 import 'package:jejaku/features/camera/models/capture_recording_draft.dart';
 import 'package:jejaku/features/camera/models/capture_session_state.dart';
@@ -152,7 +153,11 @@ class CaptureSessionController extends Notifier<CaptureSessionState> {
     bool includesAudio = false,
     int? fileSizeBytes,
     Map<String, Object?>? arDiagnostics,
+    Uint8List? posterBytes,
   }) {
+    // The viewer keeps the still it took as the recording stopped.
+    final poster =
+        posterBytes ?? ref.read(arViewerCaptureProvider).latestRecordingPoster;
     final captureSource = state.previewSnapshot.captureSource;
     final snapshot = state.previewSnapshot.copyWith(
       anchorType: 'AR screen recording geo/orientation',
@@ -173,6 +178,7 @@ class CaptureSessionController extends Notifier<CaptureSessionState> {
         includesAudio: includesAudio,
         fileSizeBytes: fileSizeBytes,
         arDiagnostics: normalizedDiagnostics,
+        posterBytes: poster == null ? null : Uint8List.fromList(poster),
       ),
       capturedAt: capturedAt,
       draftSource: CaptureDraftSource.arRecording,
