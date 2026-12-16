@@ -11,20 +11,24 @@ abstract final class FramePublishJobMapper {
   ///
   /// [allowLongerVideos] is the person's opt-in to videos longer than the
   /// default cap; [posterBytes] are a still from the recording (null while
-  /// none can be made, which holds the recording back).
+  /// none can be made, which holds the recording back). [publishVideos] false
+  /// keeps every recording on the device.
   static FramePublishJob fromMemory(
     AnchorMemory memory, {
     required String ownerId,
     Uint8List? storedBytes,
     bool allowLongerVideos = false,
     Uint8List? posterBytes,
+    bool publishVideos = true,
   }) {
     final meta = memory.captureMetadata;
-    final recording = videoOf(
-      memory,
-      allowLongerVideos: allowLongerVideos,
-      posterBytes: posterBytes,
-    );
+    final recording = publishVideos
+        ? videoOf(
+            memory,
+            allowLongerVideos: allowLongerVideos,
+            posterBytes: posterBytes ?? storedBytes,
+          )
+        : _videoSwitchedOff(memory);
     // Others see the frame where the owner moved it to.
     final position = memory.placementOffset.applyTo(
       latitude: memory.latitude,
@@ -81,6 +85,17 @@ abstract final class FramePublishJobMapper {
     );
   }
 
+  static ({FrameVideo? video, VideoPublishRefusal? refusal}) _videoSwitchedOff(
+    AnchorMemory memory,
+  ) {
+    final isRecording =
+        memory.mediaAttachment?.type == AnchorMediaType.arRecording;
+    return (
+      video: null,
+      refusal: isRecording ? VideoPublishRefusal.notEnabled : null,
+    );
+  }
+
   /// Decides whether the frame's recording may be sent as a video.
   ///
   /// A frame without a local recording gives neither a video nor a refusal.
@@ -126,10 +141,14 @@ abstract final class FramePublishJobMapper {
     if (millis == null) {
       return refuse(VideoPublishRefusal.unknownLength);
     }
-    if (posterBytes == null || posterBytes.isEmpty) {
+    // The cover is the recording attachment's own bytes unless one is given.
+    final cover = posterBytes != null && posterBytes.isNotEmpty
+        ? posterBytes
+        : attachment.bytes;
+    if (cover == null || cover.isEmpty) {
       return refuse(VideoPublishRefusal.noPoster);
     }
-    final posterType = sniffImageContentType(posterBytes);
+    final posterType = sniffImageContentType(cover);
     if (posterType == null) {
       return refuse(VideoPublishRefusal.noPoster);
     }
@@ -139,7 +158,7 @@ abstract final class FramePublishJobMapper {
         fileName: '${memory.id}.mp4',
         durationMillis: millis,
         poster: FramePhoto(
-          bytes: posterBytes,
+          bytes: cover,
           fileName: '${memory.id}-poster.${_extensionOf(posterType)}',
           contentType: posterType,
         ),

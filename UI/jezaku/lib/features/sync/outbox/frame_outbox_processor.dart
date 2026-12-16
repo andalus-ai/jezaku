@@ -254,7 +254,7 @@ class FrameOutboxProcessor {
   /// Why a job with nothing to upload waits.
   static OutboxHold _holdFor(FramePublishJob job) {
     return switch (job.videoRefusal) {
-      null => OutboxHold.unsupported,
+      null || VideoPublishRefusal.notEnabled => OutboxHold.unsupported,
       VideoPublishRefusal.tooLong => OutboxHold.videoTooLong,
       VideoPublishRefusal.overCeiling => OutboxHold.videoTooLong,
       VideoPublishRefusal.unknownLength ||

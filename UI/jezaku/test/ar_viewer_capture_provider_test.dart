@@ -300,7 +300,43 @@ void main() {
     expect(state.latestRecording, recording);
     expect(state.statusLabel, 'Screen recording saved');
     expect(platform.encodedFrames, isNotEmpty);
+    // The cover is the newest frame, taken before the recorder let go of it.
+    expect(state.latestRecordingPoster?.toList(), [1, 2, 3]);
 
+    await controller.dispose();
+  });
+
+  test('a new recording forgets the previous cover', () async {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final platform = arHarness.platform
+      ..snapshotBytes = Uint8List.fromList(<int>[1, 2, 3])
+      ..encodedRecordingResult = <String, Object?>{
+        'filePath': '/tmp/viewer_recording.mp4',
+        'durationMillis': 300,
+        'frameCount': 4,
+      };
+    final controller = await arHarness.createController();
+    final capture = container.read(arViewerCaptureProvider.notifier);
+    await capture.attachController(
+      controller,
+      capabilities: _capabilities(supportsRecordingEncode: true),
+    );
+    await capture.startRecording(config: const ARRecordingConfig(fps: 60));
+    await platform.firstSnapshotCompleted.future;
+    await pumpEventQueue(times: 5);
+    await capture.stopRecording();
+    expect(container.read(arViewerCaptureProvider).latestRecordingPoster,
+        isNotNull);
+
+    await capture.startRecording(config: const ARRecordingConfig(fps: 60));
+
+    expect(
+      container.read(arViewerCaptureProvider).latestRecordingPoster,
+      isNull,
+    );
+
+    await capture.cancelRecording();
     await controller.dispose();
   });
 
