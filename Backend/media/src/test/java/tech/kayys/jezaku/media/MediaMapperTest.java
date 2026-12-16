@@ -13,6 +13,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MediaMapperTest {
@@ -76,7 +77,7 @@ class MediaMapperTest {
         UploadRecord upload = new UploadRecord(
                 "upload_1", "owner_1", "a.jpg", "image/jpeg", 10L, "sha", "memory_photo", List.of("t"),
                 "objects/upload_1", "https://upload/1", "https://cdn/upload_1", "requested", "pending",
-                UPDATED, CREATED, UPDATED);
+                UPDATED, CREATED, UPDATED, null, null);
 
         UploadResponse response = MediaMapper.toUploadResponse(upload);
 
@@ -87,6 +88,52 @@ class MediaMapperTest {
         assertEquals("pending", response.moderationStatus());
         assertEquals(UPDATED, response.expiresAt());
         assertEquals(CREATED, response.createdAt());
+    }
+
+    @Test
+    void videoDurationAndPosterReachEveryClientFacingResponse() {
+        MediaRecord clip = new MediaRecord(
+                "media_clip", "owner_1", "clip.mp4", "video/mp4", 5_000L, "sha", "anchor_media", List.of(),
+                "objects/clip", "https://cdn/clip", "active", "approved", CREATED, UPDATED,
+                12_500L, "media_poster");
+
+        MediaResponse response = MediaMapper.toMediaResponse(clip);
+        assertEquals(Long.valueOf(12_500L), response.durationMillis());
+        assertEquals("media_poster", response.posterMediaId());
+
+        MediaReferenceResponse reference = MediaMapper.toMediaReferenceResponse(clip);
+        assertEquals(Long.valueOf(12_500L), reference.durationMillis());
+        assertEquals("media_poster", reference.posterMediaId());
+
+        UploadRecord upload = new UploadRecord(
+                "upload_clip", "owner_1", "clip.mp4", "video/mp4", 5_000L, "sha", "anchor_media", List.of(),
+                "objects/clip", "https://upload/clip", "https://cdn/clip", "requested", "pending",
+                UPDATED, CREATED, UPDATED, 12_500L, "media_poster");
+        UploadResponse uploadResponse = MediaMapper.toUploadResponse(upload);
+        assertEquals(Long.valueOf(12_500L), uploadResponse.durationMillis());
+        assertEquals("media_poster", uploadResponse.posterMediaId());
+    }
+
+    @Test
+    void mediaWithoutVideoMetadataReportsNulls() {
+        MediaRecord photo = media("active", "approved", "memory_photo");
+
+        assertNull(MediaMapper.toMediaResponse(photo).durationMillis());
+        assertNull(MediaMapper.toMediaResponse(photo).posterMediaId());
+        assertNull(MediaMapper.toMediaReferenceResponse(photo).durationMillis());
+    }
+
+    @Test
+    void completingAnUploadKeepsTheVideoMetadata() {
+        UploadRecord upload = new UploadRecord(
+                "upload_clip", "owner_1", "clip.mp4", "video/mp4", 5_000L, "sha", "anchor_media", List.of(),
+                "objects/clip", "https://upload/clip", "https://cdn/clip", "requested", "pending",
+                UPDATED, CREATED, UPDATED, 9_000L, "media_poster");
+
+        UploadRecord completed = upload.withCompletion(6_000L, "sha2", UPDATED);
+
+        assertEquals(Long.valueOf(9_000L), completed.durationMillis());
+        assertEquals("media_poster", completed.posterMediaId());
     }
 
     @Test
@@ -130,6 +177,6 @@ class MediaMapperTest {
     private static MediaRecord media(String status, String moderationStatus, String purpose) {
         return new MediaRecord(
                 "media_1", "owner_1", "a.jpg", "image/jpeg", 1234L, "sha", purpose, List.of("tag"),
-                "objects/media_1", "https://cdn/media_1", status, moderationStatus, CREATED, UPDATED);
+                "objects/media_1", "https://cdn/media_1", status, moderationStatus, CREATED, UPDATED, null, null);
     }
 }

@@ -65,6 +65,114 @@ class MediaResourceTest {
     }
 
     @Test
+    void aVideoWithDurationReachesTheModerationQueueAndLeavesItOnceRejected() {
+        String ownerId = "owner_" + UUID.randomUUID();
+        String uploadId = given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "ownerId": "%s",
+                          "fileName": "clip.mp4",
+                          "contentType": "video/mp4",
+                          "byteSize": 3200000,
+                          "purpose": "anchor_media",
+                          "durationMillis": 12500
+                        }
+                        """.formatted(ownerId))
+                .when()
+                .post("/media/uploads")
+                .then()
+                .statusCode(201)
+                .body("durationMillis", equalTo(12500))
+                .extract()
+                .path("uploadId");
+        String mediaId = given()
+                .contentType(ContentType.JSON)
+                .body("{\"ownerId\": \"%s\"}".formatted(ownerId))
+                .when()
+                .post("/media/uploads/{uploadId}/complete", uploadId)
+                .then()
+                .statusCode(200)
+                .body("durationMillis", equalTo(12500))
+                .extract()
+                .path("mediaId");
+
+        given()
+                .queryParam("contentType", "video/mp4")
+                .queryParam("purpose", "anchor_media")
+                .queryParam("limit", 100)
+                .when()
+                .get("/media/moderation/queue")
+                .then()
+                .statusCode(200)
+                .body("moderationStatus", equalTo("pending"))
+                .body("items.mediaId", hasItem(mediaId))
+                .body("items.findAll { it.mediaId == '%s' }.durationMillis".formatted(mediaId), contains(12500));
+
+        given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "reviewerId": "reviewer_1",
+                          "moderationStatus": "rejected",
+                          "reason": "not allowed"
+                        }
+                        """)
+                .when()
+                .put("/media/{mediaId}/moderation", mediaId)
+                .then()
+                .statusCode(200);
+
+        given()
+                .queryParam("contentType", "video/mp4")
+                .queryParam("limit", 100)
+                .when()
+                .get("/media/moderation/queue")
+                .then()
+                .statusCode(200)
+                .body("items.mediaId", not(hasItem(mediaId)));
+        given()
+                .queryParam("moderationStatus", "rejected")
+                .queryParam("contentType", "video/mp4")
+                .queryParam("limit", 100)
+                .when()
+                .get("/media/moderation/queue")
+                .then()
+                .statusCode(200)
+                .body("items.mediaId", hasItem(mediaId));
+    }
+
+    @Test
+    void moderationQueueRejectsBadParameters() {
+        given().queryParam("moderationStatus", "banned")
+                .when().get("/media/moderation/queue").then().statusCode(400);
+        given().queryParam("limit", 0)
+                .when().get("/media/moderation/queue").then().statusCode(400);
+        given().queryParam("contentType", "video/avi")
+                .when().get("/media/moderation/queue").then().statusCode(400);
+    }
+
+    @Test
+    void anOverlongVideoIsRejectedAtUploadCreation() {
+        given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "ownerId": "owner_x",
+                          "fileName": "long.mp4",
+                          "contentType": "video/mp4",
+                          "byteSize": 3200000,
+                          "purpose": "anchor_media",
+                          "durationMillis": 61000
+                        }
+                        """)
+                .when()
+                .post("/media/uploads")
+                .then()
+                .statusCode(400);
+    }
+
+    @Test
     void completesUploadAndReturnsMediaRecord() {
         String ownerId = "owner_" + UUID.randomUUID();
         String uploadId = given()

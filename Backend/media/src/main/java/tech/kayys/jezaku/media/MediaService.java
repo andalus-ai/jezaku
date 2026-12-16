@@ -194,6 +194,10 @@ public class MediaService {
             String ownerId = requireText(request.ownerId(), "ownerId");
             String contentType = normalizeChoice(request.contentType(), CONTENT_TYPES, "contentType");
             String purpose = normalizeChoice(request.purpose(), PURPOSES, "purpose");
+            String posterMediaId = MediaUploadRules.normalizePosterMediaId(request.posterMediaId());
+            if (posterMediaId != null) {
+                MediaUploadRules.requireUsablePoster(repository.findMediaById(posterMediaId), ownerId);
+            }
             MediaStorageUrls storageUrls = storageSigner.signUpload(uploadId, ownerId, purpose, fileName);
             UploadRecord upload = new UploadRecord(
                     uploadId,
@@ -211,7 +215,9 @@ public class MediaService {
                     "pending",
                     now.plus(UPLOAD_TTL),
                     now,
-                    now);
+                    now,
+                    request.durationMillis(),
+                    posterMediaId);
             repository.saveUpload(upload);
             return toUploadResponse(upload);
         });
@@ -268,7 +274,9 @@ public class MediaService {
                     STATUS_ACTIVE,
                     completed.moderationStatus(),
                     completed.createdAt(),
-                    now);
+                    now,
+                    completed.durationMillis(),
+                    completed.posterMediaId());
             repository.saveMedia(record);
             emitLifecycleEvent("completed", record, now);
             return toMediaResponse(record);
@@ -332,6 +340,30 @@ public class MediaService {
                     .map(MediaMapper::toMediaResponse)
                     .toList();
             return new MediaListResponse(normalizedOwnerId, result.size(), result);
+        });
+    }
+
+    public Uni<MediaDtos.MediaModerationQueueResponse> moderationQueue(
+            String moderationStatus, String contentType, String purpose, Integer limit) {
+        return Uni.createFrom().item(() -> {
+            String status = MediaModerationQueue.normalizeModerationStatus(moderationStatus);
+            String type = MediaModerationQueue.normalizeContentType(contentType);
+            String normalizedPurpose = MediaModerationQueue.normalizePurpose(purpose);
+            int normalizedLimit = MediaModerationQueue.normalizeLimit(limit);
+            List<MediaRecord> matching = MediaModerationQueue.select(
+                    repository.findAllMedia(), status, type, normalizedPurpose);
+            List<MediaResponse> items = matching.stream()
+                    .limit(normalizedLimit)
+                    .map(MediaMapper::toMediaResponse)
+                    .toList();
+            return new MediaDtos.MediaModerationQueueResponse(
+                    status,
+                    type,
+                    normalizedPurpose,
+                    normalizedLimit,
+                    items.size(),
+                    matching.size() > normalizedLimit,
+                    items);
         });
     }
 
@@ -1059,7 +1091,9 @@ public class MediaService {
                 STATUS_ACTIVE,
                 "approved",
                 now.minusSeconds(460),
-                now.minusSeconds(450)));
+                now.minusSeconds(450),
+                null,
+                null));
         addSeed(new MediaRecord(
                 "media_seed_rooftop",
                 "user_rooftop",
@@ -1074,7 +1108,9 @@ public class MediaService {
                 STATUS_ACTIVE,
                 "approved",
                 now.minusSeconds(360),
-                now.minusSeconds(350)));
+                now.minusSeconds(350),
+                null,
+                null));
         addSeed(new MediaRecord(
                 "media_seed_pending",
                 "user_current",
@@ -1089,7 +1125,9 @@ public class MediaService {
                 STATUS_ACTIVE,
                 "pending",
                 now.minusSeconds(120),
-                now.minusSeconds(110)));
+                now.minusSeconds(110),
+                null,
+                null));
     }
 
     private void addSeed(MediaRecord record) {

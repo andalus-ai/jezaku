@@ -50,6 +50,6 @@ class DevMediaStorageVerifierTest {
                 "pending",
                 Instant.parse("2026-05-30T00:15:00Z"),
                 now,
-                now);
+                now, null, null);
     }
 }

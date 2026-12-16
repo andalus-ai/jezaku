@@ -34,6 +34,6 @@ class MediaAssetOwnershipPolicyTest {
     private MediaRecord record(String ownerId, String purpose, String status, String moderation) {
         return new MediaRecord("media-1", ownerId, "registration.pdf", "application/pdf",
                 1200, "sha256", purpose, List.of(), "private/object/key", "https://private.invalid",
-                status, moderation, NOW, NOW);
+                status, moderation, NOW, NOW, null, null);
     }
 }

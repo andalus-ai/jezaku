@@ -20,6 +20,8 @@ public final class ServiceScopes {
     public static final String SPATIAL_POLICY_CHANGES_READ = "spatial:policy-changes-read";
     /** Verify that a Media asset belongs to the authenticated merchant actor and is eligible as evidence. */
     public static final String COMMERCE_MEDIA_OWNERSHIP = "commerce:media-ownership";
+    /** Read the media moderation queue (for the operator console's gateway). A user token never reaches it. */
+    public static final String MEDIA_MODERATION_READ = "media:moderation-read";
     /** Hand a delivery to the notification service. */
     public static final String NOTIFICATION_INTAKE = "notification:intake";
 

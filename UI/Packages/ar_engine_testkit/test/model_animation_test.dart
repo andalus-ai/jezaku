@@ -211,9 +211,10 @@ void main() {
         nodeId: 'mascot',
         asset: _assetWithClips(),
       );
+      // Listen before disposing: the call fails while dispose() is running.
+      final outcome = expectLater(pending, throwsStateError);
       await ar.dispose();
-
-      await expectLater(pending, throwsA(anything));
+      await outcome;
       for (final created in platform.modelAnimationControllers) {
         expect(created.isDisposed, isTrue);
       }
