@@ -21,6 +21,7 @@ final testJpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10]);
 class OutboxTestPublisher implements FramePublisher {
   Object? createError;
   final created = <String>[];
+  final videos = <FrameVideo>[];
 
   @override
   Future<String> uploadPhoto(
@@ -33,8 +34,10 @@ class OutboxTestPublisher implements FramePublisher {
   Future<String> uploadVideo(
     FrameVideo video, {
     required String ownerId,
-  }) async =>
-      'media-video-1';
+  }) async {
+    videos.add(video);
+    return 'media-video-1';
+  }
 
   @override
   Future<MediaReview> reviewOf(String mediaId) async => MediaReview.approved;
@@ -74,6 +77,8 @@ ProviderContainer outboxContainer({
             jobs: AnchorMemoryJobSource(
               memories: () => ref.read(nearbyAnchorsProvider),
               mediaBytes: (_) => null,
+              // As frame_outbox_providers.dart builds it.
+              publishVideos: true,
             ),
             onPublished: (id, _) async {
               ref.read(nearbyAnchorsProvider.notifier).markMemorySynced(id);
@@ -90,12 +95,21 @@ AnchorMemory captureFrame(
   ProviderContainer container, {
   AnchorMediaType type = AnchorMediaType.cameraPhoto,
   String caption = 'Hello',
+  String? filePath,
+  Duration? duration,
+  String? outputFormat,
 }) {
   return container.read(nearbyAnchorsProvider.notifier).addCapturedMemory(
         caption: caption,
         radiusMeters: 20,
         ownerId: 'u-1',
-        mediaAttachment: AnchorMediaAttachment(type: type, bytes: testJpeg),
+        mediaAttachment: AnchorMediaAttachment(
+          type: type,
+          bytes: testJpeg,
+          filePath: filePath,
+          duration: duration,
+          outputFormat: outputFormat,
+        ),
       );
 }
 

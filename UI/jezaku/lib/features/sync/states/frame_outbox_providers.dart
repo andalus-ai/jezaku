@@ -83,6 +83,8 @@ final Provider<FrameOutboxProcessor?> frameOutboxProcessorProvider =
         memories: () => ref.read(nearbyAnchorsProvider),
         mediaBytes: (mediaId) =>
             ref.read(anchorMediaRepositoryProvider).mediaById(mediaId)?.bytes,
+        // Recordings go out as videos, shown to others through their cover.
+        publishVideos: true,
         // Read at send time, so turning it on lets a held recording go.
         allowLongerVideos: () =>
             ref.read(appSettingsProvider).allowLongerVideos,
