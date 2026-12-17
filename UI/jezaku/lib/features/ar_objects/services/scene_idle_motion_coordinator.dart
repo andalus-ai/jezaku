@@ -49,12 +49,15 @@ class ControllerIdleMotionPort implements IdleMotionPort {
 class SceneIdleMotionCoordinator {
   SceneIdleMotionCoordinator({
     required IdleMotionPort port,
-    required ARNode? Function(String nodeId) nodeLookup,
+    required ARNode? Function(JejakuPlacedMemory placed) restNodeFor,
   })  : _port = port,
-        _nodeLookup = nodeLookup;
+        _restNodeFor = restNodeFor;
 
   final IdleMotionPort _port;
-  final ARNode? Function(String nodeId) _nodeLookup;
+
+  /// The node as the scene builds it when nothing moves it (see
+  /// `JejakuMemoryARScene.restNodeFor`); null when it cannot say.
+  final ARNode? Function(JejakuPlacedMemory placed) _restNodeFor;
   final Map<String, _Active> _active = <String, _Active>{};
   bool _disposed = false;
 
@@ -87,6 +90,10 @@ class SceneIdleMotionCoordinator {
       _sync(placed);
     }
     for (final placed in result.updated) {
+      // The scene just wrote this node again (new anchor, caption, metadata),
+      // so the pose and look we held are stale. Let go without restoring and
+      // start again from the rest node it was rebuilt from.
+      _release(placed.nodeId, restoreRest: false);
       _sync(placed);
     }
   }
@@ -104,22 +111,13 @@ class SceneIdleMotionCoordinator {
     final isModel =
         JejakuMemoryModelDescriptor.tryFromMetadata(metadata) != null;
     final wanted = isModel ? idleMotionFromMetadata(metadata) : null;
-    final current = _active[nodeId];
-
     if (wanted == null) {
-      if (current != null) _release(nodeId, restoreRest: true);
       return;
     }
-    if (current != null && current.motion == wanted) {
-      return;
-    }
-    // Same node, different motion: go back to the pose it started from, then
-    // run the new motion from that same pose.
-    final rest = current?.rest ?? _nodeLookup(nodeId);
+    final rest = _restNodeFor(placed);
     if (rest == null) {
       return;
     }
-    if (current != null) _release(nodeId, restoreRest: true);
     _active[nodeId] = _Active(rest, wanted);
     _port.start(rest, wanted);
   }

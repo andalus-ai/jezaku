@@ -49,6 +49,7 @@ import 'package:jejaku/features/ar_viewer/services/cloud_anchor_host_coordinator
 import 'package:jejaku/features/ar_viewer/services/cloud_anchor_scheduler.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_geospatial_quality_monitor.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_scene_diagnostics_export_bundle_store.dart';
+import 'package:jejaku/features/ar_objects/services/viewer_idle_motion.dart';
 import 'package:jejaku/features/ar_viewer/services/native_scene_diagnostics_policy.dart';
 import 'package:jejaku/features/ar_viewer/services/native_scene_sync_loop.dart';
 import 'package:jejaku/features/ar_viewer/services/native_scene_sync_runner.dart';
@@ -106,6 +107,7 @@ part 'ar_viewer_parts/ar_viewer_visibility.dart';
 part 'ar_viewer_parts/ar_viewer_frame.dart';
 part 'ar_viewer_parts/ar_viewer_scene_diagnostics_sheet.dart';
 part 'ar_viewer_parts/ar_viewer_debug_hooks.dart';
+part 'ar_viewer_parts/ar_viewer_idle_motion.dart';
 part 'ar_viewer_parts/ar_viewer_diagnostics_export.dart';
 part 'ar_viewer_parts/ar_viewer_rehang.dart';
 part 'ar_viewer_parts/ar_viewer_screen_widget.dart';
@@ -189,6 +191,7 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
   ARSessionReadiness? _latestSessionReadiness;
   final CloudAnchorHostCoordinator _cloudAnchorHost =
       CloudAnchorHostCoordinator();
+  final ViewerIdleMotion _idleMotion = ViewerIdleMotion();
   late final NativeSceneSyncRunner _sceneSyncRunner = NativeSceneSyncRunner(
     syncService: _nativeSceneSyncService,
     hostingService: _cloudAnchorHostingService,
@@ -200,12 +203,7 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     cloudAnchorsEnabled: () => _nativeCloudAnchorsEnabled,
     cloudAnchorManager: () => _nativeCloudAnchorManager,
     unsupportedSessionFeatureKeys: () => _unsupportedNativeSessionFeatureKeys,
-    onSynced: (request, scene, tookMs) => _logSceneSync(
-      scene: scene,
-      memories: request.memories,
-      sessionPlacements: request.sessionPlacementsByMemoryId,
-      tookMs: tookMs,
-    ),
+    onSynced: _onNativeSceneSynced,
     onHostedRecords: _attachHostedCloudAnchorRecords,
     publishDiagnostics: _publishNativeSceneDiagnostics,
   );
@@ -441,6 +439,7 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     _stopGeospatialQualityMonitor();
     unawaited(_arCameraSubscription?.cancel());
     _arCameraSubscription = null;
+    _idleMotion.detach();
     _scheduleCaptureDetach();
     setState(() {
       _arResumeError = null;
@@ -728,6 +727,7 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     if (kDebugMode) {
       WidgetsBinding.instance.removeTimingsCallback(_handleFrameTimings);
     }
+    _idleMotion.detach();
     _scheduleCaptureDetach();
     _sceneSync.dispose();
     _diagnosticsReset.reset();
