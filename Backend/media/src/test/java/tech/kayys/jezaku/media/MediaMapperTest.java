@@ -174,6 +174,46 @@ class MediaMapperTest {
         assertEquals(CREATED, response.createdAt());
     }
 
+    @Test
+    void aVideoIsShownThroughItsUsablePoster() {
+        MediaRecord video = video("owner_1");
+        MediaRecord poster = image("poster_1", "owner_1", "active", "pending");
+
+        assertEquals("https://cdn/poster_1", MediaMapper.thumbnailUrl(video, poster));
+        assertEquals("https://cdn/poster_1", MediaMapper.toMediaReferenceResponse(video, poster).thumbnailUrl());
+        assertEquals("https://cdn/video_1", MediaMapper.toMediaReferenceResponse(video, poster).mediaUrl());
+    }
+
+    @Test
+    void aVideoFallsBackToItsOwnUrlWithoutAUsablePoster() {
+        MediaRecord video = video("owner_1");
+
+        assertEquals("https://cdn/video_1", MediaMapper.thumbnailUrl(video, null));
+        assertEquals("https://cdn/video_1", MediaMapper.thumbnailUrl(video, image("p", "owner_1", "active", "rejected")));
+        assertEquals("https://cdn/video_1", MediaMapper.thumbnailUrl(video, image("p", "owner_1", "deleted", "approved")));
+        assertEquals("https://cdn/video_1", MediaMapper.thumbnailUrl(video, image("p", "someone_else", "active", "approved")));
+        assertEquals("https://cdn/video_1", MediaMapper.thumbnailUrl(video, video("owner_1")));
+    }
+
+    @Test
+    void aPhotoIsItsOwnThumbnailEvenWithAPosterRecord() {
+        MediaRecord photo = image("photo_1", "owner_1", "active", "approved");
+
+        assertEquals("https://cdn/photo_1", MediaMapper.thumbnailUrl(photo, image("p", "owner_1", "active", "approved")));
+    }
+
+    private static MediaRecord video(String ownerId) {
+        return new MediaRecord(
+                "video_1", ownerId, "clip.mp4", "video/mp4", 99L, "sha", "anchor_media", List.of(),
+                "objects/video_1", "https://cdn/video_1", "active", "pending", CREATED, UPDATED, 12000L, "poster_1");
+    }
+
+    private static MediaRecord image(String mediaId, String ownerId, String status, String moderationStatus) {
+        return new MediaRecord(
+                mediaId, ownerId, mediaId + ".png", "image/png", 10L, "sha", "anchor_media", List.of(),
+                "objects/" + mediaId, "https://cdn/" + mediaId, status, moderationStatus, CREATED, UPDATED, null, null);
+    }
+
     private static MediaRecord media(String status, String moderationStatus, String purpose) {
         return new MediaRecord(
                 "media_1", "owner_1", "a.jpg", "image/jpeg", 1234L, "sha", purpose, List.of("tag"),

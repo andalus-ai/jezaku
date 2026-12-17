@@ -90,14 +90,18 @@ final class MediaUploadRules {
      * which media ids exist.
      */
     static void requireUsablePoster(MediaRecord poster, String ownerId) {
-        boolean usable = poster != null
+        if (!isUsablePoster(poster, ownerId)) {
+            throw new BadRequestException("posterMediaId must be one of your active images");
+        }
+    }
+
+    /** True when {@code poster} is an active, non-rejected image owned by {@code ownerId}. */
+    static boolean isUsablePoster(MediaRecord poster, String ownerId) {
+        return poster != null
                 && poster.ownerId().equals(ownerId)
                 && MediaMapper.STATUS_ACTIVE.equals(poster.status())
                 && !"rejected".equals(poster.moderationStatus())
                 && POSTER_CONTENT_TYPES.contains(poster.contentType());
-        if (!usable) {
-            throw new BadRequestException("posterMediaId must be one of your active images");
-        }
     }
 
     static List<String> normalizeReferenceMediaIds(MediaReferenceBatchRequest request) {
