@@ -63,12 +63,20 @@ final class MediaMapper {
     }
 
     static MediaReferenceResponse toMediaReferenceResponse(MediaRecord record) {
+        return toMediaReferenceResponse(record, null);
+    }
+
+    /**
+     * {@code poster} is the record named by {@code record.posterMediaId()}, or null when there is none or it
+     * could not be found.
+     */
+    static MediaReferenceResponse toMediaReferenceResponse(MediaRecord record, MediaRecord poster) {
         boolean memoryAttachable = memoryAttachable(record);
         return new MediaReferenceResponse(
                 record.mediaId(),
                 record.ownerId(),
                 record.mediaUrl(),
-                thumbnailUrl(record),
+                thumbnailUrl(record, poster),
                 record.status(),
                 record.moderationStatus(),
                 record.purpose(),
@@ -114,7 +122,16 @@ final class MediaMapper {
         return memoryAttachable(record) && MODERATION_APPROVED.equals(record.moderationStatus());
     }
 
-    static String thumbnailUrl(MediaRecord record) {
+    /**
+     * What other people's apps load as the picture for this media. A photo is its own thumbnail. A video is
+     * shown through its poster image, so the video file is never handed out as an image; with no usable
+     * poster it falls back to the media's own URL, as before.
+     */
+    static String thumbnailUrl(MediaRecord record, MediaRecord poster) {
+        boolean video = record.contentType() != null && record.contentType().startsWith("video/");
+        if (video && MediaUploadRules.isUsablePoster(poster, record.ownerId())) {
+            return poster.mediaUrl();
+        }
         return record.mediaUrl();
     }
 
