@@ -264,6 +264,15 @@ class JejakuMemoryARScene {
   final JejakuMemoryNodeFactory _nodeFactory;
   bool _preferNativeGeospatialAnchors;
 
+  /// The node this scene builds for [placed] when nothing moves it: the same
+  /// node [syncMemories] adds or rewrites, under [placed]'s node id.
+  ///
+  /// Anything that animates a placed node starts from this rather than from
+  /// [ARController.getNode], whose cache holds whatever was written last,
+  /// including a mid-animation pose.
+  ARNode restNodeFor(JejakuPlacedMemory placed) =>
+      _nodeFactory.build(placed.memory).copyWith(id: placed.nodeId);
+
   /// Whether new memories are placed with native geospatial (Earth) anchors.
   ///
   /// When this changes, the next [syncMemories] re-places memories that were
