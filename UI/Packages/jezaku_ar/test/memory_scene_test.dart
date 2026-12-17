@@ -22,6 +22,38 @@ void main() {
     return platform;
   }
 
+  test('restNodeFor is the node the scene built, under the placed node id',
+      () async {
+    final controller = await arHarness.createController();
+    final scene = JejakuMemoryARScene(controller: controller);
+    const memory = JejakuGeoAnchor(
+      id: 'courtyard',
+      latitude: -6.9175,
+      longitude: 107.6191,
+    );
+
+    final placed = await scene.placeMemory(
+      origin: const JejakuGeoOrigin(latitude: -6.9175, longitude: 107.6191),
+      memory: memory,
+    );
+    final rest = scene.restNodeFor(placed);
+    final built = const JejakuMemoryNodeFactory().build(memory);
+
+    expect(rest.id, placed.nodeId);
+    expect(rest.position, built.position);
+    expect(rest.metadata['memoryId'], 'courtyard');
+    expect(rest.children.length, built.children.length);
+    // Moving the node in the scene does not change what rest means.
+    await controller.updateNode(
+      controller.getNode(placed.nodeId)!.copyWith(
+            position: const ARVector3(5, 5, 5),
+          ),
+    );
+    expect(scene.restNodeFor(placed).position, built.position);
+
+    await controller.dispose();
+  });
+
   test('memory node factory carries Jejaku metadata', () {
     const memory = JejakuGeoAnchor(
       id: 'courtyard',

@@ -302,6 +302,107 @@ class MediaResourceTest {
     }
 
     @Test
+    void aVideoReferenceShowsItsPosterAsTheThumbnail() {
+        String ownerId = "video_reference_owner_" + UUID.randomUUID();
+        String poster = uploadAndComplete(ownerId, "cover.png", "image/png", "anchor_media", "");
+        String video = uploadAndComplete(
+                ownerId, "clip.mp4", "video/mp4", "anchor_media",
+                ", \"durationMillis\": 12000, \"posterMediaId\": \"" + poster + "\"");
+
+        String posterUrl = given().when().get("/media/{mediaId}/reference", poster)
+                .then().statusCode(200).extract().path("mediaUrl");
+        given()
+                .when()
+                .get("/media/{mediaId}/reference", video)
+                .then()
+                .statusCode(200)
+                .body("posterMediaId", equalTo(poster))
+                .body("thumbnailUrl", equalTo(posterUrl))
+                .body("mediaUrl", not(equalTo(posterUrl)));
+        given()
+                .contentType(ContentType.JSON)
+                .body("{\"mediaIds\": [\"%s\"]}".formatted(video))
+                .when()
+                .post("/media/references")
+                .then()
+                .statusCode(200)
+                .body("references[0].thumbnailUrl", equalTo(posterUrl));
+    }
+
+    @Test
+    void aVideoWithoutAPosterAndAPhotoKeepTheirOwnUrlAsThumbnail() {
+        String ownerId = "plain_reference_owner_" + UUID.randomUUID();
+        String photo = uploadAndComplete(ownerId, "p.png", "image/png", "anchor_media", "");
+        String video = uploadAndComplete(ownerId, "v.mp4", "video/mp4", "anchor_media", "");
+
+        for (String mediaId : new String[] {photo, video}) {
+            String url = given().when().get("/media/{mediaId}/reference", mediaId)
+                    .then().statusCode(200).extract().path("mediaUrl");
+            given()
+                    .when()
+                    .get("/media/{mediaId}/reference", mediaId)
+                    .then()
+                    .statusCode(200)
+                    .body("thumbnailUrl", equalTo(url));
+        }
+    }
+
+    @Test
+    void aRejectedPosterIsNotUsedAsTheThumbnail() {
+        String ownerId = "rejected_poster_owner_" + UUID.randomUUID();
+        String poster = uploadAndComplete(ownerId, "cover.png", "image/png", "anchor_media", "");
+        String video = uploadAndComplete(
+                ownerId, "clip.mp4", "video/mp4", "anchor_media",
+                ", \"durationMillis\": 9000, \"posterMediaId\": \"" + poster + "\"");
+        given()
+                .contentType(ContentType.JSON)
+                .body("{\"moderationStatus\": \"rejected\", \"reviewerId\": \"admin_1\", \"reason\": \"no\"}")
+                .when()
+                .put("/media/{mediaId}/moderation", poster)
+                .then()
+                .statusCode(200);
+
+        String videoUrl = given().when().get("/media/{mediaId}/reference", video)
+                .then().statusCode(200).extract().path("mediaUrl");
+        given()
+                .when()
+                .get("/media/{mediaId}/reference", video)
+                .then()
+                .statusCode(200)
+                .body("thumbnailUrl", equalTo(videoUrl));
+    }
+
+    private static String uploadAndComplete(
+            String ownerId, String fileName, String contentType, String purpose, String extraFields) {
+        String uploadId = given()
+                .contentType(ContentType.JSON)
+                .body("""
+                        {
+                          "ownerId": "%s",
+                          "fileName": "%s",
+                          "contentType": "%s",
+                          "byteSize": 4096,
+                          "purpose": "%s"%s
+                        }
+                        """.formatted(ownerId, fileName, contentType, purpose, extraFields))
+                .when()
+                .post("/media/uploads")
+                .then()
+                .statusCode(201)
+                .extract()
+                .path("uploadId");
+        return given()
+                .contentType(ContentType.JSON)
+                .body("{\"ownerId\": \"%s\"}".formatted(ownerId))
+                .when()
+                .post("/media/uploads/{uploadId}/complete", uploadId)
+                .then()
+                .statusCode(200)
+                .extract()
+                .path("mediaId");
+    }
+
+    @Test
     void resolvesMediaReferenceBatchWithMissingIds() {
         given()
                 .contentType(ContentType.JSON)

@@ -17,6 +17,7 @@ class _Call {
 
 class _FakePort implements IdleMotionPort {
   final List<_Call> calls = <_Call>[];
+  final List<ARNode> started = <ARNode>[];
   bool? reduced;
   bool? stable;
   bool disposed = false;
@@ -24,8 +25,10 @@ class _FakePort implements IdleMotionPort {
   List<String> get names => [for (final c in calls) c.toString()];
 
   @override
-  void start(ARNode rest, ARIdleMotion motion) =>
-      calls.add(_Call('start', rest.id, motion.kind.name));
+  void start(ARNode rest, ARIdleMotion motion) {
+    started.add(rest);
+    calls.add(_Call('start', rest.id, motion.kind.name));
+  }
 
   @override
   void stop(String nodeId, {bool restoreRest = true}) =>
@@ -154,7 +157,7 @@ void main() {
       };
       coordinator = SceneIdleMotionCoordinator(
         port: port,
-        nodeLookup: (id) => scene[id],
+        restNodeFor: (placed) => scene[placed.nodeId],
       );
     });
 
@@ -217,19 +220,22 @@ void main() {
       expect(coordinator.activeCount, 0);
     });
 
-    test('an update with the same motion changes nothing', () {
+    test('an update restarts from the node the scene just rebuilt, without '
+        'restoring the stale one', () {
       final placed = _placed('n1', metadata: {'idleMotion': 'bob'});
       coordinator.onSceneSynced(JejakuMemorySceneSyncResult(added: [placed]));
       port.calls.clear();
+      // The scene rewrote the node (new anchor, caption or metadata).
+      scene['n1'] = const ARNode(id: 'n1', position: ARVector3(0, 1.5, -3));
 
       coordinator.onSceneSynced(JejakuMemorySceneSyncResult(updated: [placed]));
 
-      expect(port.calls, isEmpty);
+      expect(port.names, ['stop(n1, keep)', 'start(n1, bob)']);
+      expect(port.started.last.position, const ARVector3(0, 1.5, -3));
       expect(coordinator.isActive('n1'), isTrue);
     });
 
-    test('an update that changes the motion restores, then restarts from the '
-        'same rest pose', () {
+    test('an update that changes the motion switches without restoring', () {
       coordinator.onSceneSynced(
         JejakuMemorySceneSyncResult(
           added: [
@@ -237,8 +243,6 @@ void main() {
           ],
         ),
       );
-      // The scene node is mid-motion now; the coordinator must not use it.
-      scene['n1'] = const ARNode(id: 'n1', position: ARVector3(0, 1.02, -2));
       port.calls.clear();
 
       coordinator.onSceneSynced(
@@ -249,11 +253,24 @@ void main() {
         ),
       );
 
-      expect(port.names, ['stop(n1, restore)', 'start(n1, spin)']);
+      expect(port.names, ['stop(n1, keep)', 'start(n1, spin)']);
       expect(coordinator.activeCount, 1);
     });
 
-    test('an update that drops the request stops and restores', () {
+    test('an update whose node cannot be rebuilt stops and does not restart',
+        () {
+      final placed = _placed('n1', metadata: {'idleMotion': 'bob'});
+      coordinator.onSceneSynced(JejakuMemorySceneSyncResult(added: [placed]));
+      port.calls.clear();
+      scene.remove('n1');
+
+      coordinator.onSceneSynced(JejakuMemorySceneSyncResult(updated: [placed]));
+
+      expect(port.names, ['stop(n1, keep)']);
+      expect(coordinator.activeCount, 0);
+    });
+
+    test('an update that drops the request stops without restoring', () {
       coordinator.onSceneSynced(
         JejakuMemorySceneSyncResult(
           added: [
@@ -267,7 +284,7 @@ void main() {
         JejakuMemorySceneSyncResult(updated: [_placed('n1')]),
       );
 
-      expect(port.names, ['stop(n1, restore)']);
+      expect(port.names, ['stop(n1, keep)']);
       expect(coordinator.activeCount, 0);
     });
 

@@ -304,8 +304,14 @@ public class MediaService {
         return Uni.createFrom().item(() -> toMediaResponse(requireActiveMedia(mediaId)));
     }
 
+    private MediaReferenceResponse referenceOf(MediaRecord record) {
+        String posterId = record.posterMediaId();
+        MediaRecord poster = posterId == null || posterId.isBlank() ? null : repository.findMediaById(posterId);
+        return toMediaReferenceResponse(record, poster);
+    }
+
     public Uni<MediaReferenceResponse> reference(String mediaId) {
-        return Uni.createFrom().item(() -> toMediaReferenceResponse(requireMedia(mediaId)));
+        return Uni.createFrom().item(() -> referenceOf(requireMedia(mediaId)));
     }
 
     public Uni<MediaReferenceBatchResponse> references(MediaReferenceBatchRequest request) {
@@ -314,7 +320,7 @@ public class MediaService {
             List<MediaReferenceResponse> references = mediaIds.stream()
                     .map(repository::findMediaById)
                     .filter(record -> record != null && !STATUS_DELETED.equals(record.status()))
-                    .map(MediaMapper::toMediaReferenceResponse)
+                    .map(this::referenceOf)
                     .toList();
             Set<String> resolvedIds = references.stream()
                     .map(MediaReferenceResponse::mediaId)

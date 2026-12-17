@@ -93,6 +93,9 @@ Run these on one Android and one iOS phone. Not run yet; CI covers logic only (`
 | VID-12 | Tracking loss while playing | Play, cover the camera for 5 s. | Playback pauses when placement becomes unreliable and does not resume by itself. |
 | VID-13 | Card with TalkBack/VoiceOver | Focus the card with the screen reader, use the Play action. | The card announces "Double tap to play the recording" and offers Play/Pause as an action. |
 | VID-14 | Autoplay opt-in | Settings > Videos: turn autoplay on, focus a frame with a recording. Then turn it off and repeat; then turn it on with system reduce-motion enabled. | On: the focused card plays muted by itself, one card at a time, and stops when focus moves. Off (default): nothing plays until tapped. Reduce motion: no autoplay, tap still plays. A card the person paused stays paused. |
+| ANI-01 | Idle motion runs | Place a 3D model whose memory has `idleMotion` set to `bob` (or `spin`, `breathe`). Look at it from 2 m. | It moves smoothly, stays on its anchor, and a photo frame next to it does not move. Frame rate stays comparable to a scene without motion. |
+| ANI-02 | Reduce motion and tracking loss | Turn on the system reduce-motion setting and reopen the viewer; then, with it off, cover the camera for 5 s. | With reduce motion on the object stays still at its rest pose. Without it, motion pauses while placement is unreliable and does not jump when it resumes. |
+| ANI-03 | Edit while moving | While a model moves, change its caption or its `idleMotion` value so the scene updates it. Then pause and resume the AR session. | The object keeps its position (no snap to an old pose), follows the new motion, and nothing moves while the session is paused. |
 
 ## 4. Measurements to record
 
