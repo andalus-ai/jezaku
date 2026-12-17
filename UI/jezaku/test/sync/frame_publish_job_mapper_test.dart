@@ -330,6 +330,54 @@ void main() {
       }
     });
 
+    test('the recording attachment\'s own bytes are the cover', () {
+      final memory = _memory(
+        media: AnchorMediaAttachment(
+          type: AnchorMediaType.arRecording,
+          filePath: '/rec/clip.mp4',
+          outputFormat: 'mp4',
+          duration: const Duration(seconds: 12),
+          bytes: _jpeg,
+        ),
+      );
+
+      final result = FramePublishJobMapper.videoOf(memory);
+
+      expect(result.refusal, isNull);
+      expect(result.video?.poster.bytes, _jpeg);
+    });
+
+    test('a cover from the media store is used when the frame has none', () {
+      final job = FramePublishJobMapper.fromMemory(
+        recording(),
+        ownerId: 'u-1',
+        storedBytes: _jpeg,
+      );
+
+      expect(job.video?.poster.bytes, _jpeg);
+      expect(job.photo, isNull);
+    });
+
+    test('a given cover wins over the attachment\'s', () {
+      final other = Uint8List.fromList(
+        [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1],
+      );
+      final memory = _memory(
+        media: AnchorMediaAttachment(
+          type: AnchorMediaType.arRecording,
+          filePath: '/rec/clip.mp4',
+          outputFormat: 'mp4',
+          duration: const Duration(seconds: 12),
+          bytes: _jpeg,
+        ),
+      );
+
+      final video =
+          FramePublishJobMapper.videoOf(memory, posterBytes: other).video;
+
+      expect(video?.poster.contentType, 'image/png');
+    });
+
     test('photos and frames without media have no video and no refusal', () {
       final photo = FramePublishJobMapper.videoOf(
         _memory(media: _photo(_jpeg)),
@@ -341,6 +389,25 @@ void main() {
       expect(photo.refusal, isNull);
       expect(none.video, isNull);
       expect(none.refusal, isNull);
+    });
+
+    test('with video publishing off a recording is held, a photo is not', () {
+      final held = FramePublishJobMapper.fromMemory(
+        recording(),
+        ownerId: 'u-1',
+        posterBytes: _jpeg,
+        publishVideos: false,
+      );
+      final photo = FramePublishJobMapper.fromMemory(
+        _memory(media: _photo(_jpeg)),
+        ownerId: 'u-1',
+        publishVideos: false,
+      );
+
+      expect(held.video, isNull);
+      expect(held.videoRefusal, VideoPublishRefusal.notEnabled);
+      expect(photo.photo, isNotNull);
+      expect(photo.videoRefusal, isNull);
     });
 
     test('fromMemory carries the video or the refusal into the job', () {

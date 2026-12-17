@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:ar_engine/ar_engine.dart';
 
 /// An AR screen recording staged for publishing, with the labels the capture
@@ -14,6 +16,7 @@ class CaptureRecordingDraft {
     this.includesAudio = false,
     this.fileSizeBytes,
     this.arDiagnostics,
+    this.posterBytes,
   });
 
   final String filePath;
@@ -26,6 +29,10 @@ class CaptureRecordingDraft {
   final bool includesAudio;
   final int? fileSizeBytes;
   final Map<String, Object?>? arDiagnostics;
+
+  /// A still from the recording (an image file's bytes): the cover for the
+  /// published video. Null when the recorder could not give one.
+  final Uint8List? posterBytes;
 
   bool get hasArDiagnostics =>
       arDiagnostics != null && arDiagnostics!.isNotEmpty;

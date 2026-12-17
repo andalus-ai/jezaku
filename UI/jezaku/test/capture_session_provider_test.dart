@@ -390,4 +390,39 @@ void main() {
       'Captured 3.0 of 30 fps target',
     );
   });
+
+  test('a staged recording keeps a copy of its cover still', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+    final poster = Uint8List.fromList(<int>[0xFF, 0xD8, 0xFF, 1]);
+
+    container.read(captureSessionProvider.notifier).stageARRecording(
+          capturedAt: DateTime(2026, 12, 17, 9),
+          filePath: '/tmp/clip.mp4',
+          duration: const Duration(seconds: 3),
+          frameCount: 90,
+          posterBytes: poster,
+        );
+    poster[0] = 0;
+
+    final draft = container.read(captureSessionProvider).recordingDraft!;
+    expect(draft.posterBytes?.toList(), [0xFF, 0xD8, 0xFF, 1]);
+  });
+
+  test('a recording staged without a cover has none', () {
+    final container = ProviderContainer();
+    addTearDown(container.dispose);
+
+    container.read(captureSessionProvider.notifier).stageARRecording(
+          capturedAt: DateTime(2026, 12, 17, 9),
+          filePath: '/tmp/clip.mp4',
+          duration: const Duration(seconds: 3),
+          frameCount: 90,
+        );
+
+    expect(
+      container.read(captureSessionProvider).recordingDraft!.posterBytes,
+      isNull,
+    );
+  });
 }

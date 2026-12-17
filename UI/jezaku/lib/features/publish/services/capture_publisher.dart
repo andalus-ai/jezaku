@@ -120,6 +120,8 @@ AnchorMediaAttachment mediaAttachmentForCapture(
       includesUIOverlay: recordingDraft.includesUIOverlay,
       includesAudio: recordingDraft.includesAudio,
       fileSizeBytes: recordingDraft.fileSizeBytes,
+      // The cover still; recordings are never shown as photos from it.
+      bytes: recordingDraft.posterBytes,
       recordingQualityReviewedAt:
           recordingDraft.recordingQualityWarningLabel != null &&
                   recordingQualityReviewed

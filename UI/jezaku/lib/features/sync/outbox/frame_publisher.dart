@@ -61,6 +61,9 @@ enum VideoPublishRefusal {
 
   /// No still frame is available yet to stand in for the video.
   noPoster,
+
+  /// Sending recordings as video is not switched on in this build.
+  notEnabled,
 }
 
 /// The recording could not be read from this device when it was time to send
