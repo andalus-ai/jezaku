@@ -77,6 +77,8 @@ ProviderContainer outboxContainer({
             jobs: AnchorMemoryJobSource(
               memories: () => ref.read(nearbyAnchorsProvider),
               mediaBytes: (_) => null,
+              // As frame_outbox_providers.dart builds it.
+              publishVideos: true,
             ),
             onPublished: (id, _) async {
               ref.read(nearbyAnchorsProvider.notifier).markMemorySynced(id);
