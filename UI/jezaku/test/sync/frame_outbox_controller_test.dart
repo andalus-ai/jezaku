@@ -122,7 +122,51 @@ void main() {
     expect(storedFrame(container, memory.id).syncStatus, AnchorSyncStatus.queued);
   });
 
-  test('a recording stays on the device and shows as not sent', () async {
+  test('a recording is sent as a video with its cover', () async {
+    final publisher = OutboxTestPublisher();
+    final container = outboxContainer(publisher: publisher);
+
+    final memory = captureFrame(
+      container,
+      type: AnchorMediaType.arRecording,
+      filePath: '/rec/clip.mp4',
+      duration: const Duration(seconds: 12),
+      outputFormat: 'mp4',
+    );
+    await settleOutbox(container);
+
+    expect(publisher.created, [memory.id]);
+    expect(publisher.videos, hasLength(1));
+    expect(publisher.videos.single.filePath, '/rec/clip.mp4');
+    expect(publisher.videos.single.durationMillis, 12000);
+    expect(publisher.videos.single.poster.bytes, testJpeg);
+    expect(storedFrame(container, memory.id).syncStatus, AnchorSyncStatus.synced);
+  });
+
+  test('a recording longer than the cap stays on the device, says why',
+      () async {
+    final publisher = OutboxTestPublisher();
+    final container = outboxContainer(publisher: publisher);
+
+    final memory = captureFrame(
+      container,
+      type: AnchorMediaType.arRecording,
+      filePath: '/rec/clip.mp4',
+      duration: const Duration(seconds: 45),
+      outputFormat: 'mp4',
+    );
+    await settleOutbox(container);
+
+    expect(
+      container.read(frameOutboxControllerProvider).entryFor(memory.id)?.hold,
+      OutboxHold.videoTooLong,
+    );
+    expect(publisher.created, isEmpty);
+    expect(publisher.videos, isEmpty);
+    expect(storedFrame(container, memory.id).syncStatus, AnchorSyncStatus.failed);
+  });
+
+  test('a recording without its file stays on the device, not sent', () async {
     final publisher = OutboxTestPublisher();
     final container = outboxContainer(publisher: publisher);
 
@@ -130,11 +174,8 @@ void main() {
     await settleOutbox(container);
 
     expect(
-      container
-          .read(frameOutboxControllerProvider)
-          .entryFor(memory.id)
-          ?.hold,
-      OutboxHold.unsupported,
+      container.read(frameOutboxControllerProvider).entryFor(memory.id)?.hold,
+      OutboxHold.videoNotReady,
     );
     expect(publisher.created, isEmpty);
     expect(storedFrame(container, memory.id).syncStatus, AnchorSyncStatus.failed);
