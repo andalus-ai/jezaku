@@ -143,7 +143,9 @@ public class MemoryService {
                     optionalTrim(request.placeId(), null),
                     request.capturedAt() == null ? now : request.capturedAt(),
                     now,
-                    frameStyle);
+                    frameStyle,
+                    media.contentType(),
+                    media.durationMillis());
             repository.save(memory);
             recordAnchorHistory(memory, memory.ownerId(), "capture", now);
             return toResponse(memory, request.position());
@@ -223,7 +225,9 @@ public class MemoryService {
                     existing.placeId(),
                     existing.capturedAt(),
                     existing.createdAt(),
-                    existing.frameStyle());
+                    existing.frameStyle(),
+                    existing.mediaContentType(),
+                    existing.mediaDurationMillis());
             repository.save(updated);
             recordAnchorHistory(updated, ownerId, "refinement", Instant.now());
             return toResponse(updated, updated.position());
@@ -558,6 +562,8 @@ public class MemoryService {
                 memory.tags(),
                 memory.placeId(),
                 memory.frameStyle(),
+                memory.mediaContentType(),
+                memory.mediaDurationMillis(),
                 memory.capturedAt(),
                 memory.createdAt(),
                 round2(distance),

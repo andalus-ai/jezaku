@@ -26,7 +26,37 @@ record MemoryRecord(
         String placeId,
         Instant capturedAt,
         Instant createdAt,
-        String frameStyle) {
+        String frameStyle,
+        String mediaContentType,
+        Long mediaDurationMillis) {
+    /** A record whose media content type and length are not known (photos, external links). */
+    MemoryRecord(
+            String id,
+            String ownerId,
+            String mediaId,
+            String mediaStatus,
+            String moderationStatus,
+            String mediaUrl,
+            String thumbnailUrl,
+            String caption,
+            GeoPoint position,
+            Double headingDegrees,
+            Double compassDegrees,
+            Double pitchDegrees,
+            Double rollDegrees,
+            Double gpsAccuracyMeters,
+            String anchorType,
+            String visibility,
+            List<String> tags,
+            String placeId,
+            Instant capturedAt,
+            Instant createdAt,
+            String frameStyle) {
+        this(id, ownerId, mediaId, mediaStatus, moderationStatus, mediaUrl, thumbnailUrl, caption, position,
+                headingDegrees, compassDegrees, pitchDegrees, rollDegrees, gpsAccuracyMeters, anchorType,
+                visibility, tags, placeId, capturedAt, createdAt, frameStyle, null, null);
+    }
+
     MemoryRecord withDetails(String newCaption, String newVisibility) {
         return new MemoryRecord(
                 id,
@@ -49,7 +79,9 @@ record MemoryRecord(
                 placeId,
                 capturedAt,
                 createdAt,
-                frameStyle);
+                frameStyle,
+                mediaContentType,
+                mediaDurationMillis);
     }
 
     MemoryRecord withFrameStyle(String newFrameStyle) {
@@ -74,7 +106,9 @@ record MemoryRecord(
                 placeId,
                 capturedAt,
                 createdAt,
-                newFrameStyle);
+                newFrameStyle,
+                mediaContentType,
+                mediaDurationMillis);
     }
 
     MemoryRecord withMediaSnapshot(String mediaStatus, String moderationStatus) {
@@ -99,6 +133,8 @@ record MemoryRecord(
                 placeId,
                 capturedAt,
                 createdAt,
-                frameStyle);
+                frameStyle,
+                mediaContentType,
+                mediaDurationMillis);
     }
 }
