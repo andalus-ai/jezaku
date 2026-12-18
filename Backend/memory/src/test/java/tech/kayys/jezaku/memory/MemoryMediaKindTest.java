@@ -19,6 +19,11 @@ class MemoryMediaKindTest {
     }
 
     private static MemoryResponse create(MemoryService service, String mediaId, String mediaUrl) {
+        return create(service, mediaId, mediaUrl, "private");
+    }
+
+    private static MemoryResponse create(
+            MemoryService service, String mediaId, String mediaUrl, String visibility) {
         return service.create(new MemoryCreateRequest(
                         "owner",
                         mediaId,
@@ -28,7 +33,7 @@ class MemoryMediaKindTest {
                         new GeoPoint(-6.8801, 107.6111, 742.5),
                         5.0, 345.0, -12.5, 1.25, 3.2,
                         "HYBRID",
-                        "private",
+                        visibility,
                         null, null, null, null))
                 .await().indefinitely();
     }
@@ -57,9 +62,10 @@ class MemoryMediaKindTest {
                 "media_video", "owner",
                 "https://cdn.jezaku.local/video.mp4", "https://cdn.jezaku.local/poster.jpg",
                 "active", "approved", "anchor_media", "video/mp4", 12_000L));
-        create(service, "media_video", null);
+        create(service, "media_video", null, "public");
 
-        var dots = service.nearbyDots(-6.8801, 107.6111, 100.0, null, "owner").await().indefinitely();
+        // Nearby lists what a stranger may see: public and approved.
+        var dots = service.nearbyDots(-6.8801, 107.6111, 100.0, null, "stranger").await().indefinitely();
 
         assertEquals(1, dots.size());
         assertEquals("video/mp4", dots.get(0).mediaContentType());
