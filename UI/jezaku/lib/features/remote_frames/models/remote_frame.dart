@@ -21,6 +21,8 @@ class RemoteFrame {
     this.moderationStatus,
     this.capturedAt,
     this.frameStyle,
+    this.mediaContentType,
+    this.mediaDurationMillis,
   });
 
   final String id;
@@ -51,6 +53,19 @@ class RemoteFrame {
   /// catalog, so it may be an id this build has never heard of; the frame
   /// renderer falls back to its default look for those.
   final String? frameStyle;
+
+  /// What the linked media is (`video/mp4`, `image/jpeg`), or null when the
+  /// service did not say (older frames, external links). Never guessed.
+  final String? mediaContentType;
+
+  /// Length of a published recording, when the service knows it.
+  final int? mediaDurationMillis;
+
+  /// True when the service says this frame's media is a video. For a video
+  /// the [thumbnailUrl] is its cover photo; the file itself is fetched only
+  /// when someone plays it.
+  bool get isVideo =>
+      mediaContentType?.trim().toLowerCase().startsWith('video/') ?? false;
 
   /// Reads one entry of `/memories/nearby` (a minimap dot) or of `/feed` and
   /// `/users/{id}` (a full memory). Returns null for an entry that is not
@@ -100,6 +115,8 @@ class RemoteFrame {
       moderationStatus: _text(json['moderationStatus']),
       capturedAt: _time(json['capturedAt']),
       frameStyle: _text(json['frameStyle'])?.trim(),
+      mediaContentType: _text(json['mediaContentType'])?.trim(),
+      mediaDurationMillis: _positiveInt(json['mediaDurationMillis']),
     );
   }
 
@@ -120,6 +137,10 @@ class RemoteFrame {
 
   static double? _number(Object? value) {
     return value is num && value.isFinite ? value.toDouble() : null;
+  }
+
+  static int? _positiveInt(Object? value) {
+    return value is num && value.isFinite && value > 0 ? value.toInt() : null;
   }
 
   static DateTime? _time(Object? value) {

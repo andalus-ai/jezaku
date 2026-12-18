@@ -5,15 +5,26 @@ import 'package:jejaku/features/playback/services/video_player_port.dart';
 import 'package:video_player/video_player.dart';
 
 /// [VideoPlayerPort] backed by the `video_player` plugin, playing a local
-/// file. Thin on purpose: all decisions live in `VideoPlaybackController`.
+/// file or, when given an http(s) address, a stream. Thin on purpose: all decisions live in `VideoPlaybackController`.
 /// This class is exercised only on a device or emulator.
 class PluginVideoPlayerPort implements VideoPlayerPort {
-  PluginVideoPlayerPort(String path)
-      : _controller = VideoPlayerController.file(
-          File(path),
-          // Playback never takes audio focus from the rest of the phone.
-          videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
-        );
+  PluginVideoPlayerPort(String source)
+      : _controller = isStreamSource(source)
+            ? VideoPlayerController.networkUrl(
+                Uri.parse(source),
+                // Playback never takes audio focus from the rest of the phone.
+                videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+              )
+            : VideoPlayerController.file(
+                File(source),
+                videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+              );
+
+  /// Whether [source] is an address to stream rather than a file path.
+  static bool isStreamSource(String source) {
+    final lower = source.toLowerCase();
+    return lower.startsWith('https://') || lower.startsWith('http://');
+  }
 
   final VideoPlayerController _controller;
 

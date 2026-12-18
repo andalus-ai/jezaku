@@ -35,6 +35,12 @@ const _recording = AnchorMediaAttachment(
   filePath: '/clips/a.mp4',
 );
 
+const _remoteVideo = AnchorMediaAttachment(
+  type: AnchorMediaType.cameraPhoto,
+  mediaId: 'media-1',
+  isRemoteVideo: true,
+);
+
 SpatialInteractionDispatcher _dispatcher([DateTime Function()? now]) {
   return SpatialInteractionDispatcher(
     type: frameType,
@@ -73,6 +79,50 @@ void main() {
         isFalse,
       );
       expect(frameHasPlayableRecording(_memory()), isFalse);
+    });
+  });
+
+  group('a published video', () {
+    test('is playable and streamed, a local recording is not streamed', () {
+      final remote = _memory(attachment: _remoteVideo);
+
+      expect(frameHasPlayableRecording(remote), isTrue);
+      expect(frameVideoIsRemote(remote), isTrue);
+      expect(frameVideoIsRemote(_memory(attachment: _recording)), isFalse);
+      expect(frameVideoIsRemote(_memory()), isFalse);
+    });
+
+    test('a plain photo is neither', () {
+      final photo = _memory(
+        attachment: const AnchorMediaAttachment(
+          type: AnchorMediaType.cameraPhoto,
+          mediaId: 'media-1',
+        ),
+      );
+
+      expect(frameHasPlayableRecording(photo), isFalse);
+      expect(frameVideoIsRemote(photo), isFalse);
+    });
+
+    test('a focused tap plays it, an unfocused tap focuses', () {
+      final memory = _memory(attachment: _remoteVideo);
+
+      expect(
+        resolveFrameTap(
+          memory: memory,
+          isFocused: true,
+          dispatcher: _dispatcher(),
+        ),
+        FrameTapResult.togglePlayback,
+      );
+      expect(
+        resolveFrameTap(
+          memory: memory,
+          isFocused: false,
+          dispatcher: _dispatcher(),
+        ),
+        FrameTapResult.focus,
+      );
     });
   });
 

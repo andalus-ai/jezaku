@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jejaku/features/playback/models/playback_state.dart';
 import 'package:jejaku/features/playback/services/playback_budget.dart';
@@ -348,6 +350,149 @@ void main() {
         // The file check was in flight when it was disposed: no decoder.
         expect(rig.ports.every((port) => port.disposed), isTrue);
       });
+    });
+  });
+
+  group('a published video', () {
+    VideoPlaybackController remote({
+      required RemoteVideoSourceResolver resolve,
+      Object? initializeError,
+      List<String>? opened,
+      List<FakeVideoPlayerPort>? ports,
+      PlaybackBudget? budget,
+    }) {
+      return VideoPlaybackController.remote(
+        slotId: 'r',
+        resolve: resolve,
+        budget: budget,
+        createPort: (source) {
+          opened?.add(source);
+          final port = FakeVideoPlayerPort(initializeError: initializeError);
+          ports?.add(port);
+          return port;
+        },
+      );
+    }
+
+    test('opens the address the lookup returns and plays it', () async {
+      final opened = <String>[];
+      final ports = <FakeVideoPlayerPort>[];
+      final budget = PlaybackBudget();
+      final controller = remote(
+        resolve: () async => 'https://cdn.test/v.mp4',
+        opened: opened,
+        ports: ports,
+        budget: budget,
+      );
+
+      await controller.play();
+
+      expect(opened, ['https://cdn.test/v.mp4']);
+      expect(ports.single.calls, ['initialize', 'play']);
+      expect(controller.value.phase, PlaybackPhase.playing);
+      expect(budget.holds('r'), isTrue);
+      controller.dispose();
+    });
+
+    test('shows loading while the address is looked up', () async {
+      final lookup = Completer<String>();
+      final controller = remote(resolve: () => lookup.future);
+
+      final playing = controller.play();
+      await Future<void>.delayed(Duration.zero);
+
+      expect(controller.value.phase, PlaybackPhase.loading);
+
+      lookup.complete('https://cdn.test/v.mp4');
+      await playing;
+      expect(controller.value.phase, PlaybackPhase.playing);
+      controller.dispose();
+    });
+
+    test('a video the viewer may not play fails with that reason', () async {
+      final opened = <String>[];
+      final controller = remote(
+        resolve: () async =>
+            throw const RemoteVideoUnavailable(PlaybackFailure.notApproved),
+        opened: opened,
+      );
+
+      await controller.play();
+
+      expect(
+        controller.value,
+        const PlaybackState.failed(PlaybackFailure.notApproved),
+      );
+      expect(opened, isEmpty, reason: 'no decoder for a refused video');
+      controller.dispose();
+    });
+
+    test('a lookup that breaks reads as a network failure', () async {
+      final controller = remote(resolve: () async => throw StateError('boom'));
+
+      await controller.play();
+
+      expect(
+        controller.value,
+        const PlaybackState.failed(PlaybackFailure.networkFailed),
+      );
+      controller.dispose();
+    });
+
+    test('a stream that will not open reads as a network failure', () async {
+      final ports = <FakeVideoPlayerPort>[];
+      final controller = remote(
+        resolve: () async => 'https://cdn.test/v.mp4',
+        initializeError: StateError('no route'),
+        ports: ports,
+      );
+
+      await controller.play();
+
+      expect(
+        controller.value,
+        const PlaybackState.failed(PlaybackFailure.networkFailed),
+      );
+      expect(ports.single.disposed, isTrue);
+      controller.dispose();
+    });
+
+    test('retry asks for a fresh address', () async {
+      var lookups = 0;
+      final opened = <String>[];
+      final controller = remote(
+        resolve: () async {
+          lookups++;
+          if (lookups == 1) {
+            throw StateError('offline');
+          }
+          return 'https://cdn.test/v$lookups.mp4';
+        },
+        opened: opened,
+      );
+      await controller.play();
+      expect(controller.value.phase, PlaybackPhase.failed);
+
+      await controller.retry();
+
+      expect(lookups, 2);
+      expect(opened, ['https://cdn.test/v2.mp4']);
+      expect(controller.value.phase, PlaybackPhase.playing);
+      controller.dispose();
+    });
+
+    test('disposing during the lookup opens nothing', () async {
+      final lookup = Completer<String>();
+      final opened = <String>[];
+      final controller = remote(resolve: () => lookup.future, opened: opened);
+
+      final playing = controller.play();
+      await Future<void>.delayed(Duration.zero);
+      controller.dispose();
+      lookup.complete('https://cdn.test/v.mp4');
+      await playing;
+
+      expect(opened, isEmpty);
     });
   });
 }

@@ -38,9 +38,28 @@ PlaybackState playbackStateFromPort(
   return PlaybackState(phase: phase, position: position, duration: duration);
 }
 
-/// Plays one local video file through a [VideoPlayerPort].
+/// Looks up the address of a published video, just before it is opened.
 ///
-/// The file is checked before the decoder is touched; the decoder is opened
+/// Throws [RemoteVideoUnavailable] when the viewer may not play it; any other
+/// error reads as "could not reach it".
+typedef RemoteVideoSourceResolver = Future<String> Function();
+
+/// A published video that cannot be played, and why.
+class RemoteVideoUnavailable implements Exception {
+  const RemoteVideoUnavailable(this.failure);
+
+  final PlaybackFailure failure;
+
+  @override
+  String toString() => 'RemoteVideoUnavailable(${failure.name})';
+}
+
+/// Plays one video through a [VideoPlayerPort]: a local file, or a published
+/// video streamed from an address looked up when it is opened.
+///
+/// A local file is checked before the decoder is touched. A remote video has
+/// no file to check; its address is resolved fresh on every open, so a retry
+/// also gets a new address. The decoder is opened
 /// only when [load] or [play] is called and released on [dispose]. While
 /// playing it holds a slot in the shared [PlaybackBudget]; if a focused
 /// player takes that slot, [onPreempted] is told which player lost it.
@@ -58,7 +77,22 @@ class VideoPlaybackController extends ValueNotifier<PlaybackState>
   })  : _createPort = createPort,
         _probe = probe,
         _budget = budget,
+        _remote = null,
         slotId = slotId ?? path,
+        super(const PlaybackState());
+
+  /// A published video, streamed from the address [resolve] returns.
+  VideoPlaybackController.remote({
+    required String this.slotId,
+    required RemoteVideoSourceResolver resolve,
+    required VideoPlayerPortFactory createPort,
+    PlaybackBudget? budget,
+    this.onPreempted,
+  })  : path = '',
+        _createPort = createPort,
+        _probe = const IoVideoFileProbe(),
+        _budget = budget,
+        _remote = resolve,
         super(const PlaybackState());
 
   final String path;
@@ -72,6 +106,7 @@ class VideoPlaybackController extends ValueNotifier<PlaybackState>
   final VideoPlayerPortFactory _createPort;
   final VideoFileProbe _probe;
   final PlaybackBudget? _budget;
+  final RemoteVideoSourceResolver? _remote;
 
   VideoPlayerPort? _port;
   Future<void>? _loading;
@@ -99,22 +134,48 @@ class VideoPlaybackController extends ValueNotifier<PlaybackState>
 
   Future<void> _open() async {
     _set(const PlaybackState(phase: PlaybackPhase.loading));
-    final verdict = await checkVideoFile(path, probe: _probe);
-    if (_disposed) {
-      return;
+    final remote = _remote;
+    final String source;
+    if (remote == null) {
+      final verdict = await checkVideoFile(path, probe: _probe);
+      if (_disposed) {
+        return;
+      }
+      final failure = verdict.failure;
+      if (failure != null) {
+        _set(PlaybackState.failed(failure));
+        return;
+      }
+      source = path;
+    } else {
+      try {
+        source = await remote();
+      } on RemoteVideoUnavailable catch (unavailable) {
+        _set(PlaybackState.failed(unavailable.failure));
+        return;
+      } on Object {
+        _set(const PlaybackState.failed(PlaybackFailure.networkFailed));
+        return;
+      }
+      if (_disposed) {
+        return;
+      }
     }
-    final failure = verdict.failure;
-    if (failure != null) {
-      _set(PlaybackState.failed(failure));
-      return;
-    }
-    final port = _createPort(path);
+    final port = _createPort(source);
     try {
       await port.initialize();
     } on Object {
       port.dispose();
       if (!_disposed) {
-        _set(const PlaybackState.failed(PlaybackFailure.unsupportedFormat));
+        // A stream that will not open is most likely the connection; a
+        // file that will not open is the format.
+        _set(
+          PlaybackState.failed(
+            remote == null
+                ? PlaybackFailure.unsupportedFormat
+                : PlaybackFailure.networkFailed,
+          ),
+        );
       }
       return;
     }

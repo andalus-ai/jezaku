@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:jejaku/features/api/api_failure.dart';
 import 'package:jejaku/features/home/models/frame_audience.dart';
 import 'package:jejaku/features/remote_frames/models/remote_frame.dart';
+import 'package:jejaku/features/remote_frames/models/remote_video_source.dart';
 import 'package:jejaku/features/sync/outbox/frame_audience_syncer.dart';
 import 'package:jejaku/features/sync/outbox/frame_deletion_syncer.dart';
 import 'package:jejaku/features/sync/outbox/frame_look_syncer.dart';
@@ -51,6 +52,28 @@ class MemoryApi
       throw const ApiFailure(ApiFailureReason.server);
     }
     return _frames(body['memories']);
+  }
+
+  /// The address of a published video (`GET /memories/{id}`), asked for only
+  /// when someone plays it. [latitude] and [longitude] are where the viewer
+  /// is, so the service can apply its on-site rule. Returns null when the
+  /// frame is not an approved video the caller may stream.
+  Future<RemoteVideoSource?> videoSource(
+    String serverMemoryId, {
+    double? latitude,
+    double? longitude,
+  }) async {
+    final body = await getJson(
+      _dio,
+      '/memories/${Uri.encodeComponent(serverMemoryId)}',
+      query: <String, Object?>{
+        if (latitude != null && longitude != null) ...<String, Object?>{
+          'lat': latitude,
+          'lng': longitude,
+        },
+      },
+    );
+    return RemoteVideoSource.tryParse(body);
   }
 
   /// Changes the look of a published frame

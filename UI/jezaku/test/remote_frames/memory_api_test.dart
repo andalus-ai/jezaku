@@ -139,6 +139,63 @@ void main() {
     });
   });
 
+  group('MemoryApi.videoSource', () {
+    test('asks for the one memory with the viewer position', () async {
+      final adapter = _Adapter(
+        (_) => _json(200, {
+          'id': 'm 1',
+          'mediaContentType': 'video/mp4',
+          'moderationStatus': 'approved',
+          'mediaStatus': 'active',
+          'mediaUrl': 'https://cdn.test/v.mp4',
+        }),
+      );
+
+      final source = await _api(adapter)
+          .videoSource('m 1', latitude: -6.2, longitude: 106.8);
+
+      expect(source!.url, 'https://cdn.test/v.mp4');
+      final request = adapter.requests.single;
+      expect(request.path, '/memories/m%201');
+      expect(request.queryParameters, {'lat': -6.2, 'lng': 106.8});
+    });
+
+    test('sends no position it does not have', () async {
+      final adapter = _Adapter((_) => _json(200, {}));
+
+      final source = await _api(adapter).videoSource('m-1', latitude: -6.2);
+
+      expect(source, isNull);
+      expect(adapter.requests.single.queryParameters, isEmpty);
+    });
+
+    test('an unapproved video gives nothing', () async {
+      final api = _api(
+        _Adapter(
+          (_) => _json(200, {
+            'mediaContentType': 'video/mp4',
+            'moderationStatus': 'pending',
+            'mediaStatus': 'active',
+            'mediaUrl': 'https://cdn.test/v.mp4',
+          }),
+        ),
+      );
+
+      expect(await api.videoSource('m-1'), isNull);
+    });
+
+    test('a refusal is an ApiFailure the caller can read', () async {
+      final api = _api(_Adapter((_) => _json(404, {})));
+
+      await expectLater(
+        api.videoSource('m-1'),
+        throwsA(
+          isA<ApiFailure>().having((f) => f.statusCode, 'status', 404),
+        ),
+      );
+    });
+  });
+
   group('MemoryApi.userMemories', () {
     test('reads the memories out of the feed envelope', () async {
       final adapter = _Adapter(
