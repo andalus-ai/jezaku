@@ -29,7 +29,7 @@ class RemoteVideoSource {
     final url = _text(json['mediaUrl']);
     final uri = url == null ? null : Uri.tryParse(url);
     if (uri == null ||
-        !uri.hasAuthority ||
+        uri.host.isEmpty ||
         (uri.scheme != 'https' && uri.scheme != 'http')) {
       return null;
     }

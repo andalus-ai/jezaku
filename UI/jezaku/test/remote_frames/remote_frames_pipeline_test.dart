@@ -14,6 +14,7 @@ import 'package:jejaku/features/home/services/viewer_location.dart';
 import 'package:jejaku/features/home/states/anchor_providers.dart';
 import 'package:jejaku/features/home/states/viewer_location_provider.dart';
 import 'package:jejaku/features/remote_frames/models/remote_frame.dart';
+import 'package:jejaku/features/remote_frames/models/remote_video_source.dart';
 import 'package:jejaku/features/remote_frames/services/memory_api.dart';
 import 'package:jejaku/features/remote_frames/services/remote_frame_mapper.dart';
 import 'package:jejaku/features/remote_frames/services/remote_media_loader.dart';
@@ -44,6 +45,14 @@ class _FakeApi implements MemoryApi {
 
   @override
   Future<List<RemoteFrame>> userMemories(String userId) => throw UnimplementedError();
+
+  @override
+  Future<RemoteVideoSource?> videoSource(
+    String serverMemoryId, {
+    double? latitude,
+    double? longitude,
+  }) =>
+      throw UnimplementedError();
 
   @override
   Future<String> create(FramePublishJob job, {required String mediaId}) =>
