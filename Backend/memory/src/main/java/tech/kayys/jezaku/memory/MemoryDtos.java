@@ -144,7 +144,9 @@ public final class MemoryDtos {
             double relativeX,
             double relativeY,
             Instant capturedAt,
-            String frameStyle) {
+            String frameStyle,
+            String mediaContentType,
+            Long mediaDurationMillis) {
     }
 
     public record MemoryMinimapDot(

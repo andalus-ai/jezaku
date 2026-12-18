@@ -592,7 +592,9 @@ public class MemoryService {
                 offset.x(),
                 offset.y(),
                 memory.capturedAt(),
-                memory.frameStyle());
+                memory.frameStyle(),
+                memory.mediaContentType(),
+                memory.mediaDurationMillis());
     }
 
     private MemoryMinimapDot toMinimapDot(MemoryRecord memory, GeoPoint origin, double orientation, double radiusMeters) {

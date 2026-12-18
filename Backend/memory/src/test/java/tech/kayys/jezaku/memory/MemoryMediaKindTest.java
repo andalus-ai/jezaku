@@ -52,6 +52,22 @@ class MemoryMediaKindTest {
     }
 
     @Test
+    void nearbyDotsReportTheKindToo() {
+        MemoryService service = serviceResolving(new MemoryMediaReference(
+                "media_video", "owner",
+                "https://cdn.jezaku.local/video.mp4", "https://cdn.jezaku.local/poster.jpg",
+                "active", "approved", "anchor_media", "video/mp4", 12_000L));
+        create(service, "media_video", null);
+
+        var dots = service.nearbyDots(-6.8801, 107.6111, 100.0, null, "owner").await().indefinitely();
+
+        assertEquals(1, dots.size());
+        assertEquals("video/mp4", dots.get(0).mediaContentType());
+        assertEquals(12_000L, dots.get(0).mediaDurationMillis());
+        assertEquals("https://cdn.jezaku.local/poster.jpg", dots.get(0).thumbnailUrl());
+    }
+
+    @Test
     void aPhotoReportsItsContentTypeAndNoLength() {
         MemoryService service = serviceResolving(new MemoryMediaReference(
                 "media_photo", "owner",
