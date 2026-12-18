@@ -22,6 +22,9 @@ public final class ServiceScopes {
     public static final String COMMERCE_MEDIA_OWNERSHIP = "commerce:media-ownership";
     /** Read the media moderation queue (for the operator console's gateway). A user token never reaches it. */
     public static final String MEDIA_MODERATION_READ = "media:moderation-read";
+    /** Approve or reject a media item ({@code PUT /media/{id}/moderation}). Operator tooling only: a user token never
+     *  reaches it, so nobody can approve their own upload. */
+    public static final String MEDIA_MODERATE = "media:moderate";
     /** Hand a delivery to the notification service. */
     public static final String NOTIFICATION_INTAKE = "notification:intake";
 

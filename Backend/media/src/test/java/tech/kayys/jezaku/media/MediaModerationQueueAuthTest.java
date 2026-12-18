@@ -26,4 +26,20 @@ class MediaModerationQueueAuthTest {
                 .when().get("/media/moderation/queue")
                 .then().statusCode(403);
     }
+
+    @Test
+    void aSignedInUserCannotApproveMedia_notEvenTheirOwn() {
+        given().header("Authorization", user("user_current"))
+                .contentType("application/json")
+                .body("{\"reviewerId\":\"user_current\",\"moderationStatus\":\"approved\",\"reason\":\"mine\"}")
+                .when().put("/media/media_seed_pending/moderation")
+                .then().statusCode(403);
+    }
+
+    @Test
+    void aSignedInUserCannotReadAModerationHistory() {
+        given().header("Authorization", user("user_current"))
+                .when().get("/media/media_seed_pending/moderation?reviewerId=user_current")
+                .then().statusCode(403);
+    }
 }
