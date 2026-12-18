@@ -12,6 +12,7 @@ import 'package:jejaku/features/playback/models/playback_state.dart';
 import 'package:jejaku/features/playback/services/playback_policy.dart';
 import 'package:jejaku/features/playback/services/video_playback_controller.dart';
 import 'package:jejaku/features/playback/states/playback_providers.dart';
+import 'package:jejaku/features/remote_frames/states/memory_api_provider.dart';
 import 'package:jejaku/features/settings/states/settings_providers.dart';
 import 'package:jejaku/l10n/l10n.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,6 +58,11 @@ class _ARAnchorBubbleState extends ConsumerState<ARAnchorBubble>
   bool _inForeground = true;
 
   bool get _canPlay => frameHasPlayableRecording(widget.anchor.memory);
+
+  /// Streaming someone's video costs data, so only a tap starts it: autoplay
+  /// is for recordings already on this device.
+  bool get _canAutoplay =>
+      _canPlay && !frameVideoIsRemote(widget.anchor.memory);
 
   @override
   void initState() {
@@ -129,7 +135,7 @@ class _ARAnchorBubbleState extends ConsumerState<ARAnchorBubble>
         return;
       }
       final start = shouldAutoplayFrameCard(
-        canPlayRecording: _canPlay,
+        canPlayRecording: _canAutoplay,
         isFocused: widget.isFocused,
         hasPlayer: _player != null,
         decision: _decision(),
@@ -176,14 +182,22 @@ class _ARAnchorBubbleState extends ConsumerState<ARAnchorBubble>
   }
 
   void _startPlayer() {
-    final attachment = widget.anchor.memory.mediaAttachment;
-    final created = VideoPlaybackController(
-      path: attachment!.filePath!,
-      slotId: widget.anchor.memory.id,
-      createPort: ref.read(videoPlayerPortFactoryProvider),
-      probe: ref.read(videoFileProbeProvider),
-      budget: ref.read(playbackBudgetProvider),
-    );
+    final memory = widget.anchor.memory;
+    final attachment = memory.mediaAttachment;
+    final created = frameVideoIsRemote(memory)
+        ? VideoPlaybackController.remote(
+            slotId: memory.id,
+            resolve: () => ref.read(remoteVideoSourceProvider)(memory.id),
+            createPort: ref.read(videoPlayerPortFactoryProvider),
+            budget: ref.read(playbackBudgetProvider),
+          )
+        : VideoPlaybackController(
+            path: attachment!.filePath!,
+            slotId: memory.id,
+            createPort: ref.read(videoPlayerPortFactoryProvider),
+            probe: ref.read(videoFileProbeProvider),
+            budget: ref.read(playbackBudgetProvider),
+          );
     setState(() => _player = created);
     created.play();
   }

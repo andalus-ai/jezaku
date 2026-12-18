@@ -39,10 +39,16 @@ class RemoteFrameMapper {
         anchorType: 'remote',
         captureSource: 'remote',
       ),
+      // A published video still shows as its cover photo everywhere a photo
+      // does; the flag only tells the card it can stream the video on tap.
       mediaAttachment: AnchorMediaAttachment(
         type: AnchorMediaType.cameraPhoto,
         mediaId: frame.mediaId,
         bytes: thumbnailBytes,
+        isRemoteVideo: _playable(frame),
+        duration: _playable(frame) && frame.mediaDurationMillis != null
+            ? Duration(milliseconds: frame.mediaDurationMillis!)
+            : null,
       ),
       moderationStatus: _moderation(frame.moderationStatus),
       audience: frame.audience,
@@ -51,6 +57,13 @@ class RemoteFrameMapper {
       // classic look (frameLookById); the colour override is not synced.
       frameLookId: frame.frameStyle ?? defaultFrameLookId,
     );
+  }
+
+  /// A video can be streamed only when it is approved and has a media id.
+  static bool _playable(RemoteFrame frame) {
+    return frame.isVideo &&
+        frame.mediaId != null &&
+        _moderation(frame.moderationStatus) == AnchorModerationStatus.approved;
   }
 
   /// Only an explicit "approved" is shown. Missing or unknown values hide the

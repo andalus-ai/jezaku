@@ -37,6 +37,7 @@ class AnchorMediaAttachment {
     this.recordingQualityReviewedAt,
     this.arDiagnostics,
     this.modelAsset,
+    this.isRemoteVideo = false,
   });
 
   final AnchorMediaType type;
@@ -56,6 +57,11 @@ class AnchorMediaAttachment {
   final DateTime? recordingQualityReviewedAt;
   final Map<String, Object?>? arDiagnostics;
   final ARModelAsset? modelAsset;
+
+  /// A video someone else published, kept on the server: [bytes] is only its
+  /// cover photo and [mediaId] names it. It is streamed when played and is
+  /// never written to this device. Local recordings leave this false.
+  final bool isRemoteVideo;
 
   bool get hasBytes => bytes != null;
 

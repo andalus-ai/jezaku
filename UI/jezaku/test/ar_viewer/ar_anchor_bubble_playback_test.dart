@@ -7,7 +7,9 @@ import 'package:jejaku/features/ar_viewer/widgets/ar_frame_card_play_badge.dart'
 import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/playback/models/playback_state.dart';
 import 'package:jejaku/features/playback/services/playback_budget.dart';
+import 'package:jejaku/features/playback/services/video_playback_controller.dart';
 import 'package:jejaku/features/playback/states/playback_providers.dart';
+import 'package:jejaku/features/remote_frames/states/memory_api_provider.dart';
 import 'package:jejaku/features/settings/models/app_settings.dart';
 import 'package:jejaku/features/settings/states/settings_providers.dart';
 import 'package:jezaku_ar/jezaku_ar.dart';
@@ -80,13 +82,19 @@ class _Rig {
     Map<String, List<int>>? files,
     this.autoplay = false,
     this.reduceMotion = false,
+    this.remoteLookup,
   }) : probe = FakeVideoFileProbe(files ?? {_path: mp4Head});
 
   final bool autoplay;
   final bool reduceMotion;
 
+  /// Answers "where is this published video"; null refuses to be called.
+  final Future<String> Function(String frameId)? remoteLookup;
+
   final FakeVideoFileProbe probe;
   final List<FakeVideoPlayerPort> ports = [];
+  final List<String> opened = [];
+  final List<String> lookups = [];
   final PlaybackBudget budget = PlaybackBudget();
   int focusTaps = 0;
 
@@ -97,9 +105,18 @@ class _Rig {
         videoFileProbeProvider.overrideWithValue(probe),
         playbackBudgetProvider.overrideWithValue(budget),
         videoPlayerPortFactoryProvider.overrideWithValue((path) {
+          opened.add(path);
           final port = FakeVideoPlayerPort();
           ports.add(port);
           return port;
+        }),
+        remoteVideoSourceProvider.overrideWithValue((frameId) {
+          lookups.add(frameId);
+          final lookup = remoteLookup;
+          if (lookup == null) {
+            throw StateError('no lookup expected');
+          }
+          return lookup(frameId);
         }),
       ],
       child: MaterialApp(
@@ -124,6 +141,12 @@ class _Rig {
     );
   }
 }
+
+const _remoteVideo = AnchorMediaAttachment(
+  type: AnchorMediaType.cameraPhoto,
+  mediaId: 'media-1',
+  isRemoteVideo: true,
+);
 
 final _bubble = find.byKey(const ValueKey('ar_anchor_bubble_a'));
 
@@ -316,6 +339,104 @@ void main() {
 
       expect(rig.ports, hasLength(1));
       expect(find.byKey(const Key('fake_video_view')), findsOneWidget);
+    });
+  });
+
+  group('a published video', () {
+    testWidgets('a focused card shows the play hint and opens nothing',
+        (tester) async {
+      final rig = _Rig(remoteLookup: (id) async => 'https://cdn.test/$id.mp4');
+      await tester.pumpWidget(
+        rig.host(_anchor(attachment: _remoteVideo), isFocused: true),
+      );
+
+      expect(find.byType(ARFrameCardPlayBadge), findsOneWidget);
+      expect(rig.lookups, isEmpty);
+      expect(rig.ports, isEmpty);
+    });
+
+    testWidgets('a tap looks the address up and streams it', (tester) async {
+      final rig = _Rig(remoteLookup: (id) async => 'https://cdn.test/$id.mp4');
+      await tester.pumpWidget(
+        rig.host(_anchor(attachment: _remoteVideo), isFocused: true),
+      );
+
+      await tester.tap(_bubble);
+      await _settle(tester);
+      await _settle(tester);
+
+      expect(rig.focusTaps, 0);
+      expect(rig.lookups, ['a']);
+      expect(rig.opened, ['https://cdn.test/a.mp4']);
+      expect(rig.ports.single.calls, ['initialize', 'play']);
+      expect(find.byKey(const Key('fake_video_view')), findsOneWidget);
+    });
+
+    testWidgets('an unfocused tap only focuses, and asks nothing',
+        (tester) async {
+      final rig = _Rig(remoteLookup: (id) async => 'https://cdn.test/$id.mp4');
+      await tester.pumpWidget(
+        rig.host(_anchor(attachment: _remoteVideo), isFocused: false),
+      );
+
+      await tester.tap(_bubble);
+      await _settle(tester);
+
+      expect(rig.focusTaps, 1);
+      expect(rig.lookups, isEmpty);
+    });
+
+    testWidgets('autoplay never streams by itself', (tester) async {
+      final rig = _Rig(
+        autoplay: true,
+        remoteLookup: (id) async => 'https://cdn.test/$id.mp4',
+      );
+      await tester.pumpWidget(
+        rig.host(_anchor(attachment: _remoteVideo), isFocused: true),
+      );
+      await _settle(tester);
+      await _settle(tester);
+
+      expect(rig.lookups, isEmpty);
+      expect(rig.ports, isEmpty);
+    });
+
+    testWidgets('a refused video shows why and opens no decoder',
+        (tester) async {
+      final rig = _Rig(
+        remoteLookup: (id) async =>
+            throw const RemoteVideoUnavailable(PlaybackFailure.notApproved),
+      );
+      await tester.pumpWidget(
+        rig.host(_anchor(attachment: _remoteVideo), isFocused: true),
+      );
+
+      await tester.tap(_bubble);
+      await _settle(tester);
+      await _settle(tester);
+
+      expect(rig.ports, isEmpty);
+      expect(find.text('This video is not available to you.'), findsOneWidget);
+    });
+
+    testWidgets('a lookup that cannot reach the service says so',
+        (tester) async {
+      final rig = _Rig(remoteLookup: (id) async => throw StateError('offline'));
+      await tester.pumpWidget(
+        rig.host(_anchor(attachment: _remoteVideo), isFocused: true),
+      );
+
+      await tester.tap(_bubble);
+      await _settle(tester);
+      await _settle(tester);
+
+      expect(rig.ports, isEmpty);
+      expect(
+        find.text(
+          'Could not load the video. Check your connection and try again.',
+        ),
+        findsOneWidget,
+      );
     });
   });
 

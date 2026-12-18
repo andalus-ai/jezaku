@@ -29,6 +29,66 @@ Map<String, Object?> _memory({
     };
 
 void main() {
+  group('RemoteFrame media kind', () {
+    test('a service that says nothing leaves the frame a photo', () {
+      final frame = RemoteFrame.tryParse(_memory())!;
+
+      expect(frame.mediaContentType, isNull);
+      expect(frame.mediaDurationMillis, isNull);
+      expect(frame.isVideo, isFalse);
+    });
+
+    test('a video content type and length are read', () {
+      final frame = RemoteFrame.tryParse(
+        _memory()
+          ..['mediaContentType'] = 'video/mp4'
+          ..['mediaDurationMillis'] = 12000,
+      )!;
+
+      expect(frame.isVideo, isTrue);
+      expect(frame.mediaDurationMillis, 12000);
+    });
+
+    test('an image is not a video, whatever its length says', () {
+      final frame = RemoteFrame.tryParse(
+        _memory()
+          ..['mediaContentType'] = 'image/jpeg'
+          ..['mediaDurationMillis'] = 5000,
+      )!;
+
+      expect(frame.isVideo, isFalse);
+    });
+
+    test('the content type is read without regard to case', () {
+      final frame = RemoteFrame.tryParse(
+        _memory()..['mediaContentType'] = ' Video/MP4 ',
+      )!;
+
+      expect(frame.isVideo, isTrue);
+    });
+
+    test('junk values are dropped, not guessed', () {
+      final frame = RemoteFrame.tryParse(
+        _memory()
+          ..['mediaContentType'] = 7
+          ..['mediaDurationMillis'] = -3,
+      )!;
+
+      expect(frame.mediaContentType, isNull);
+      expect(frame.mediaDurationMillis, isNull);
+      expect(
+        RemoteFrame.tryParse(_memory()..['mediaDurationMillis'] = 0)!
+            .mediaDurationMillis,
+        isNull,
+      );
+      expect(
+        RemoteFrame.tryParse(_memory()..['mediaDurationMillis'] = 'long')!
+            .mediaDurationMillis,
+        isNull,
+      );
+    });
+  });
+
   group('RemoteFrame.tryParse', () {
     test('reads a full memory', () {
       final frame = RemoteFrame.tryParse(_memory())!;

@@ -6,12 +6,20 @@ import 'package:jejaku/features/playback/services/playback_policy.dart';
 import 'package:jezaku_ar/jezaku_ar.dart' show JejakuPlacementQuality;
 
 /// Whether a frame's card can play a video: an AR recording that has a local
-/// file. Remote-only recordings wait for the backend slice (S11).
+/// file, or an approved video someone published (streamed on tap).
 bool frameHasPlayableRecording(AnchorMemory memory) {
   final attachment = memory.mediaAttachment;
-  return attachment != null &&
-      attachment.type == AnchorMediaType.arRecording &&
-      attachment.hasFile;
+  if (attachment == null) {
+    return false;
+  }
+  return attachment.isRemoteVideo ||
+      (attachment.type == AnchorMediaType.arRecording && attachment.hasFile);
+}
+
+/// Whether the card's video is a published one that has to be streamed.
+bool frameVideoIsRemote(AnchorMemory memory) {
+  final attachment = memory.mediaAttachment;
+  return attachment != null && attachment.isRemoteVideo && !attachment.hasFile;
 }
 
 /// What a tap on a floating frame card does.
