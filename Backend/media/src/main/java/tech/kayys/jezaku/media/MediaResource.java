@@ -211,6 +211,7 @@ public class MediaResource {
     public Uni<MediaResponse> moderate(
             @PathParam("mediaId") String mediaId,
             ModerationUpdateRequest request) {
+        AuthContext.requireService(requestContext, ServiceScopes.MEDIA_MODERATE);
         return service.moderate(mediaId, request);
     }
 
@@ -219,6 +220,7 @@ public class MediaResource {
     public Uni<ModerationHistoryResponse> moderationHistory(
             @PathParam("mediaId") String mediaId,
             @QueryParam("reviewerId") String reviewerId) {
+        AuthContext.requireService(requestContext, ServiceScopes.MEDIA_MODERATION_READ);
         return service.moderationHistory(mediaId, reviewerId);
     }
 }
