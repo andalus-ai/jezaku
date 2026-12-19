@@ -3,12 +3,14 @@ import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/home/models/anchor_journey_step.dart';
 import 'package:jejaku/features/home/models/anchor_map_point.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
+import 'package:jejaku/features/home/models/home_filter.dart';
 import 'package:jejaku/features/home/presentation/trail_pulse_presentation.dart';
 import 'package:jejaku/features/home/services/viewer_location_status.dart';
 import 'package:jejaku/features/home/states/anchor_providers.dart';
 import 'package:jejaku/features/home/states/viewer_location_provider.dart';
 import 'package:jejaku/features/home/widgets/anchor_list_tile.dart';
 import 'package:jejaku/features/home/widgets/continue_ar_trail_card.dart';
+import 'package:jejaku/features/home/widgets/home_filter_bar.dart';
 import 'package:jejaku/features/home/widgets/home_map_chips.dart';
 import 'package:jejaku/features/home/widgets/home_map_grid.dart';
 import 'package:jejaku/features/home/widgets/home_map_panels.dart';
@@ -18,6 +20,7 @@ import 'package:jejaku/features/trails/models/ar_trail_session.dart';
 import 'package:jejaku/features/trails/states/ar_trail_session_providers.dart';
 import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
 import 'package:jejaku/features/virtual_wall/states/wall_providers.dart';
+import 'package:jejaku/l10n/l10n.dart';
 import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 import 'package:material_ui/material_ui.dart';
 
@@ -36,27 +39,11 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   static const _mapRadiusMeters = 100.0;
 
-  String _filter = 'Nearby';
-
-  List<AnchorMemory> _visibleAnchors(
-    List<AnchorMemory> anchors,
-    Set<String> wallLinkedMemoryIds,
-  ) {
-    return switch (_filter) {
-      'Private' => anchors.where((anchor) => anchor.isPrivate).toList(),
-      'AR' => anchors.where((anchor) => anchor.hasArExperience).toList(),
-      'Media' => anchors.where((anchor) => anchor.hasMediaAttachment).toList(),
-      'Walls' => anchors
-          .where((anchor) => wallLinkedMemoryIds.contains(anchor.id))
-          .toList(),
-      'Needs Calibration' =>
-        anchors.where((anchor) => anchor.needsCalibrationReview).toList(),
-      _ => anchors,
-    };
-  }
+  HomeFilter _filter = HomeFilter.nearby;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colorScheme = Theme.of(context).colorScheme;
     final anchors = ref.watch(nearbyAnchorsProvider);
     final locationStatus = describeViewerLocation(
@@ -70,7 +57,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final recentUnlocks = ref.watch(arTrailAchievementUnlocksProvider);
     final walls = ref.watch(arWallsProvider);
     final wallLinkedMemoryIds = _wallLinkedMemoryIds(walls);
-    final visibleAnchors = _visibleAnchors(anchors, wallLinkedMemoryIds);
+    final visibleAnchors = _filter.apply(anchors, wallLinkedMemoryIds);
     final journeySteps = ref.watch(spatialJourneyProvider);
     final visibleAnchorIds = visibleAnchors.map((anchor) => anchor.id).toSet();
     final visibleJourneySteps = journeySteps
@@ -101,7 +88,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         ),
         actions: [
           IconButton(
-            tooltip: 'Search',
+            tooltip: l10n.homeSearchTooltip,
             icon: const Icon(Icons.search),
             onPressed: () => Navigator.pushNamed(
               context,
@@ -109,7 +96,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ),
           ),
           IconButton(
-            tooltip: 'Virtual walls',
+            tooltip: l10n.homeWallsTooltip,
             icon: const Icon(Icons.grid_view),
             onPressed: () {
               Navigator.pushNamed(context, AppRoutes.virtualWalls);
@@ -219,22 +206,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
-                                'Nearby Memories',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
+                              Semantics(
+                                header: true,
+                                child: Text(
+                                  l10n.homeNearbyHeading,
+                                  style: const TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
-                              SizedBox(height: JzSpacing.xxs),
+                              const SizedBox(height: JzSpacing.xxs),
                               Text(
-                                'Places and moments around you',
-                                style: TextStyle(fontSize: JzTypography.label),
+                                l10n.homeNearbySubtitle,
+                                style: const TextStyle(
+                                  fontSize: JzTypography.label,
+                                ),
                               ),
                             ],
                           ),
@@ -243,45 +235,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       ],
                     ),
                   ),
-                  SizedBox(
-                    height: 44,
-                    child: ListView(
-                      padding: const EdgeInsets.symmetric(horizontal: JzSpacing.lg),
-                      scrollDirection: Axis.horizontal,
-                      children: [
-                        HomeFilterChip(
-                          label: 'Nearby',
-                          selected: _filter == 'Nearby',
-                          onSelected: () => setState(() => _filter = 'Nearby'),
-                        ),
-                        HomeFilterChip(
-                          label: 'AR',
-                          selected: _filter == 'AR',
-                          onSelected: () => setState(() => _filter = 'AR'),
-                        ),
-                        HomeFilterChip(
-                          label: 'Media',
-                          selected: _filter == 'Media',
-                          onSelected: () => setState(() => _filter = 'Media'),
-                        ),
-                        HomeFilterChip(
-                          label: 'Private',
-                          selected: _filter == 'Private',
-                          onSelected: () => setState(() => _filter = 'Private'),
-                        ),
-                        HomeFilterChip(
-                          label: 'Walls',
-                          selected: _filter == 'Walls',
-                          onSelected: () => setState(() => _filter = 'Walls'),
-                        ),
-                        HomeFilterChip(
-                          label: 'Needs Calibration',
-                          selected: _filter == 'Needs Calibration',
-                          onSelected: () =>
-                              setState(() => _filter = 'Needs Calibration'),
-                        ),
-                      ],
-                    ),
+                  HomeFilterBar(
+                    selected: _filter,
+                    onSelected: (filter) => setState(() => _filter = filter),
                   ),
                   // Trail cards and the memory list scroll together, so a tall
                   // card on a short screen can never push the list off the sheet.
@@ -332,7 +288,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 AppRoutes.camera,
                               ),
                               onResetFilter: () =>
-                                  setState(() => _filter = 'Nearby'),
+                                  setState(() => _filter = HomeFilter.nearby),
                             ),
                           )
                         else
@@ -349,7 +305,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                                 return AnchorListTile(
                                   anchor: anchor,
                                   linkedWallLabel:
-                                      _linkedWallLabel(linkedWalls),
+                                      _linkedWallLabel(linkedWalls, l10n),
                                   onTap: () => _openMemoryDetails(anchor),
                                 );
                               },
@@ -385,14 +341,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     };
   }
 
-  String? _linkedWallLabel(List<ARWall> walls) {
+  String? _linkedWallLabel(List<ARWall> walls, AppLocalizations l10n) {
     if (walls.isEmpty) {
       return null;
     }
     if (walls.length == 1) {
       return walls.single.title;
     }
-    return '${walls.length} virtual walls';
+    return l10n.homeLinkedWalls(walls.length);
   }
 
   String? _anchorTitleFor(
