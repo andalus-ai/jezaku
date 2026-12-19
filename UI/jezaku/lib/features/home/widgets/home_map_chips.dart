@@ -1,3 +1,4 @@
+import 'package:jejaku/l10n/l10n.dart';
 import 'package:jezaku_ds/jezaku_ds.dart'
     show JzRadius, JzSpacing, JzTypography;
 import 'package:material_ui/material_ui.dart';
@@ -49,11 +50,15 @@ class HomeCountBadge extends StatelessWidget {
         color: colorScheme.primaryContainer,
         borderRadius: BorderRadius.circular(JzRadius.lg),
       ),
-      child: Text(
-        '$count',
-        style: TextStyle(
-          color: colorScheme.onPrimaryContainer,
-          fontWeight: FontWeight.bold,
+      child: Semantics(
+        label: context.l10n.homeMemoryCount(count),
+        excludeSemantics: true,
+        child: Text(
+          '$count',
+          style: TextStyle(
+            color: colorScheme.onPrimaryContainer,
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ),
     );
