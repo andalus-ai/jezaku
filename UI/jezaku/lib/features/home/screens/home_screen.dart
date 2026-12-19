@@ -144,7 +144,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                               ViewerLocationStatusLevel.unavailable
                           ? Icons.location_disabled
                           : Icons.gps_fixed,
-                      label: locationStatus.label,
+                      label: locationStatus.labelFor(l10n),
                       color: _statusColor(locationStatus.level, colorScheme),
                     ),
                   ),
