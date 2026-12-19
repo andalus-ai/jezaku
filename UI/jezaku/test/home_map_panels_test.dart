@@ -133,7 +133,7 @@ void main() {
         _app(HomeMapPin(point: _point(), onTap: () {}), 'en'),
       );
       expect(
-        find.bySemanticsLabel('Open Old town frame, 12 m NE'),
+        find.bySemanticsLabel(RegExp('Open Old town frame, 12 m NE')),
         findsOneWidget,
       );
 
@@ -142,7 +142,7 @@ void main() {
       );
       await tester.pump();
       expect(
-        find.bySemanticsLabel('Buka Old town frame, 12 m NE'),
+        find.bySemanticsLabel(RegExp('Buka Old town frame, 12 m NE')),
         findsOneWidget,
       );
       handle.dispose();
