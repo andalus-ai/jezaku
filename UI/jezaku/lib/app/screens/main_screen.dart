@@ -13,9 +13,11 @@ import 'package:jejaku/features/home/states/viewer_location_provider.dart';
 import 'package:jejaku/features/profile/screens/profile_screen.dart';
 import 'package:jejaku/features/social/screens/social_hub_screen.dart';
 import 'package:jejaku/features/trails/models/ar_trail_route.dart';
+import 'package:jejaku/l10n/l10n.dart';
 import 'package:jejaku/features/trails/models/ar_trail_session.dart';
 import 'package:jejaku/features/trails/presentation/active_trail_route_presentation.dart';
 import 'package:jejaku/features/trails/states/ar_trail_session_providers.dart';
+import 'package:jejaku/features/trails/presentation/trail_route_text.dart';
 import 'package:jejaku/features/trails/widgets/active_ar_trail_banner.dart';
 import 'package:jejaku/features/trails/widgets/active_trail_end_dialog.dart';
 import 'package:jejaku/features/trails/widgets/active_trail_route_sheet.dart';
@@ -72,7 +74,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         : activeTrailMissingStopPoint(activeProgress, activeRoute);
     final activeMissingStopLabel = activeMissingStopPoint == null
         ? null
-        : missingRoutePointLabel(activeMissingStopPoint);
+        : missingRoutePointText(context.l10n, activeMissingStopPoint);
 
     final bannerInFlow = _currentIndex >= MainTab.social;
     Widget buildBanner(ARTrailProgress progress) => ActiveARTrailBanner(
@@ -85,10 +87,11 @@ class _MainScreenState extends ConsumerState<MainScreen> {
           nextStopTitle: activeLeg?.to.title,
           nextLegLabel: activeLeg == null
               ? null
-              : '${activeLeg.distanceLabel} ${activeLeg.directionLabel}',
+              : '${trailRouteDistanceText(context.l10n, activeLeg.distanceMeters)} '
+                  '${activeLeg.directionLabel}',
           remainingEffortLabel: activeRoute == null
               ? null
-              : trailProgressRemainingLabel(progress, activeRoute),
+              : trailProgressRemainingText(context.l10n, progress, activeRoute),
           missingStopLabel: activeMissingStopLabel,
           onOpenMissingStop: activeMissingStopPoint == null
               ? null
