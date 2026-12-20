@@ -110,15 +110,17 @@ class AnchorCaptureMetadata {
     return 'Cloud anchor ${remaining.inDays} days left';
   }
 
-  String get qualityLabel {
+  AnchorHealth get health {
     if (gpsAccuracyMeters <= 3) {
-      return 'High precision';
+      return AnchorHealth.highPrecision;
     }
     if (gpsAccuracyMeters <= 8) {
-      return 'Good precision';
+      return AnchorHealth.goodPrecision;
     }
-    return 'Needs calibration';
+    return AnchorHealth.needsCalibration;
   }
+
+  String get qualityLabel => health.englishLabel;
 
   String get accuracyLabel => '+/- ${gpsAccuracyMeters.toStringAsFixed(1)} m';
 

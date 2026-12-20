@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:ar_engine/ar_engine.dart';
+import 'package:jejaku/features/home/models/anchor_health.dart';
 import 'package:jejaku/features/home/models/frame_audience.dart';
 import 'package:jejaku/features/home/models/placement_offset.dart';
 
@@ -230,15 +231,19 @@ class AnchorMemory {
         !captureMetadata.hasManualCorrection;
   }
 
-  String get anchorHealthLabel {
+  AnchorHealth get health {
     if (needsCalibrationReview) {
-      return 'Needs calibration';
+      return AnchorHealth.needsCalibration;
     }
     if (captureMetadata.hasManualCorrection) {
-      return 'Calibrated';
+      return AnchorHealth.calibrated;
     }
-    return captureMetadata.qualityLabel;
+    return captureMetadata.health;
   }
+
+  /// English label, kept for diagnostics and exported text. UI uses
+  /// `health.label(l10n)` from `anchor_health_text.dart`.
+  String get anchorHealthLabel => health.englishLabel;
 
   String get syncStatusLabel {
     return switch (syncStatus) {
