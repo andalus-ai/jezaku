@@ -1,12 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:jejaku/features/trails/models/ar_trail_session.dart';
-import 'package:jejaku/features/trails/presentation/active_trail_route_presentation.dart';
+import 'package:jejaku/l10n/l10n.dart';
 
 /// Tells the person the trail they acted on is no longer the active one.
 ///
 /// When another trail is active, offers to resume it.
+///
+/// [l10n] comes from the caller's context: the messenger sits above the
+/// app's localizations, so it cannot look them up itself.
 void showActiveTrailChangedSnackBar({
   required ScaffoldMessengerState messenger,
+  required AppLocalizations l10n,
   required ARTrailProgress? currentProgress,
   required ValueChanged<ARTrailProgress> onResume,
 }) {
@@ -20,13 +24,13 @@ void showActiveTrailChangedSnackBar({
       SnackBar(
         content: Text(
           currentActiveProgress == null
-              ? 'Active trail already changed.'
-              : 'Another AR trail is already active.',
+              ? l10n.trailSnackChangedGone
+              : l10n.trailSnackAnotherActive,
         ),
         action: currentActiveProgress == null
             ? null
             : SnackBarAction(
-                label: 'Resume',
+                label: l10n.homeContinueTrailResume,
                 onPressed: () => onResume(currentActiveProgress),
               ),
       ),
@@ -36,6 +40,7 @@ void showActiveTrailChangedSnackBar({
 /// Says how many stops are still missing before [progress] can be finished.
 void showActiveTrailNotReadySnackBar({
   required ScaffoldMessengerState messenger,
+  required AppLocalizations l10n,
   required ARTrailProgress progress,
   required ValueChanged<ARTrailProgress> onResume,
 }) {
@@ -43,9 +48,11 @@ void showActiveTrailNotReadySnackBar({
     ..clearSnackBars()
     ..showSnackBar(
       SnackBar(
-        content: Text(activeTrailNotReadyMessage(progress)),
+        content: Text(
+          l10n.trailSnackNotReady(progress.totalStops - progress.completedStopCount),
+        ),
         action: SnackBarAction(
-          label: 'Resume',
+          label: l10n.homeContinueTrailResume,
           onPressed: () => onResume(progress),
         ),
       ),
@@ -55,12 +62,13 @@ void showActiveTrailNotReadySnackBar({
 /// Confirms the active trail was ended and offers to undo it.
 void showActiveTrailEndedSnackBar({
   required ScaffoldMessengerState messenger,
+  required AppLocalizations l10n,
   required VoidCallback onUndo,
 }) {
   messenger.showSnackBar(
     SnackBar(
-      content: const Text('Active trail ended.'),
-      action: SnackBarAction(label: 'Undo', onPressed: onUndo),
+      content: Text(l10n.trailSnackEnded),
+      action: SnackBarAction(label: l10n.trailSnackUndo, onPressed: onUndo),
     ),
   );
 }
@@ -68,6 +76,7 @@ void showActiveTrailEndedSnackBar({
 /// Confirms an ended trail was restored and offers to resume it.
 void showActiveTrailRestoredSnackBar({
   required ScaffoldMessengerState messenger,
+  required AppLocalizations l10n,
   required ARTrailProgress restoredProgress,
   required ValueChanged<ARTrailProgress> onResume,
 }) {
@@ -75,9 +84,9 @@ void showActiveTrailRestoredSnackBar({
     ..clearSnackBars()
     ..showSnackBar(
       SnackBar(
-        content: const Text('Active trail restored.'),
+        content: Text(l10n.trailSnackRestored),
         action: SnackBarAction(
-          label: 'Resume',
+          label: l10n.homeContinueTrailResume,
           onPressed: () => onResume(restoredProgress),
         ),
       ),
