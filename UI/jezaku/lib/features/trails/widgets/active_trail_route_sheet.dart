@@ -1,3 +1,5 @@
+import 'package:jejaku/features/trails/presentation/trail_sheet_text.dart';
+import 'package:jejaku/features/trails/presentation/trail_route_text.dart';
 import 'package:jejaku/features/trails/models/ar_trail_route.dart';
 import 'package:jejaku/features/trails/models/ar_trail_session.dart';
 import 'package:jejaku/features/trails/presentation/active_trail_route_presentation.dart';
@@ -36,7 +38,7 @@ class ActiveTrailRouteSheet extends StatelessWidget {
     final isAtRouteEnd = progress.currentStopIndex >= progress.totalStops - 1;
     final hasMissingStopsAtRouteEnd =
         !isRouteComplete && isAtRouteEnd && firstMissingPoint != null;
-    final remainingLabel = trailProgressRemainingLabel(progress, route);
+    final remainingLabel = trailProgressRemainingText(l10n, progress, route);
 
     return SafeArea(
       child: ConstrainedBox(
@@ -79,7 +81,7 @@ class ActiveTrailRouteSheet extends StatelessWidget {
                 children: [
                   Chip(
                     avatar: const Icon(Icons.directions_walk, size: 18),
-                    label: Text(route.routeEffortLabel),
+                    label: Text(route.effortText(l10n)),
                   ),
                   Chip(
                     avatar: const Icon(Icons.check_circle_outline, size: 18),
@@ -91,24 +93,24 @@ class ActiveTrailRouteSheet extends StatelessWidget {
                   ),
                   Chip(
                     avatar: const Icon(Icons.explore_outlined, size: 18),
-                    label: Text(route.routeContextLabel),
+                    label: Text(route.contextText(l10n)),
                   ),
                   Chip(
                     avatar: const Icon(Icons.privacy_tip_outlined, size: 18),
-                    label: Text(route.advisoryLabel),
+                    label: Text(route.advisoryText(l10n)),
                   ),
                 ],
               ),
               const SizedBox(height: JzSpacing.md),
               Text(
-                currentStopLabel(progress, route),
+                currentStopText(l10n, progress, route),
                 key: const ValueKey('active_trail_route_current_stop'),
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
               if (activeLeg != null) ...[
                 const SizedBox(height: JzSpacing.xs),
                 Text(
-                  activeLeg.nextStopLabel,
+                  activeLeg.nextStopText(l10n),
                   key: const ValueKey('active_trail_route_next_leg'),
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.primary,

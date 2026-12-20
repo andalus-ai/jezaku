@@ -1,5 +1,7 @@
 import 'package:jejaku/features/trails/models/ar_trail_route.dart';
 import 'package:jejaku/features/trails/presentation/active_trail_route_presentation.dart';
+import 'package:jejaku/features/trails/presentation/trail_sheet_text.dart';
+import 'package:jejaku/l10n/l10n.dart';
 import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
 import 'package:material_ui/material_ui.dart';
 
@@ -20,8 +22,9 @@ class ActiveTrailRouteStopTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final statusLabel = 'Stop $stopNumber ${point.title} - '
-        '${status.actionLabel}';
+    final l10n = context.l10n;
+    final stopTitle = l10n.trailStopTitle(stopNumber, point.title);
+    final statusLabel = '$stopTitle - ${status.actionText(l10n)}';
 
     return Tooltip(
       message: statusLabel,
@@ -34,14 +37,14 @@ class ActiveTrailRouteStopTile extends StatelessWidget {
           leading: CircleAvatar(
             child: Text('$stopNumber'),
           ),
-          title: Text('Stop $stopNumber ${point.title}'),
+          title: Text(stopTitle),
           subtitle: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(status.actionLabel),
+              Text(status.actionText(l10n)),
               Text(
-                stopContextLabel(point),
+                stopContextText(l10n, point),
                 key: ValueKey(
                     'active_trail_route_stop_context_${point.memoryId}'),
                 maxLines: 1,
@@ -67,7 +70,7 @@ class ActiveTrailRouteStopTile extends StatelessWidget {
               IconButton(
                 key: ValueKey(
                     'active_trail_route_stop_details_${point.memoryId}'),
-                tooltip: 'Open stop details',
+                tooltip: l10n.trailOpenStopDetails,
                 icon: const Icon(Icons.info_outline, size: 18),
                 onPressed: onOpenDetails,
               ),
@@ -97,8 +100,12 @@ class ActiveTrailRouteLegTile extends StatelessWidget {
       ActiveTrailLegStatus.gap => colorScheme.tertiary,
       _ => colorScheme.onSurfaceVariant,
     };
-    final statusLabel = 'Leg ${leg.from.title} to ${leg.to.title} - '
-        '${status.label}';
+    final l10n = context.l10n;
+    final statusLabel = l10n.trailLegSemantics(
+      leg.from.title,
+      leg.to.title,
+      status.labelText(l10n),
+    );
 
     return Tooltip(
       message: statusLabel,
@@ -123,8 +130,7 @@ class ActiveTrailRouteLegTile extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'To ${leg.to.title} - ${leg.distanceLabel} '
-                      '${leg.directionLabel}',
+                      leg.toStopText(l10n),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -134,7 +140,7 @@ class ActiveTrailRouteLegTile extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      status.label,
+                      status.labelText(l10n),
                       style: TextStyle(
                         color: colorScheme.onSurfaceVariant,
                         fontSize: JzTypography.caption,
