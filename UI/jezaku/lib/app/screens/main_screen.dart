@@ -197,6 +197,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     if (!canFinishTrail(progress)) {
       showActiveTrailNotReadySnackBar(
         messenger: ScaffoldMessenger.of(context),
+        l10n: context.l10n,
         progress: progress,
         onResume: _resumeTrail,
       );
@@ -207,6 +208,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
 
     showARTrailCompletionSnackBar(
       messenger: messenger,
+      l10n: context.l10n,
       unlocks: unlocks,
       isSaved: ref.read(savedARTrailsProvider.notifier).isSaved(session),
       onSave: () => _saveTrail(session),
@@ -219,6 +221,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
 
     showARTrailSavedSnackBar(
       messenger: messenger,
+      l10n: context.l10n,
       unlocks: unlocks,
       onReplay: () => _replayTrail(session),
     );
@@ -393,6 +396,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     ref.read(activeARTrailProgressProvider.notifier).clear();
     showActiveTrailEndedSnackBar(
       messenger: ScaffoldMessenger.of(context),
+      l10n: context.l10n,
       onUndo: () => _restoreEndedTrail(currentProgress),
     );
     return true;
@@ -410,6 +414,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   void _showActiveTrailChanged(ARTrailProgress? currentProgress) {
     showActiveTrailChangedSnackBar(
       messenger: ScaffoldMessenger.of(context),
+      l10n: context.l10n,
       currentProgress: currentProgress,
       onResume: _resumeTrail,
     );
@@ -431,6 +436,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
 
     showActiveTrailRestoredSnackBar(
       messenger: messenger,
+      l10n: context.l10n,
       restoredProgress: restoredProgress,
       onResume: _resumeTrail,
     );
