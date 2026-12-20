@@ -45,7 +45,9 @@ Future<void> _run(
     ),
   );
   await tester.tap(find.text('go'));
+  // Let the snack bar finish sliding in so its action can be tapped.
   await tester.pump();
+  await tester.pump(const Duration(milliseconds: 500));
 }
 
 void main() {
