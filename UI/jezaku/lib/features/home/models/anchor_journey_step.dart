@@ -47,6 +47,16 @@ class AnchorJourneyStep {
         '$directionLabel';
   }
 
+  /// Whole minutes of walking left, rounded up. 0 means under a minute.
+  int get remainingWalkMinutes {
+    if (remainingDistanceMeters < _walkingMetersPerMinute) {
+      return 0;
+    }
+    return (remainingDistanceMeters / _walkingMetersPerMinute).ceil();
+  }
+
+  /// English wording, kept for diagnostics. Screens use
+  /// `remainingRouteText` from `anchor_journey_text.dart`.
   String get remainingRouteLabel {
     if (remainingDistanceMeters <= 0) {
       return 'No distance left';
