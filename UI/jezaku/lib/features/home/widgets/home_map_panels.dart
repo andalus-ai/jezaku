@@ -1,4 +1,5 @@
 import 'package:jejaku/features/home/models/anchor_map_point.dart';
+import 'package:jejaku/l10n/l10n.dart';
 import 'package:jezaku_ds/jezaku_ds.dart'
     show JzRadius, JzSpacing, JzTypography;
 import 'package:material_ui/material_ui.dart';
@@ -24,7 +25,7 @@ class HomeMapContextPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final nearest = nearestPoint;
-    final anchorLabel = anchorCount == 1 ? 'anchor' : 'anchors';
+    final l10n = context.l10n;
 
     return DecoratedBox(
       key: const ValueKey('home_map_context_panel'),
@@ -39,7 +40,7 @@ class HomeMapContextPanel extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              '${radiusMeters.round()} m perimeter',
+              l10n.homeMapPerimeter(radiusMeters.round()),
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w700,
@@ -48,7 +49,7 @@ class HomeMapContextPanel extends StatelessWidget {
             ),
             const SizedBox(height: JzSpacing.xxs),
             Text(
-              '$anchorCount $anchorLabel mapped',
+              l10n.homeMapAnchorsMapped(anchorCount),
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.84),
                 fontSize: JzTypography.caption,
@@ -57,7 +58,7 @@ class HomeMapContextPanel extends StatelessWidget {
             if (wallLinkedCount > 0) ...[
               const SizedBox(height: JzSpacing.xxs),
               Text(
-                '$wallLinkedCount with walls',
+                l10n.homeMapWallLinked(wallLinkedCount),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.84),
                   fontSize: JzTypography.caption,
@@ -67,7 +68,7 @@ class HomeMapContextPanel extends StatelessWidget {
             if (nearest != null) ...[
               const SizedBox(height: JzSpacing.xxs),
               Text(
-                'Nearest ${nearest.distanceLabel} ${nearest.directionLabel}',
+                l10n.homeMapNearest(nearest.distanceLabel, nearest.directionLabel),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.84),
                   fontSize: JzTypography.caption,
@@ -77,7 +78,7 @@ class HomeMapContextPanel extends StatelessWidget {
             if (trailStopCount > 1) ...[
               const SizedBox(height: JzSpacing.xxs),
               Text(
-                'Trail $trailStopCount stops',
+                l10n.homeMapTrailStops(trailStopCount),
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.84),
                   fontSize: JzTypography.caption,
@@ -119,6 +120,7 @@ class HomeMapActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Wrap(
       key: const ValueKey('home_map_action_bar'),
       alignment: WrapAlignment.spaceBetween,
@@ -129,18 +131,18 @@ class HomeMapActionBar extends StatelessWidget {
           key: const ValueKey('home_start_trail_button'),
           onPressed: canStartTrail ? onStartTrail : null,
           icon: const Icon(Icons.route_outlined),
-          label: const Text('Start trail'),
+          label: Text(l10n.homeStartTrail),
         ),
         FilledButton.tonalIcon(
           key: const ValueKey('home_start_ar_trail_button'),
           onPressed: canStartArTrail ? onStartArTrail : null,
           icon: const Icon(Icons.explore_outlined),
-          label: const Text('AR trail'),
+          label: Text(l10n.homeStartArTrail),
         ),
         FilledButton.icon(
           onPressed: onOpenArView,
           icon: const Icon(Icons.view_in_ar),
-          label: const Text('AR View'),
+          label: Text(l10n.homeOpenArView),
         ),
       ],
     );
@@ -163,7 +165,7 @@ class HomeViewerPositionDot extends StatelessWidget {
       left: center.dx - dotSize / 2,
       top: center.dy - dotSize / 2,
       child: Tooltip(
-        message: 'Your position',
+        message: context.l10n.homeYourPosition,
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: Colors.white,
@@ -204,8 +206,11 @@ class HomeMapPin extends StatelessWidget {
       message: anchor.title,
       child: Semantics(
         button: true,
-        label:
-            'Open ${anchor.title}, ${point.distanceLabel} ${point.directionLabel}',
+        label: context.l10n.homeOpenMemoryPin(
+          anchor.title,
+          point.distanceLabel,
+          point.directionLabel,
+        ),
         child: GestureDetector(
           key: ValueKey('home_map_pin_${anchor.id}'),
           behavior: HitTestBehavior.opaque,

@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jejaku/features/home/services/viewer_location.dart';
 import 'package:jejaku/features/home/services/viewer_location_status.dart';
+import 'package:jejaku/l10n/app_localizations_en.dart';
+import 'package:jejaku/l10n/app_localizations_id.dart';
 
 ViewerLocation _live(double? accuracy) => ViewerLocation(
       latitude: -6.9,
@@ -37,5 +39,31 @@ void main() {
       expect(status.label, 'GPS active');
       expect(status.level, ViewerLocationStatusLevel.fair);
     }
+  });
+
+  group('labelFor', () {
+    final en = AppLocalizationsEn();
+    final id = AppLocalizationsId();
+
+    test('follows the app language for every state', () {
+      final unavailable = describeViewerLocation(ViewerLocation.fallback);
+      final accurate = describeViewerLocation(_live(3.4));
+      final noAccuracy = describeViewerLocation(_live(null));
+
+      expect(unavailable.labelFor(en), 'Location unavailable');
+      expect(unavailable.labelFor(id), 'Lokasi tidak tersedia');
+      expect(accurate.labelFor(en), 'GPS ±3 m');
+      expect(accurate.labelFor(id), 'GPS ±3 m');
+      expect(noAccuracy.labelFor(en), 'GPS active');
+      expect(noAccuracy.labelFor(id), 'GPS aktif');
+    });
+
+    test('keeps the English label for logs and agrees with it', () {
+      for (final accuracy in <double?>[null, 3.4, 18, 45]) {
+        final status = describeViewerLocation(_live(accuracy));
+
+        expect(status.labelFor(en), status.label, reason: '$accuracy');
+      }
+    });
   });
 }
