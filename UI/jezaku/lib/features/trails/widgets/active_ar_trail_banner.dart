@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
 import 'package:jejaku/features/trails/models/ar_trail_session.dart';
+import 'package:jejaku/features/trails/presentation/trail_progress_text.dart';
+import 'package:jejaku/l10n/l10n.dart';
 
 class ActiveARTrailBanner extends StatelessWidget {
   const ActiveARTrailBanner({
@@ -33,7 +35,9 @@ class ActiveARTrailBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     final stopContextLabel = _stopContextLabel(
+      l10n: l10n,
       progress: progress,
       currentStopTitle: currentStopTitle,
       nextStopTitle: nextStopTitle,
@@ -69,7 +73,7 @@ class ActiveARTrailBanner extends StatelessWidget {
                   ),
                   const SizedBox(height: JzSpacing.xxs),
                   Text(
-                    '${progress.currentStopLabel} - ${progress.progressLabel}',
+                    '${progress.stopOfText(l10n)} - ${progress.reachedText(l10n)}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -127,7 +131,7 @@ class ActiveARTrailBanner extends StatelessWidget {
             if (_hasText(missingStopLabel) && onOpenMissingStop != null)
               IconButton(
                 key: const ValueKey('active_ar_trail_missing_stop_button'),
-                tooltip: 'Go to missing stop',
+                tooltip: l10n.trailBannerGoToMissing,
                 onPressed: onOpenMissingStop,
                 icon: const Icon(Icons.near_me_outlined),
                 color: colorScheme.tertiary,
@@ -135,7 +139,7 @@ class ActiveARTrailBanner extends StatelessWidget {
             if (onOpenRoute != null)
               IconButton(
                 key: const ValueKey('active_ar_trail_route_button'),
-                tooltip: 'Trail route',
+                tooltip: l10n.trailBannerRoute,
                 onPressed: onOpenRoute,
                 icon: const Icon(Icons.alt_route),
                 color: colorScheme.primary,
@@ -143,21 +147,21 @@ class ActiveARTrailBanner extends StatelessWidget {
             if (onFinish != null)
               IconButton(
                 key: const ValueKey('active_ar_trail_finish_button'),
-                tooltip: 'Finish trail',
+                tooltip: l10n.trailBannerFinish,
                 onPressed: onFinish,
                 icon: const Icon(Icons.check_circle_outline),
                 color: colorScheme.primary,
               ),
             IconButton(
               key: const ValueKey('active_ar_trail_resume_button'),
-              tooltip: 'Resume trail',
+              tooltip: l10n.trailBannerResume,
               onPressed: onResume,
               icon: const Icon(Icons.play_arrow),
               color: colorScheme.primary,
             ),
             IconButton(
               key: const ValueKey('active_ar_trail_dismiss_button'),
-              tooltip: 'Dismiss trail',
+              tooltip: l10n.trailBannerDismiss,
               onPressed: onDismiss,
               icon: const Icon(Icons.close),
             ),
@@ -173,6 +177,7 @@ bool _hasText(String? value) {
 }
 
 String? _stopContextLabel({
+  required AppLocalizations l10n,
   required ARTrailProgress progress,
   required String? currentStopTitle,
   required String? nextStopTitle,
@@ -185,24 +190,18 @@ String? _stopContextLabel({
 
   final nextTitle = nextStopTitle?.trim();
   if (progress.currentStopIndex >= progress.totalStops - 1) {
-    if (progress.completedStopCount < progress.totalStops) {
-      return 'At $currentTitle - ${_remainingStopCountLabel(progress)}';
-    }
-    return 'At $currentTitle - ready to finish';
+    final status = progress.completedStopCount < progress.totalStops
+        ? progress.stopsLeftText(l10n, whenComplete: l10n.trailReadyToFinish)
+        : l10n.trailReadyToFinish;
+    return l10n.trailBannerAtStatus(currentTitle, status);
   }
   if (nextTitle == null || nextTitle.isEmpty) {
-    return 'At $currentTitle';
+    return l10n.trailBannerAt(currentTitle);
   }
 
   final legLabel = nextLegLabel?.trim();
   if (legLabel == null || legLabel.isEmpty) {
-    return 'At $currentTitle - next $nextTitle';
+    return l10n.trailBannerAtNext(currentTitle, nextTitle);
   }
-  return 'At $currentTitle - next $nextTitle - $legLabel';
-}
-
-String _remainingStopCountLabel(ARTrailProgress progress) {
-  final remainingStopCount = progress.totalStops - progress.completedStopCount;
-  final stopLabel = remainingStopCount == 1 ? 'stop' : 'stops';
-  return '$remainingStopCount $stopLabel left';
+  return l10n.trailBannerAtNextLeg(currentTitle, nextTitle, legLabel);
 }
