@@ -11,10 +11,12 @@ String journeyDistanceText(AppLocalizations l10n, double distanceMeters) {
   }
   final kilometers = distanceMeters / 1000;
   if (kilometers < 9.5) {
-    final formatted = NumberFormat.decimalPatternDigits(
-      locale: l10n.localeName,
-      decimalDigits: 1,
-    ).format(kilometers);
+    // Round exactly like the English label (toStringAsFixed), then swap in
+    // the language's decimal separator, so both always agree.
+    final separator = NumberFormat.decimalPattern(l10n.localeName)
+        .symbols
+        .DECIMAL_SEP;
+    final formatted = kilometers.toStringAsFixed(1).replaceFirst('.', separator);
     return l10n.journeyDistanceKilometers(formatted);
   }
   return l10n.journeyDistanceKilometers(kilometers.round().toString());
