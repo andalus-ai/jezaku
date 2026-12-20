@@ -1,8 +1,10 @@
 import 'package:jejaku/features/trails/models/ar_trail_route.dart';
 import 'package:jejaku/features/trails/models/ar_trail_session.dart';
 import 'package:jejaku/features/trails/presentation/active_trail_route_presentation.dart';
+import 'package:jejaku/features/trails/presentation/trail_progress_text.dart';
 import 'package:jejaku/features/trails/widgets/active_trail_route_cues.dart';
 import 'package:jejaku/features/trails/widgets/active_trail_route_tiles.dart';
+import 'package:jejaku/l10n/l10n.dart';
 import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 import 'package:material_ui/material_ui.dart';
 
@@ -27,6 +29,7 @@ class ActiveTrailRouteSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final activeLeg = route.legAfterPoint(progress.currentMemoryId);
     final isRouteComplete = progress.completedStopCount >= progress.totalStops;
     final firstMissingPoint = firstMissingRoutePoint(progress, route);
@@ -56,7 +59,7 @@ class ActiveTrailRouteSheet extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Active trail route',
+                      l10n.trailSheetTitle,
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                   ),
@@ -80,7 +83,7 @@ class ActiveTrailRouteSheet extends StatelessWidget {
                   ),
                   Chip(
                     avatar: const Icon(Icons.check_circle_outline, size: 18),
-                    label: Text(progress.progressLabel),
+                    label: Text(progress.reachedText(l10n)),
                   ),
                   Chip(
                     avatar: const Icon(Icons.flag_outlined, size: 18),
@@ -161,7 +164,7 @@ class ActiveTrailRouteSheet extends StatelessWidget {
                     key: const ValueKey('active_trail_route_dismiss_button'),
                     onPressed: onDismiss,
                     icon: const Icon(Icons.close),
-                    label: const Text('Dismiss'),
+                    label: Text(l10n.trailSheetDismiss),
                   ),
                   const Spacer(),
                   if (onFinish != null) ...[
@@ -169,7 +172,7 @@ class ActiveTrailRouteSheet extends StatelessWidget {
                       key: const ValueKey('active_trail_route_finish_button'),
                       onPressed: onFinish,
                       icon: const Icon(Icons.check_circle_outline),
-                      label: const Text('Finish'),
+                      label: Text(l10n.trailSheetFinish),
                     ),
                     const SizedBox(width: JzSpacing.sm),
                   ],
@@ -177,7 +180,7 @@ class ActiveTrailRouteSheet extends StatelessWidget {
                     key: const ValueKey('active_trail_route_resume_button'),
                     onPressed: onResume,
                     icon: const Icon(Icons.play_arrow),
-                    label: const Text('Resume'),
+                    label: Text(l10n.homeContinueTrailResume),
                   ),
                 ],
               ),

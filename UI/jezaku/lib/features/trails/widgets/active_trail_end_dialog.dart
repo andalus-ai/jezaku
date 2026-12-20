@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:jejaku/features/trails/models/ar_trail_session.dart';
+import 'package:jejaku/features/trails/presentation/trail_progress_text.dart';
+import 'package:jejaku/l10n/l10n.dart';
 
 /// What the person chose in the "End active trail?" dialog.
 enum ActiveTrailEndDecision {
@@ -23,19 +25,18 @@ Future<ActiveTrailEndDecision?> showActiveTrailEndDialog({
     context: context,
     barrierDismissible: false,
     builder: (dialogContext) {
+      final l10n = dialogContext.l10n;
       return AlertDialog(
         key: const ValueKey('active_ar_trail_end_dialog'),
-        title: const Text('End active trail?'),
+        title: Text(l10n.trailEndTitle),
         content: Text(
           canFinish
-              ? '"${progress.session.title}" is complete. Finish it to add '
-                  'the route to your completed trail library, or end it '
-                  'without saving completion credit.'
-              : 'This will remove progress for '
-                  '"${progress.session.title}" at '
-                  '${progress.currentStopLabel} '
-                  '(${progress.progressLabel}). Completed and saved '
-                  'trails stay in your library.',
+              ? l10n.trailEndCompleteBody(progress.session.title)
+              : l10n.trailEndIncompleteBody(
+                  progress.session.title,
+                  progress.stopOfText(l10n),
+                  progress.reachedText(l10n),
+                ),
         ),
         actions: [
           TextButton(
@@ -43,7 +44,7 @@ Future<ActiveTrailEndDecision?> showActiveTrailEndDialog({
             onPressed: () => Navigator.of(dialogContext).pop(
               ActiveTrailEndDecision.cancel,
             ),
-            child: const Text('Cancel'),
+            child: Text(l10n.trailEndCancel),
           ),
           if (canFinish)
             TextButton(
@@ -51,7 +52,7 @@ Future<ActiveTrailEndDecision?> showActiveTrailEndDialog({
               onPressed: () => Navigator.of(dialogContext).pop(
                 ActiveTrailEndDecision.end,
               ),
-              child: const Text('End without credit'),
+              child: Text(l10n.trailEndWithoutCredit),
             )
           else
             FilledButton(
@@ -59,7 +60,7 @@ Future<ActiveTrailEndDecision?> showActiveTrailEndDialog({
               onPressed: () => Navigator.of(dialogContext).pop(
                 ActiveTrailEndDecision.end,
               ),
-              child: const Text('End trail'),
+              child: Text(l10n.trailEndConfirm),
             ),
           if (canFinish)
             FilledButton(
@@ -67,7 +68,7 @@ Future<ActiveTrailEndDecision?> showActiveTrailEndDialog({
               onPressed: () => Navigator.of(dialogContext).pop(
                 ActiveTrailEndDecision.finish,
               ),
-              child: const Text('Finish trail'),
+              child: Text(l10n.trailBannerFinish),
             ),
         ],
       );
