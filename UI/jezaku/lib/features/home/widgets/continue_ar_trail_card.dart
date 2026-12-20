@@ -1,5 +1,6 @@
 import 'package:jejaku/features/trails/models/ar_trail_session.dart';
-import 'package:jejaku/features/trails/presentation/trail_presentation.dart';
+import 'package:jejaku/features/trails/presentation/trail_progress_text.dart';
+import 'package:jejaku/l10n/l10n.dart';
 import 'package:jezaku_ds/jezaku_ds.dart'
     show JzRadius, JzSpacing, JzTypography;
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +20,7 @@ class ContinueARTrailCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     final currentTitle = currentStopTitle?.trim();
 
     return DecoratedBox(
@@ -46,9 +48,9 @@ class ContinueARTrailCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
-                    'Continue AR trail',
-                    style: TextStyle(
+                  Text(
+                    l10n.homeContinueTrailTitle,
+                    style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w900,
                     ),
@@ -68,10 +70,13 @@ class ContinueARTrailCard extends StatelessWidget {
                   const SizedBox(height: JzSpacing.xxs),
                   Text(
                     [
-                      '${progress.currentStopLabel} - ${progress.progressLabel}',
+                      '${progress.stopOfText(l10n)} - ${progress.reachedText(l10n)}',
                       if (currentTitle != null && currentTitle.isNotEmpty)
                         currentTitle,
-                      remainingStopCountLabel(progress, whenComplete: 'ready to finish'),
+                      progress.stopsLeftText(
+                        l10n,
+                        whenComplete: l10n.trailReadyToFinish,
+                      ),
                     ].join(' - '),
                     key: const ValueKey('home_continue_ar_trail_progress'),
                     maxLines: 1,
@@ -91,7 +96,7 @@ class ContinueARTrailCard extends StatelessWidget {
               key: const ValueKey('home_continue_ar_trail_resume_button'),
               onPressed: onResume,
               icon: const Icon(Icons.play_arrow, size: 18),
-              label: const Text('Resume'),
+              label: Text(l10n.homeContinueTrailResume),
             ),
           ],
         ),
