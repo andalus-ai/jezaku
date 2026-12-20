@@ -5,6 +5,7 @@ import 'package:jejaku/features/home/widgets/anchor_health_chip.dart';
 import 'package:jejaku/features/home/widgets/anchor_media_detail_sheet.dart';
 import 'package:jejaku/features/home/widgets/anchor_media_pill.dart';
 import 'package:jejaku/features/home/widgets/anchor_media_preview.dart';
+import 'package:jejaku/l10n/l10n.dart';
 
 class AnchorListTile extends StatelessWidget {
   const AnchorListTile({
@@ -63,6 +64,7 @@ class AnchorListTile extends StatelessWidget {
                             Icons.lock,
                             color: colorScheme.tertiary,
                             size: 14,
+                            semanticLabel: context.l10n.homeTilePrivate,
                           ),
                         ],
                         const Spacer(),

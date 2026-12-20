@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing;
 import 'package:jejaku/features/home/models/anchor_memory.dart';
+import 'package:jejaku/features/home/presentation/anchor_health_text.dart';
+import 'package:jejaku/l10n/l10n.dart';
 
 class AnchorHealthChip extends StatelessWidget {
   const AnchorHealthChip({
@@ -33,7 +35,7 @@ class AnchorHealthChip extends StatelessWidget {
             Icon(_icon, size: compact ? 13 : 15, color: healthColor.onColor),
             const SizedBox(width: 5),
             Text(
-              anchor.anchorHealthLabel,
+              anchor.health.label(context.l10n),
               style: TextStyle(
                 color: healthColor.onColor,
                 fontSize: compact ? 10 : 11,

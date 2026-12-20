@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:jezaku_ds/jezaku_ds.dart';
+import 'package:jejaku/l10n/l10n.dart';
 
 /// Empty state shared by the home list and the gallery.
 ///
@@ -21,12 +22,12 @@ class MemoryEmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final l10n = context.l10n;
     final title =
-        hasAnyMemories ? 'Nothing matches this filter' : 'No memories yet';
+        hasAnyMemories ? l10n.homeEmptyNoMatchTitle : l10n.homeEmptyNoneTitle;
     final message = hasAnyMemories
-        ? 'Try another filter to see your other memories.'
-        : 'Capture a photo or video where you are. It becomes a memory '
-            'pinned to this place.';
+        ? l10n.homeEmptyNoMatchMessage
+        : l10n.homeEmptyNoneMessage;
 
     return Center(
       child: SingleChildScrollView(
@@ -57,14 +58,14 @@ class MemoryEmptyState extends StatelessWidget {
               const SizedBox(height: JzSpacing.lg),
               if (hasAnyMemories)
                 JzButton(
-                  label: 'Show all',
+                  label: l10n.homeEmptyShowAll,
                   variant: JzButtonVariant.outline,
                   leading: const Icon(Icons.clear_all),
                   onPressed: onResetFilter,
                 )
               else
                 JzButton(
-                  label: 'Capture a memory',
+                  label: l10n.homeEmptyCapture,
                   leading: const Icon(Icons.photo_camera_outlined),
                   onPressed: onCapture,
                 ),
