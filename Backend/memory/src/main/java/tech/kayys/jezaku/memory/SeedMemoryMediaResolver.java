@@ -1,10 +1,13 @@
 package tech.kayys.jezaku.memory;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Typed;
 
 import java.util.Map;
 
+/** Built-in media for development and demos. Not a {@link MemoryMediaResolver} bean on its own: see {@link ConfiguredMemoryMediaResolver}. */
 @ApplicationScoped
+@Typed(SeedMemoryMediaResolver.class)
 public class SeedMemoryMediaResolver implements MemoryMediaResolver {
     private final Map<String, MemoryMediaReference> media = Map.of(
             "media_seed_courtyard",
