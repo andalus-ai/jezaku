@@ -1,5 +1,6 @@
 import 'package:jejaku/features/trails/models/ar_trail_route.dart';
-import 'package:jejaku/features/trails/presentation/active_trail_route_presentation.dart';
+import 'package:jejaku/features/trails/presentation/trail_sheet_text.dart';
+import 'package:jejaku/l10n/l10n.dart';
 import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
 import 'package:material_ui/material_ui.dart';
 
@@ -17,7 +18,7 @@ class ActiveTrailIncompleteCue extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final stopLabel = remainingStopCount == 1 ? 'stop' : 'stops';
+    final l10n = context.l10n;
 
     return DecoratedBox(
       key: const ValueKey('active_trail_route_incomplete_cue'),
@@ -44,7 +45,7 @@ class ActiveTrailIncompleteCue extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '$remainingStopCount $stopLabel left before finish',
+                    l10n.trailCueStopsLeft(remainingStopCount),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -54,7 +55,7 @@ class ActiveTrailIncompleteCue extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    nextMissingStopLabel(point),
+                    nextMissingStopText(l10n, point),
                     key: const ValueKey('active_trail_route_next_missing_stop'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -73,7 +74,7 @@ class ActiveTrailIncompleteCue extends StatelessWidget {
                   const ValueKey('active_trail_route_next_missing_stop_button'),
               onPressed: onSelectStop,
               icon: const Icon(Icons.near_me_outlined, size: 18),
-              label: const Text('Go'),
+              label: Text(l10n.trailCueGo),
             ),
           ],
         ),
@@ -90,6 +91,7 @@ class ActiveTrailCompletionCue extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
 
     return DecoratedBox(
       key: const ValueKey('active_trail_route_completion_cue'),
@@ -117,7 +119,7 @@ class ActiveTrailCompletionCue extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'All $stopCount stops reached',
+                    l10n.trailCueAllReached(stopCount),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -127,7 +129,7 @@ class ActiveTrailCompletionCue extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'Route complete - ready to finish',
+                    l10n.trailCueReady,
                     key: const ValueKey('active_trail_route_complete'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
