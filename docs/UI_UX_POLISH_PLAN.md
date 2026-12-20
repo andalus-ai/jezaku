@@ -126,7 +126,7 @@ This plan is based on source inspection, not a running visual audit. Before chan
 - Standardize anchor placement, selected-anchor, unavailable-anchor, and tracking-loss visuals.
 - Improve occlusion/contrast of controls over bright and dark camera scenes using scrims and adaptive surfaces.
 - Ensure capture, exit, and recovery controls remain reachable.
-- Add an AR onboarding coachmark that can be dismissed and revisited.
+- Add an AR onboarding coachmark that can be dismissed and revisited. *(Done: getting-started card in the bottom panel, remembered once dismissed, restored from the HUD settings sheet; see `AR-UX-01` in `AR_DEVICE_VALIDATION_V1.md`. The card yields to the empty hint, tracking banner, focused frame and journey panel.)*
 - Respect reduced-motion settings and avoid unnecessary animation during tracking instability.
 
 **Acceptance criteria**

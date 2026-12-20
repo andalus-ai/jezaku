@@ -108,6 +108,7 @@ Future<void> _bootstrapAndRun() async {
         persistentARHudStoreOverride(
           preferences: preferences,
         ),
+        persistentARCoachmarkStoreOverride(preferences: preferences),
         persistentARMemorySceneDiagnosticsStoreOverride(
           preferences: preferences,
         ),

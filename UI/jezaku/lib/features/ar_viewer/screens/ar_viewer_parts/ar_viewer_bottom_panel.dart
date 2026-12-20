@@ -56,11 +56,18 @@ extension _ARViewerBottomPanel on _ARViewerScreenState {
       hasFocusedAnchor: focusedAnchor != null,
       journeyStepCount: journeyStep?.total,
       showCaptureControls: showCaptureControls,
+      coachmarkPending: !ref.watch(arCoachmarkDismissedProvider),
     );
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (sections.coachmark) ...[
+          ARCoachmarkCard(
+            onDismiss: ref.read(arCoachmarkDismissedProvider.notifier).dismiss,
+          ),
+          const SizedBox(height: 8),
+        ],
         if (sections.emptyHint) ...[
           FrameRadiusEmptyHint(
             radiusMeters: ref.watch(frameVisibilityPolicyProvider).enforcesRadius

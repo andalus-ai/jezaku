@@ -13,6 +13,7 @@ extension _ARViewerTopBar on _ARViewerScreenState {
       builder: (_) => ARHudSettingsSheet(
         initial: _hud,
         onChanged: _applyHudState,
+        onShowTips: ref.read(arCoachmarkDismissedProvider.notifier).show,
       ),
     );
   }

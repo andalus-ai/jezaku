@@ -27,10 +27,7 @@ import 'package:jejaku/features/ar_viewer/presentation/ar_troubleshooting_summar
 import 'package:jejaku/features/ar_viewer/presentation/ar_snapshot_staging.dart';
 import 'package:jejaku/features/ar_viewer/models/ar_scene_diagnostics_export_bundle.dart';
 import 'package:jejaku/features/ar_viewer/services/ar_debug_log.dart';
-import 'package:jejaku/features/ar_viewer/hud/ar_hud_layers.dart';
-import 'package:jejaku/features/ar_viewer/hud/ar_hud_settings_sheet.dart';
-import 'package:jejaku/features/ar_viewer/hud/ar_hud_state.dart';
-import 'package:jejaku/features/ar_viewer/hud/ar_hud_store.dart';
+import 'package:jejaku/features/ar_viewer/hud/ar_hud.dart';
 import 'package:jejaku/features/ar_viewer/visibility/frame_visibility.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_bottom_action_row.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_pill_row.dart';
