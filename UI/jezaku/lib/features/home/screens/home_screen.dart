@@ -4,6 +4,7 @@ import 'package:jejaku/features/home/models/anchor_journey_step.dart';
 import 'package:jejaku/features/home/models/anchor_map_point.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/home/models/home_filter.dart';
+import 'package:jejaku/features/home/presentation/anchor_journey_text.dart';
 import 'package:jejaku/features/home/presentation/trail_pulse_presentation.dart';
 import 'package:jejaku/features/home/services/viewer_location_status.dart';
 import 'package:jejaku/features/home/states/anchor_providers.dart';
@@ -157,7 +158,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       nearestPoint: nearestPoint,
                       wallLinkedCount: wallLinkedVisibleCount,
                       trailStopCount: visibleJourneySteps.length,
-                      trailSummaryLabel: firstTrailStep?.remainingRouteLabel,
+                      trailSummaryLabel: firstTrailStep?.remainingRouteText(l10n),
                     ),
                   ),
                   Positioned(
