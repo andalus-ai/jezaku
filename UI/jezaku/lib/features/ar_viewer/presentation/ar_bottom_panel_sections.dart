@@ -19,6 +19,7 @@ class ARBottomPanelSections {
     required this.pillRow,
     required this.captureControls,
     required this.actionRow,
+    this.coachmark = false,
   });
 
   factory ARBottomPanelSections.of({
@@ -29,18 +30,31 @@ class ARBottomPanelSections {
     required bool hasFocusedAnchor,
     required int? journeyStepCount,
     required bool showCaptureControls,
+    bool coachmarkPending = false,
   }) {
+    final journeyPanel =
+        showInfoDashboard && journeyStepCount != null && journeyStepCount > 1;
     return ARBottomPanelSections(
+      // Getting-started tips yield to anything that needs attention: a
+      // missing-frames hint, a tracking problem, a focused frame or a journey.
+      coachmark: coachmarkPending &&
+          showInfoDashboard &&
+          hasAnchors &&
+          !hasTroubleshooting &&
+          !hasFocusedAnchor &&
+          !journeyPanel,
       emptyHint: !hasAnchors && !isWallTrail,
       troubleshootingBanner: showInfoDashboard && hasTroubleshooting,
       focusedPanel: showInfoDashboard && hasFocusedAnchor,
-      journeyPanel:
-          showInfoDashboard && journeyStepCount != null && journeyStepCount > 1,
+      journeyPanel: journeyPanel,
       pillRow: showInfoDashboard,
       captureControls: showCaptureControls,
       actionRow: showInfoDashboard,
     );
   }
+
+  /// The dismissible getting-started card.
+  final bool coachmark;
 
   /// Explains why no frame is on screen (radius, nearest own frame).
   final bool emptyHint;

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing;
 import 'package:jejaku/features/ar_viewer/hud/ar_hud_state.dart';
+import 'package:jejaku/l10n/l10n.dart';
 
 /// Bottom sheet that switches each AR HUD panel on or off.
 ///
@@ -10,11 +11,15 @@ class ARHudSettingsSheet extends StatefulWidget {
   const ARHudSettingsSheet({
     required this.initial,
     required this.onChanged,
+    this.onShowTips,
     super.key,
   });
 
   final ARHudState initial;
   final ValueChanged<ARHudState> onChanged;
+
+  /// Brings the getting-started card back. The row is hidden when null.
+  final VoidCallback? onShowTips;
 
   @override
   State<ARHudSettingsSheet> createState() => _ARHudSettingsSheetState();
@@ -88,6 +93,18 @@ class _ARHudSettingsSheetState extends State<ARHudSettingsSheet> {
                 value: _state.isEnabled(panel),
                 onChanged: (value) {
                   _update(_state.withPanel(panel, enabled: value));
+                },
+              ),
+            if (widget.onShowTips != null)
+              ListTile(
+                key: const ValueKey('ar_hud_show_tips_tile'),
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.lightbulb_outline),
+                title: Text(context.l10n.arCoachShowAgain),
+                subtitle: Text(context.l10n.arCoachShowAgainSubtitle),
+                onTap: () {
+                  widget.onShowTips!();
+                  Navigator.pop(context);
                 },
               ),
             const SizedBox(height: JzSpacing.sm),
