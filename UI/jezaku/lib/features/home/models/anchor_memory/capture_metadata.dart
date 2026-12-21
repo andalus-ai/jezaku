@@ -9,6 +9,8 @@ class AnchorCaptureMetadata {
     required this.gpsAccuracyMeters,
     required this.anchorType,
     required this.captureSource,
+    this.altitudeAccuracyMeters,
+    this.headingSpreadDegrees,
     this.correctionEastMeters = 0,
     this.correctionNorthMeters = 0,
     this.correctionUpMeters = 0,
@@ -24,6 +26,15 @@ class AnchorCaptureMetadata {
   final double pitchDegrees;
   final double rollDegrees;
   final double gpsAccuracyMeters;
+
+  /// How far off the altitude may be, in metres (the vertical accuracy the
+  /// device reported). Null when the device gave none or the frame was saved
+  /// before this was recorded.
+  final double? altitudeAccuracyMeters;
+
+  /// How much the compass readings swung while sampling the heading, in
+  /// degrees. Null when only one reading was taken or the frame is older.
+  final double? headingSpreadDegrees;
   final String anchorType;
   final String captureSource;
   final double correctionEastMeters;
@@ -254,6 +265,8 @@ class AnchorCaptureMetadata {
     double? pitchDegrees,
     double? rollDegrees,
     double? gpsAccuracyMeters,
+    double? altitudeAccuracyMeters,
+    double? headingSpreadDegrees,
     String? anchorType,
     String? captureSource,
     double? correctionEastMeters,
@@ -271,6 +284,9 @@ class AnchorCaptureMetadata {
       pitchDegrees: pitchDegrees ?? this.pitchDegrees,
       rollDegrees: rollDegrees ?? this.rollDegrees,
       gpsAccuracyMeters: gpsAccuracyMeters ?? this.gpsAccuracyMeters,
+      altitudeAccuracyMeters:
+          altitudeAccuracyMeters ?? this.altitudeAccuracyMeters,
+      headingSpreadDegrees: headingSpreadDegrees ?? this.headingSpreadDegrees,
       anchorType: anchorType ?? this.anchorType,
       captureSource: captureSource ?? this.captureSource,
       correctionEastMeters: correctionEastMeters ?? this.correctionEastMeters,

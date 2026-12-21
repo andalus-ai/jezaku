@@ -85,6 +85,8 @@ AnchorMemory publishCapturedMemory(
         pitchDegrees: snapshot.pitchDegrees,
         rollDegrees: snapshot.rollDegrees,
         gpsAccuracyMeters: snapshot.gpsAccuracyMeters,
+        altitudeAccuracyMeters: snapshot.altitudeAccuracyMeters,
+        headingSpreadDegrees: snapshot.headingSpreadDegrees,
         locationLabel: settings.sharePreciseLocation
             ? snapshot.locationLabel
             : 'Approximate area',
