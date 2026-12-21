@@ -120,7 +120,7 @@ This plan is based on source inspection, not a running visual audit. Before chan
 
 **Tasks**
 - Define a clean AR HUD hierarchy: tracking state, primary placement/relocalize action, and context-specific controls.
-- Use plain-language tracking states (Initializing, Move slowly, Searching for surface, Tracking, Tracking limited, Relocalizing).
+- Use plain-language tracking states (Initializing, Move slowly, Searching for surface, Tracking, Tracking limited, Relocalizing). *(Partly done: the tracking recovery card now gives advice for the exact reason the AR engine reports - too dark, not enough detail, moving too fast, starting up - and falls back to the general advice otherwise; see `AR-UX-02`. Still English only, and the status chips/banner wording is unchanged.)*
 - Pair every non-ready state with a concise instruction and optional details.
 - Keep diagnostics hidden behind a developer/diagnostics panel rather than permanently competing with the scene.
 - Standardize anchor placement, selected-anchor, unavailable-anchor, and tracking-loss visuals.
