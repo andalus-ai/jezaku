@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jejaku/features/camera/models/capture_sensor_snapshot.dart';
+import 'package:jejaku/features/camera/services/capture_fix_improvement.dart';
 import 'package:jejaku/features/camera/states/capture_session_provider.dart';
 import 'package:jejaku/features/publish/presentation/publish_presentation.dart';
 
@@ -134,13 +135,41 @@ void main() {
       expect(canImproveGpsFix(steady), isFalse);
     });
 
-    test('settles on a usable fix', () {
-      expect(improvedGpsAccuracyMeters, 6);
+    test('reports each outcome of a re-read', () {
       expect(
-        canImproveGpsFix(
-          weakGps.copyWith(gpsAccuracyMeters: improvedGpsAccuracyMeters),
+        fixImprovementMessage(
+          FixImprovementOutcome.improved,
+          accuracyMeters: 4.25,
         ),
-        isFalse,
+        'Location fix improved to +/- 4.3 m.',
+      );
+      expect(
+        fixImprovementMessage(
+          FixImprovementOutcome.notBetter,
+          accuracyMeters: 12,
+        ),
+        'No better fix yet. Move near open sky and try again.',
+      );
+      expect(
+        fixImprovementMessage(
+          FixImprovementOutcome.movedAway,
+          accuracyMeters: 12,
+        ),
+        'You have moved since the capture, so the new fix was not used.',
+      );
+      expect(
+        fixImprovementMessage(
+          FixImprovementOutcome.unavailable,
+          accuracyMeters: 12,
+        ),
+        'Could not read the GPS. Check that location is turned on.',
+      );
+      expect(
+        fixImprovementMessage(
+          FixImprovementOutcome.noReference,
+          accuracyMeters: 12,
+        ),
+        'This capture has no device location to improve. Retake it.',
       );
     });
   });

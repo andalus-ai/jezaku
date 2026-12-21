@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:jejaku/features/camera/models/capture_sensor_snapshot.dart';
+import 'package:jejaku/features/camera/services/capture_fix_improvement.dart';
 import 'package:jejaku/features/camera/states/capture_session_provider.dart';
 
 /// What the primary button of the publish screen does right now.
@@ -47,13 +48,30 @@ PublishAction publishActionFor({
   return PublishAction.publish;
 }
 
-/// The GPS accuracy ("+/- 6 m") the "Improve GPS" action settles on.
-const improvedGpsAccuracyMeters = 6.0;
-
 /// Whether "Improve GPS" is offered: only while the fix is weaker than 8 m,
 /// the point from which a capture needs calibration.
 bool canImproveGpsFix(CaptureSensorSnapshot snapshot) {
   return snapshot.gpsAccuracyMeters > 8;
+}
+
+/// Snackbar text for the result of "Improve GPS", which re-reads the device
+/// location; [accuracyMeters] is the stored accuracy after the attempt.
+String fixImprovementMessage(
+  FixImprovementOutcome outcome, {
+  required double accuracyMeters,
+}) {
+  return switch (outcome) {
+    FixImprovementOutcome.improved =>
+      'Location fix improved to +/- ${accuracyMeters.toStringAsFixed(1)} m.',
+    FixImprovementOutcome.notBetter =>
+      'No better fix yet. Move near open sky and try again.',
+    FixImprovementOutcome.movedAway =>
+      'You have moved since the capture, so the new fix was not used.',
+    FixImprovementOutcome.unavailable =>
+      'Could not read the GPS. Check that location is turned on.',
+    FixImprovementOutcome.noReference =>
+      'This capture has no device location to improve. Retake it.',
+  };
 }
 
 /// Snackbar text when the person tries to publish before reviewing placement.

@@ -95,6 +95,28 @@ Target for a frame hung outdoors in open sky, once the slices below are in:
 - Nothing is stored or synced differently yet (slice B). The new values are
   held in the capture snapshot only.
 
+### Honest accuracy on the publish form
+
+The publish form used to let the person drag a "GPS accuracy" slider, and its
+"Improve GPS" button set the accuracy to a fixed 6 m. Both wrote a number that
+nothing measured, so the stored accuracy could be made up. Now:
+
+- The slider is gone; the accuracy chip is read-only.
+- "Improve GPS" re-reads the device location (up to about 3 s, with a message
+  while it waits). The capture's coordinates and accuracy change only when the
+  new fix is more accurate **and** no further away than the two accuracies added
+  together (otherwise the person has walked off and the capture keeps the place
+  it was taken). The altitude and its accuracy are replaced together, and only
+  when the new fix reports its altitude accuracy.
+- Each outcome has its own message: improved, no better fix yet, you have moved,
+  could not read the GPS.
+- `updateGpsAccuracy` stays only as a test seam (`@visibleForTesting`).
+
+Device check **ACC-07**: with a weak fix (indoors), open the publish form, tap
+"Improve GPS" at the window, then again near open sky. Expect "No better fix
+yet" indoors and a real improvement outdoors; walk 30 m and expect "You have
+moved". Not yet run on a device.
+
 ## Device checks
 
 Use a spot with a clear sky view and a known bearing (a straight wall or road
