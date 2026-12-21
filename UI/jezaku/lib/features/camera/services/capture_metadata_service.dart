@@ -44,6 +44,8 @@ class CaptureMetadataService {
       gpsAccuracyMeters: resolvedAccuracy,
       anchorType: 'Hybrid geo/orientation',
       captureSource: 'GPS + compass + gyro',
+      altitudeAccuracyMeters: resolvedLocation.altitudeAccuracyMeters,
+      headingSpreadDegrees: resolvedOrientation.headingSpreadDegrees,
     );
   }
 }

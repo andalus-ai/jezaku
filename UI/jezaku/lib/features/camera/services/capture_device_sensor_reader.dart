@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart' show MissingPluginException;
@@ -6,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:jejaku/app/utils/bounded_timers.dart';
 import 'package:jejaku/features/camera/models/capture_sensor_snapshot.dart';
+import 'package:jejaku/features/camera/services/capture_fix_refiner.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 /// The reader the capture session uses; one per provider scope so its timers
@@ -28,6 +30,17 @@ class CaptureDeviceSensorReader {
       : _timers = timers ?? BoundedTimers();
 
   final BoundedTimers _timers;
+
+  /// How long to wait for the GPS to settle before using the best fix so far.
+  static const Duration locationSettleWindow = Duration(seconds: 3);
+
+  /// Compass samples to take, and the longest to wait for them.
+  static const int compassSampleTarget = 8;
+  static const Duration compassSampleWindow = Duration(milliseconds: 700);
+
+  /// Accelerometer samples to average, and the longest to wait for them.
+  static const int accelerometerSampleTarget = 6;
+  static const Duration accelerometerSampleWindow = Duration(milliseconds: 400);
 
   /// Stops pending timeouts; futures still waiting never complete.
   void dispose() => _timers.cancelAll();
@@ -63,28 +76,95 @@ class CaptureDeviceSensorReader {
         return null;
       }
 
+      final settled = await _settleLocation();
+      if (settled != null) {
+        return _fillGaps(settled, fallback);
+      }
+
+      // The stream said nothing in time; ask once for a single fix.
       final position = await _timers.run(
         Geolocator.getCurrentPosition(
           desiredAccuracy: LocationAccuracy.best,
-          timeLimit: const Duration(seconds: 2),
+          timeLimit: const Duration(milliseconds: 1500),
         ),
-        const Duration(seconds: 2),
+        const Duration(milliseconds: 1500),
       );
-      return CaptureLocationFix(
-        latitude: position.latitude,
-        longitude: position.longitude,
-        altitudeMeters: position.altitude.isFinite
-            ? position.altitude
-            : fallback.altitudeMeters,
-        gpsAccuracyMeters: position.accuracy.isFinite
-            ? position.accuracy
-            : fallback.gpsAccuracyMeters,
-      );
+      return _fillGaps(_fixFromPosition(position), fallback);
     } on MissingPluginException {
       return null;
     } on Object {
       return null;
     }
+  }
+
+  /// Listens to GPS fixes until one is as good as it will get, or the window
+  /// ends, and answers the refined position. Null when no fix arrived.
+  Future<CaptureLocationFix?> _settleLocation() async {
+    final collector = LocationFixCollector();
+    final finished = Completer<void>();
+    void finish() {
+      if (!finished.isCompleted) {
+        finished.complete();
+      }
+    }
+
+    final subscription = Geolocator.getPositionStream(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.best,
+        distanceFilter: 0,
+      ),
+    ).listen(
+      (position) {
+        collector.add(_fixFromPosition(position));
+        if (collector.isSettled) {
+          finish();
+        }
+      },
+      onError: (Object _) => finish(),
+      onDone: finish,
+    );
+    try {
+      await _timers.run<void>(
+        finished.future,
+        locationSettleWindow,
+        onTimeout: () {},
+      );
+    } finally {
+      await subscription.cancel();
+    }
+    return collector.refined;
+  }
+
+  CaptureLocationFix _fixFromPosition(Position position) {
+    final altitudeAccuracy = position.altitudeAccuracy;
+    return CaptureLocationFix(
+      latitude: position.latitude,
+      longitude: position.longitude,
+      altitudeMeters: position.altitude,
+      gpsAccuracyMeters: position.accuracy,
+      altitudeAccuracyMeters:
+          altitudeAccuracy.isFinite && altitudeAccuracy > 0
+              ? altitudeAccuracy
+              : null,
+    );
+  }
+
+  CaptureLocationFix _fillGaps(
+    CaptureLocationFix fix,
+    CaptureSensorSnapshot fallback,
+  ) {
+    return CaptureLocationFix(
+      latitude: fix.latitude,
+      longitude: fix.longitude,
+      altitudeMeters: fix.altitudeMeters.isFinite
+          ? fix.altitudeMeters
+          : fallback.altitudeMeters,
+      gpsAccuracyMeters: fix.gpsAccuracyMeters.isFinite
+          ? fix.gpsAccuracyMeters
+          : fallback.gpsAccuracyMeters,
+      altitudeAccuracyMeters:
+          fix.altitudeMeters.isFinite ? fix.altitudeAccuracyMeters : null,
+    );
   }
 
   /// The device heading, pitch and roll. Null when neither the compass nor
@@ -102,31 +182,55 @@ class CaptureDeviceSensorReader {
     }
 
     return CaptureOrientationFix(
-      headingDegrees: heading ?? fallback.headingDegrees,
+      headingDegrees: heading?.headingDegrees ?? fallback.headingDegrees,
       pitchDegrees: attitude?.pitchDegrees ?? fallback.pitchDegrees,
       rollDegrees: attitude?.rollDegrees ?? fallback.rollDegrees,
+      headingSpreadDegrees: heading?.spreadDegrees,
     );
   }
 
-  Future<double?> _readCompassHeading() async {
+  /// Samples the compass for a short moment and summarises it, so a single
+  /// jumpy reading does not become the frame's direction.
+  Future<HeadingEstimate?> _readCompassHeading() async {
     try {
       final stream = FlutterCompass.events;
       if (stream == null) {
         return null;
       }
-      final event = await _timers.run(
-        stream.firstWhere(
-          (event) =>
-              event.headingForCameraMode != null || event.heading != null,
-        ),
-        const Duration(milliseconds: 300),
-        onTimeout: () => CompassEvent.fromList(null),
+      final samples = <double>[];
+      final finished = Completer<void>();
+      final subscription = stream.listen(
+        (event) {
+          final heading = event.headingForCameraMode ?? event.heading;
+          if (heading != null && heading.isFinite) {
+            samples.add(normalizeCompassHeading(heading));
+          }
+          if (samples.length >= compassSampleTarget &&
+              !finished.isCompleted) {
+            finished.complete();
+          }
+        },
+        onError: (Object _) {
+          if (!finished.isCompleted) {
+            finished.complete();
+          }
+        },
+        onDone: () {
+          if (!finished.isCompleted) {
+            finished.complete();
+          }
+        },
       );
-      final heading = event.headingForCameraMode ?? event.heading;
-      if (heading == null || !heading.isFinite) {
-        return null;
+      try {
+        await _timers.run<void>(
+          finished.future,
+          compassSampleWindow,
+          onTimeout: () {},
+        );
+      } finally {
+        await subscription.cancel();
       }
-      return normalizeCompassHeading(heading);
+      return estimateHeading(samples);
     } on MissingPluginException {
       return null;
     } on Object {
@@ -137,11 +241,41 @@ class CaptureDeviceSensorReader {
   Future<({double pitchDegrees, double rollDegrees})?>
       _readAccelerometerAttitude() async {
     try {
-      final event = await _timers.run(
-        accelerometerEventStream().first,
-        const Duration(milliseconds: 300),
+      final samples = <({double x, double y, double z})>[];
+      final finished = Completer<void>();
+      final subscription = accelerometerEventStream().listen(
+        (event) {
+          samples.add((x: event.x, y: event.y, z: event.z));
+          if (samples.length >= accelerometerSampleTarget &&
+              !finished.isCompleted) {
+            finished.complete();
+          }
+        },
+        onError: (Object _) {
+          if (!finished.isCompleted) {
+            finished.complete();
+          }
+        },
+        onDone: () {
+          if (!finished.isCompleted) {
+            finished.complete();
+          }
+        },
       );
-      return attitudeFromAccelerometer(x: event.x, y: event.y, z: event.z);
+      try {
+        await _timers.run<void>(
+          finished.future,
+          accelerometerSampleWindow,
+          onTimeout: () {},
+        );
+      } finally {
+        await subscription.cancel();
+      }
+      final mean = meanAcceleration(samples);
+      if (mean == null) {
+        return null;
+      }
+      return attitudeFromAccelerometer(x: mean.x, y: mean.y, z: mean.z);
     } on MissingPluginException {
       return null;
     } on Object {

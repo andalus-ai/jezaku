@@ -64,12 +64,14 @@ class CaptureSessionController extends Notifier<CaptureSessionState> {
           longitude: current.longitude,
           altitudeMeters: current.altitudeMeters,
           gpsAccuracyMeters: current.gpsAccuracyMeters,
+          altitudeAccuracyMeters: current.altitudeAccuracyMeters,
         );
     final resolvedOrientation = orientation ??
         CaptureOrientationFix(
           headingDegrees: current.headingDegrees,
           pitchDegrees: current.pitchDegrees,
           rollDegrees: current.rollDegrees,
+          headingSpreadDegrees: current.headingSpreadDegrees,
         );
     final snapshot = ref.read(captureMetadataServiceProvider).previewSnapshot(
           location: resolvedLocation,
