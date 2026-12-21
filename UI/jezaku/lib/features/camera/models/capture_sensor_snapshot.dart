@@ -1,3 +1,13 @@
+/// Where a snapshot's coordinates came from.
+enum CaptureLocationOrigin {
+  /// A real fix from the device (GPS / fused location) or a live AR update.
+  device,
+
+  /// Built-in sample coordinates used before any fix arrives, or imported
+  /// sample data. Fine for previews, never for publishing.
+  demo,
+}
+
 class CaptureSensorSnapshot {
   const CaptureSensorSnapshot({
     required this.latitude,
@@ -9,6 +19,7 @@ class CaptureSensorSnapshot {
     required this.gpsAccuracyMeters,
     required this.anchorType,
     required this.captureSource,
+    this.locationOrigin = CaptureLocationOrigin.demo,
   });
 
   final double latitude;
@@ -20,6 +31,12 @@ class CaptureSensorSnapshot {
   final double gpsAccuracyMeters;
   final String anchorType;
   final String captureSource;
+
+  /// Defaults to [CaptureLocationOrigin.demo] so a snapshot only counts as
+  /// real once something explicitly says a device fix produced it.
+  final CaptureLocationOrigin locationOrigin;
+
+  bool get hasDeviceLocation => locationOrigin == CaptureLocationOrigin.device;
 
   String get locationLabel {
     return '${latitude.toStringAsFixed(4)}, ${longitude.toStringAsFixed(4)}';
@@ -201,6 +218,7 @@ class CaptureSensorSnapshot {
     double? gpsAccuracyMeters,
     String? anchorType,
     String? captureSource,
+    CaptureLocationOrigin? locationOrigin,
   }) {
     return CaptureSensorSnapshot(
       latitude: latitude ?? this.latitude,
@@ -212,6 +230,7 @@ class CaptureSensorSnapshot {
       gpsAccuracyMeters: gpsAccuracyMeters ?? this.gpsAccuracyMeters,
       anchorType: anchorType ?? this.anchorType,
       captureSource: captureSource ?? this.captureSource,
+      locationOrigin: locationOrigin ?? this.locationOrigin,
     );
   }
 }

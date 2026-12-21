@@ -77,6 +77,12 @@ class CaptureSessionController extends Notifier<CaptureSessionState> {
           gpsAccuracyMeters: resolvedLocation.gpsAccuracyMeters,
         );
     final enrichedSnapshot = snapshot.copyWith(
+      // The service is always handed a resolved fix here (the previous
+      // coordinates when the read failed), so only a real read counts as a
+      // device location; a failed read keeps the previous origin.
+      locationOrigin: location != null
+          ? CaptureLocationOrigin.device
+          : current.locationOrigin,
       anchorType: current.anchorType,
       captureSource: captureSourceFor(
         hasDeviceLocation: location != null,
@@ -227,6 +233,10 @@ class CaptureSessionController extends Notifier<CaptureSessionState> {
         pitchDegrees: pitchDegrees,
         rollDegrees: rollDegrees,
         captureSource: captureSource,
+        // A live position update is a real fix; heading-only updates are not.
+        locationOrigin: latitude != null && longitude != null
+            ? CaptureLocationOrigin.device
+            : null,
       ),
     );
   }

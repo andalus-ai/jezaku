@@ -5,12 +5,14 @@ import 'package:jejaku/features/camera/states/capture_session_provider.dart';
 import 'package:jejaku/features/home/models/frame_audience.dart';
 import 'package:jejaku/features/publish/presentation/publish_presentation.dart';
 import 'package:jejaku/features/publish/services/capture_publisher.dart';
+import 'package:jejaku/features/publish/widgets/publish_location_needed_card.dart';
 import 'package:jejaku/features/publish/widgets/frame_audience_selector.dart';
 import 'package:jejaku/features/publish/widgets/publish_capture_preview.dart';
 import 'package:jejaku/features/publish/widgets/publish_metadata_card.dart';
 import 'package:jejaku/features/publish/widgets/publish_wall_link_panel.dart';
 import 'package:jejaku/features/settings/states/settings_providers.dart';
 import 'package:jejaku/features/virtual_wall/states/wall_providers.dart';
+import 'package:jejaku/l10n/l10n.dart';
 
 /// The form that turns a fresh capture into a queued memory: caption, anchor
 /// radius, virtual walls, audience, comments and the capture metadata review.
@@ -61,6 +63,10 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
       acceptedRecordingQualityReview: _acceptedRecordingQualityReview,
     );
     final walls = ref.watch(arWallsProvider);
+    final blocker = publishBlockerFor(
+      snapshot: captureSnapshot,
+      requireDeviceLocation: ref.watch(requireDeviceLocationToPublishProvider),
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -74,6 +80,10 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
           112,
         ),
         children: [
+          if (blocker == PublishBlocker.noDeviceLocation) ...[
+            const PublishLocationNeededCard(),
+            const SizedBox(height: JzSpacing.lg),
+          ],
           PublishCapturePreview(
             captureSession: captureSession,
             recordingQualityReviewAccepted: _acceptedRecordingQualityReview,
@@ -140,13 +150,22 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
       bottomNavigationBar: SafeArea(
         minimum: const EdgeInsets.all(JzSpacing.lg),
         child: FilledButton.icon(
-          onPressed: switch (action) {
-            PublishAction.reviewPlacement => _requestPlacementReview,
-            PublishAction.reviewRecording => _requestRecordingQualityReview,
-            PublishAction.publishAnyway || PublishAction.publish => _publish,
-          },
-          icon: Icon(action.icon),
-          label: Text(action.label),
+          onPressed: blocker != null
+              ? null
+              : switch (action) {
+                  PublishAction.reviewPlacement => _requestPlacementReview,
+                  PublishAction.reviewRecording =>
+                    _requestRecordingQualityReview,
+                  PublishAction.publishAnyway ||
+                  PublishAction.publish =>
+                    _publish,
+                },
+          icon: Icon(blocker != null ? Icons.location_off : action.icon),
+          label: Text(
+            blocker != null
+                ? context.l10n.publishNeedsLocationButton
+                : action.label,
+          ),
         ),
       ),
     );
