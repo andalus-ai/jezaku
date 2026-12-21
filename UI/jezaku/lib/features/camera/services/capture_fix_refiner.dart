@@ -64,7 +64,7 @@ class LocationFixCollector {
     final agreeing = [
       for (final fix in _fixes)
         if (fix.gpsAccuracyMeters <= accuracyLimit &&
-            _distanceMeters(best, fix) <= distanceLimit)
+            fixDistanceMeters(best, fix) <= distanceLimit)
           fix,
     ];
 
@@ -136,7 +136,7 @@ class LocationFixCollector {
 }
 
 /// Metres between two fixes, close enough for fixes a few metres apart.
-double _distanceMeters(CaptureLocationFix a, CaptureLocationFix b) {
+double fixDistanceMeters(CaptureLocationFix a, CaptureLocationFix b) {
   const metresPerDegree = 111320.0;
   final dLat = (b.latitude - a.latitude) * metresPerDegree;
   final dLon = (b.longitude - a.longitude) *

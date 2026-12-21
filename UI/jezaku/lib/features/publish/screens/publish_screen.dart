@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTextField;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jejaku/features/camera/services/capture_fix_improvement.dart';
 import 'package:jejaku/features/camera/states/capture_session_provider.dart';
 import 'package:jejaku/features/home/models/frame_audience.dart';
 import 'package:jejaku/features/publish/presentation/publish_presentation.dart';
@@ -28,7 +29,7 @@ class PublishScreen extends ConsumerStatefulWidget {
 class _PublishScreenState extends ConsumerState<PublishScreen> {
   final TextEditingController _captionController = TextEditingController();
   double _radius = 30;
-  double _gpsAccuracy = 3.2;
+  bool _improvingFix = false;
   FrameAudience _audience = FrameAudience.public;
   bool _allowComments = true;
   bool _acceptedPlacementReview = false;
@@ -40,7 +41,6 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     super.initState();
     final captureSession = ref.read(captureSessionProvider);
     final settings = ref.read(appSettingsProvider);
-    _gpsAccuracy = captureSession.activeSnapshot.gpsAccuracyMeters;
     _radius = captureSession.anchorRadiusMeters;
     _audience = settings.privateByDefault
         ? FrameAudience.private
@@ -51,8 +51,7 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
   @override
   Widget build(BuildContext context) {
     final captureSession = ref.watch(captureSessionProvider);
-    final captureSnapshot =
-        captureSession.activeSnapshot.copyWith(gpsAccuracyMeters: _gpsAccuracy);
+    final captureSnapshot = captureSession.activeSnapshot;
     final action = publishActionFor(
       snapshot: captureSnapshot,
       hasRecordingQualityWarning:
@@ -123,10 +122,8 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
             captureSession: captureSession,
             snapshot: captureSnapshot,
             radiusMeters: _radius,
-            gpsAccuracyMeters: _gpsAccuracy,
             acceptedPlacementReview: _acceptedPlacementReview,
             acceptedRecordingQualityReview: _acceptedRecordingQualityReview,
-            onGpsAccuracyChanged: _setGpsAccuracy,
             onImproveFix: _improveLocationFix,
             onAcceptPlacementReview: () {
               setState(() => _acceptedPlacementReview = true);
@@ -152,25 +149,50 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
     );
   }
 
-  void _setGpsAccuracy(double value) {
-    setState(() {
-      _gpsAccuracy = value;
-      _acceptedPlacementReview = false;
-    });
-    ref.read(captureSessionProvider.notifier).updateGpsAccuracy(value);
-  }
-
-  void _improveLocationFix() {
-    _setGpsAccuracy(improvedGpsAccuracyMeters);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Location fix improved.')),
-    );
+  /// Reads the GPS again; the stored accuracy only changes when the device
+  /// reports a better fix at the same place.
+  Future<void> _improveLocationFix() async {
+    if (_improvingFix) {
+      return;
+    }
+    _improvingFix = true;
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        const SnackBar(content: Text('Reading GPS for a few seconds...')),
+      );
+    final outcome = await ref
+        .read(captureSessionProvider.notifier)
+        .improveStagedLocationFix();
+    _improvingFix = false;
+    if (!mounted) {
+      return;
+    }
+    if (outcome == FixImprovementOutcome.improved) {
+      // The placement review was about the old, weaker fix.
+      setState(() => _acceptedPlacementReview = false);
+    }
+    messenger
+      ..clearSnackBars()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            fixImprovementMessage(
+              outcome,
+              accuracyMeters: ref
+                  .read(captureSessionProvider)
+                  .activeSnapshot
+                  .gpsAccuracyMeters,
+            ),
+          ),
+        ),
+      );
   }
 
   void _requestPlacementReview() {
     final captureSession = ref.read(captureSessionProvider);
-    final captureSnapshot =
-        captureSession.activeSnapshot.copyWith(gpsAccuracyMeters: _gpsAccuracy);
+    final captureSnapshot = captureSession.activeSnapshot;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(placementReviewMessage(captureSnapshot))),
     );
@@ -200,7 +222,8 @@ class _PublishScreenState extends ConsumerState<PublishScreen> {
       CapturePublishOptions(
         caption: _captionController.text,
         radiusMeters: _radius,
-        gpsAccuracyMeters: _gpsAccuracy,
+        gpsAccuracyMeters:
+            ref.read(captureSessionProvider).activeSnapshot.gpsAccuracyMeters,
         audience: _audience,
         allowComments: _allowComments,
         frameLookId: settings.defaultFrameLookId,

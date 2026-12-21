@@ -15,10 +15,8 @@ class PublishMetadataCard extends StatelessWidget {
     required this.captureSession,
     required this.snapshot,
     required this.radiusMeters,
-    required this.gpsAccuracyMeters,
     required this.acceptedPlacementReview,
     required this.acceptedRecordingQualityReview,
-    required this.onGpsAccuracyChanged,
     required this.onImproveFix,
     required this.onAcceptPlacementReview,
     required this.onAcceptRecordingQualityReview,
@@ -29,10 +27,8 @@ class PublishMetadataCard extends StatelessWidget {
   /// The session's active snapshot with the GPS accuracy the person chose.
   final CaptureSensorSnapshot snapshot;
   final double radiusMeters;
-  final double gpsAccuracyMeters;
   final bool acceptedPlacementReview;
   final bool acceptedRecordingQualityReview;
-  final ValueChanged<double> onGpsAccuracyChanged;
   final VoidCallback onImproveFix;
   final VoidCallback onAcceptPlacementReview;
   final VoidCallback onAcceptRecordingQualityReview;
@@ -135,15 +131,6 @@ class PublishMetadataCard extends StatelessWidget {
                 onUseAnyway: onAcceptRecordingQualityReview,
               ),
             ],
-            Slider(
-              key: const ValueKey('gps_accuracy_slider'),
-              min: 1,
-              max: 15,
-              divisions: 28,
-              value: gpsAccuracyMeters,
-              label: '+/- ${gpsAccuracyMeters.toStringAsFixed(1)} m',
-              onChanged: onGpsAccuracyChanged,
-            ),
           ],
         ),
       ),

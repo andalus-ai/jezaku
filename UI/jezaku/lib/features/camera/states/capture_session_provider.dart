@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:ar_engine/ar_engine.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:jejaku/features/ar_viewer/states/ar_capture_provider.dart';
 import 'package:jejaku/features/camera/models/capture_anchor_preset.dart';
@@ -9,6 +10,7 @@ import 'package:jejaku/features/camera/models/capture_session_state.dart';
 import 'package:jejaku/features/camera/models/capture_sensor_snapshot.dart';
 import 'package:jejaku/features/camera/services/ar_capture_diagnostics_cache_store.dart';
 import 'package:jejaku/features/camera/services/capture_device_sensor_reader.dart';
+import 'package:jejaku/features/camera/services/capture_fix_improvement.dart';
 import 'package:jejaku/features/camera/services/capture_metadata_service.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
 
@@ -198,6 +200,37 @@ class CaptureSessionController extends Notifier<CaptureSessionState> {
     state = state.copyWith(anchorPreset: preset);
   }
 
+  /// Reads the GPS again and, when the new fix is more accurate and still the
+  /// same place, stores it on the staged capture. See [decideFixImprovement].
+  Future<FixImprovementOutcome> improveStagedLocationFix() async {
+    final staged = state.capturedSnapshot;
+    if (staged == null) {
+      return FixImprovementOutcome.noReference;
+    }
+    final fresh =
+        await ref.read(captureDeviceSensorReaderProvider).readLocationFix(
+              staged,
+            );
+    if (!ref.mounted) {
+      return FixImprovementOutcome.unavailable;
+    }
+    // The capture can be cleared or replaced while the GPS settles.
+    final current = state.capturedSnapshot;
+    if (current == null) {
+      return FixImprovementOutcome.noReference;
+    }
+    final decision = decideFixImprovement(staged: current, fresh: fresh);
+    final improved = decision.snapshot;
+    if (improved != null) {
+      state = state.copyWith(capturedSnapshot: improved);
+    }
+    return decision.outcome;
+  }
+
+  /// Overwrites the reported GPS accuracy. For tests only: the app never
+  /// edits an accuracy by hand, it re-measures (see
+  /// [improveStagedLocationFix]).
+  @visibleForTesting
   void updateGpsAccuracy(double gpsAccuracyMeters) {
     state = state.copyWith(
       previewSnapshot: state.previewSnapshot.copyWith(
