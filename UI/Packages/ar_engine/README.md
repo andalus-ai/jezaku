@@ -24,6 +24,7 @@ The **lib/ar_engine.dart** barrel exports these areas:
 |---|---|
 | Session | **ARWidget**, **ARController**, **ARResolvedSession**, **ARSessionConfig**, **ARCapabilities**, **ARSessionConfigResolution**, **ARSessionFeature** |
 | Health/diagnostics | **ARSessionHealthSnapshot**, **ARSessionHealthAssessment**, **ARSessionHealthMonitor**, **ARRuntimeDiagnostics**, diagnostics timeline/report types |
+| Spatial quality | **ARSpatialConfidence** and **ARSpatialQuality**; uncertainty/provenance metadata and a caller-threshold, fail-closed placement gate |
 | Scene data | **ARNode**, **ARModelAsset**, **ARModelAssetValidationReport**, **ARAnchor**, **ARPlane**, **ARCamera**, **ARHitTestResult**, **ARLight** |
 | Scene orchestration | **ARSceneManager**, **ARSceneEntity** |
 | Math | **ARVector3**, **ARQuaternion**, **ARMatrix4**, **ARPose** |
@@ -157,3 +158,18 @@ These are Dart/Flutter tests using fakes. No native device integration suites pr
 - Generated Gradle/cache artifacts are present under the Android package directory. Review tracking/ignore rules separately; they are not part of this documentation update.
 
 See the [UI package catalog](../../docs/package-catalog.md).
+
+
+## Spatial confidence contract
+
+`ARSpatialConfidence` records quality state, observation time, source provenance,
+tracking state, and optional horizontal/vertical/heading uncertainty. Unknown
+uncertainty remains null; it is never interpreted as zero error. The model does
+not expose an uncalibrated percentage.
+
+Use `supportsPrecisionSensitivePlacement` only with thresholds chosen and
+documented by the consuming use case. It returns false when quality is not good,
+tracking is not active, an observation is stale or from the future, or any
+required uncertainty is missing or exceeds its threshold. This is metadata and
+a local safety gate; it does not grant authorization or replace backend
+visibility/safety policy.
