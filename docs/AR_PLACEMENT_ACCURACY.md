@@ -76,7 +76,7 @@ Target for a frame hung outdoors in open sky, once the slices below are in:
 | Slice | What | Status |
 |---|---|---|
 | A | Capture settles: waits up to 3 s for the GPS to reach 3 m, averages only fixes that agree, keeps the best accuracy; samples the compass (circular mean, spike rejection, spread) and averages the accelerometer; records vertical accuracy and heading spread; "compass is swinging" guidance | this change |
-| B | Persist and sync the new fields (`altitudeAccuracyMeters`, `headingSpreadDegrees`, heading reference) in `AnchorCaptureMetadata`, the sync payload, the memory backend and the AR diagnostics export | B1 (app: metadata, on-device store, local sync payload) in this change; B2 (memory service DTO/record, frame upload job, diagnostics export, heading reference) next |
+| B | Persist and sync the new fields (`altitudeAccuracyMeters`, `headingSpreadDegrees`, heading reference) in `AnchorCaptureMetadata`, the sync payload, the memory backend and the AR diagnostics export | B1 (app: metadata, on-device store, local sync payload) done; B2 (memory service, frame upload) done; diagnostics export and heading reference remain |
 | C | True north: apply magnetic declination (World Magnetic Model) at capture and when the viewer reads its own compass; store which reference a heading uses so old frames are not corrected twice | planned |
 | D | No demo coordinates in a published frame: block publish with a clear message when there is no device fix | done, see `AR_CAPTURE_LOCATION_GATE.md` |
 | E | Altitude policy: place relative to the viewer's or ground height instead of absolute GPS height unless vertical accuracy is good; show a hint when height is rough | planned |
@@ -106,9 +106,21 @@ Target for a frame hung outdoors in open sky, once the slices below are in:
 - The local-first sync payload adds `location.altitudeAccuracyMeters` and
   `captureMetadata.headingSpreadDegrees` only when known, so the payload and
   fingerprint of frames without them do not change (no spurious re-sync).
-- Not yet: the memory service does not receive or store them (B2), and the
-  AR diagnostics export does not list them. Frames saved before this change
-  stay "unknown", never back-filled.
+- Frames saved before this change stay "unknown", never back-filled.
+
+### What slice B2 changes
+
+- The frame upload sends `altitudeAccuracyMeters` and `headingSpreadDegrees`
+  with `POST /memories` when known (`FramePublishJob`, same limits as the
+  service; a value outside them is left out instead of failing the frame).
+- The memory service validates and stores them on the record (altitude
+  accuracy 0.1 m - 10 km, compass spread 0 - 360 degrees; anything else is a
+  400) and returns them in the `anchor` object. `PATCH .../anchor` that moves
+  the position, or turns the heading, without a new value clears the old one.
+  Old request shapes keep working (the fields are optional).
+- The memory store is in memory today, so there is no schema to migrate.
+- Still open: the AR diagnostics export does not list them, and the heading
+  reference (magnetic vs true north) belongs to slice C.
 
 ### Honest accuracy on the publish form
 

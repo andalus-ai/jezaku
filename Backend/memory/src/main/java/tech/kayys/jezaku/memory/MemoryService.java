@@ -145,7 +145,9 @@ public class MemoryService {
                     now,
                     frameStyle,
                     media.contentType(),
-                    media.durationMillis());
+                    media.durationMillis(),
+                    altitudeAccuracyMeters(request.altitudeAccuracyMeters()),
+                    headingSpreadDegrees(request.headingSpreadDegrees()));
             repository.save(memory);
             recordAnchorHistory(memory, memory.ownerId(), "capture", now);
             return toResponse(memory, request.position());
@@ -227,7 +229,14 @@ public class MemoryService {
                     existing.createdAt(),
                     existing.frameStyle(),
                     existing.mediaContentType(),
-                    existing.mediaDurationMillis());
+                    existing.mediaDurationMillis(),
+                    // A new position or heading without its own accuracy must not keep the old one.
+                    request.altitudeAccuracyMeters() != null
+                            ? altitudeAccuracyMeters(request.altitudeAccuracyMeters())
+                            : request.position() == null ? existing.altitudeAccuracyMeters() : null,
+                    request.headingSpreadDegrees() != null
+                            ? headingSpreadDegrees(request.headingSpreadDegrees())
+                            : request.headingDegrees() == null ? existing.headingSpreadDegrees() : null);
             repository.save(updated);
             recordAnchorHistory(updated, ownerId, "refinement", Instant.now());
             return toResponse(updated, updated.position());
@@ -863,6 +872,14 @@ public class MemoryService {
         return normalizeOptionalBoundedDouble(value, 0.1, MAX_GPS_ACCURACY_METERS, "gpsAccuracyMeters");
     }
 
+    private Double altitudeAccuracyMeters(Double value) {
+        return normalizeOptionalBoundedDouble(value, 0.1, MAX_GPS_ACCURACY_METERS, "altitudeAccuracyMeters");
+    }
+
+    private Double headingSpreadDegrees(Double value) {
+        return normalizeOptionalBoundedDouble(value, 0.0, 360.0, "headingSpreadDegrees");
+    }
+
     private MemoryAnchor anchor(MemoryRecord memory) {
         List<MemoryAnchorHistoryRecord> history = repository.anchorHistory(memory.id());
         MemoryAnchorHistoryRecord latest = history.isEmpty() ? null : history.getLast();
@@ -887,7 +904,9 @@ public class MemoryService {
                 memory.pitchDegrees(),
                 memory.rollDegrees(),
                 memory.gpsAccuracyMeters(),
-                confidence);
+                confidence,
+                memory.altitudeAccuracyMeters(),
+                memory.headingSpreadDegrees());
     }
 
     private void recordAnchorHistory(MemoryRecord memory, String actorUserId, String source, Instant recordedAt) {

@@ -92,6 +92,8 @@ FramePublishJob _job({
   double? altitude = 700,
   double? heading = 90,
   double? accuracy = 4,
+  double? altitudeAccuracy,
+  double? headingSpread,
 }) {
   return FramePublishJob(
     memoryId: 'local-1',
@@ -106,6 +108,8 @@ FramePublishJob _job({
     altitudeMeters: altitude,
     headingDegrees: heading,
     gpsAccuracyMeters: accuracy,
+    altitudeAccuracyMeters: altitudeAccuracy,
+    headingSpreadDegrees: headingSpread,
   );
 }
 
@@ -138,6 +142,20 @@ void main() {
       expect(body['gpsAccuracyMeters'], 4.0);
     });
 
+    test('sends the altitude accuracy and compass spread when known', () async {
+      final adapter = _Adapter((_) => _json(201, {'id': 'm'}));
+      final api = MemoryApi(dio: _dio(adapter, 'http://memory.test'));
+
+      await api.create(
+        _job(altitudeAccuracy: 4.5, headingSpread: 2.5),
+        mediaId: 'media_1',
+      );
+
+      final body = _bodyOf(adapter.requests.single);
+      expect(body['altitudeAccuracyMeters'], 4.5);
+      expect(body['headingSpreadDegrees'], 2.5);
+    });
+
     test('leaves out what is not known', () async {
       final adapter = _Adapter((_) => _json(201, {'id': 'm'}));
       final api = MemoryApi(dio: _dio(adapter, 'http://memory.test'));
@@ -151,6 +169,8 @@ void main() {
       expect(body.containsKey('headingDegrees'), isFalse);
       expect(body.containsKey('pitchDegrees'), isFalse);
       expect(body.containsKey('gpsAccuracyMeters'), isFalse);
+      expect(body.containsKey('altitudeAccuracyMeters'), isFalse);
+      expect(body.containsKey('headingSpreadDegrees'), isFalse);
       expect((body['position']! as Map).containsKey('altitudeMeters'), isFalse);
     });
 

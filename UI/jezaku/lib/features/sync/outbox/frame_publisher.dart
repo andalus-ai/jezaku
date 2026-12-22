@@ -111,6 +111,8 @@ class FramePublishJob {
     this.pitchDegrees,
     this.rollDegrees,
     this.gpsAccuracyMeters,
+    this.altitudeAccuracyMeters,
+    this.headingSpreadDegrees,
   });
 
   /// The frame's id on this device.
@@ -149,6 +151,12 @@ class FramePublishJob {
   final double? pitchDegrees;
   final double? rollDegrees;
   final double? gpsAccuracyMeters;
+
+  /// How far off [altitudeMeters] may be, when the device said so.
+  final double? altitudeAccuracyMeters;
+
+  /// How much the compass swung while [headingDegrees] was sampled.
+  final double? headingSpreadDegrees;
 
   bool get isPublic => visibility == 'public';
 }

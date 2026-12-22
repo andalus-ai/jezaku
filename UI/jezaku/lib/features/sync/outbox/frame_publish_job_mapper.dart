@@ -56,6 +56,11 @@ abstract final class FramePublishJobMapper {
       // The service rejects an accuracy outside 0.1 m - 10 km (0 included), so
       // such a value is left out instead of failing the whole frame.
       gpsAccuracyMeters: _within(meta.gpsAccuracyMeters, 0.1, 10000),
+      // Same limits as the service (0.1 m - 10 km, 0 - 360 degrees); a value
+      // outside them is left out instead of failing the whole frame.
+      altitudeAccuracyMeters:
+          _withinOrNull(meta.altitudeAccuracyMeters, 0.1, 10000),
+      headingSpreadDegrees: _withinOrNull(meta.headingSpreadDegrees, 0, 360),
     );
   }
 
@@ -215,6 +220,10 @@ abstract final class FramePublishJobMapper {
     }
     final wrapped = degrees % 360;
     return wrapped < 0 ? wrapped + 360 : wrapped;
+  }
+
+  static double? _withinOrNull(double? value, double min, double max) {
+    return value == null ? null : _within(value, min, max);
   }
 
   static double? _within(double value, double min, double max) {
