@@ -24,6 +24,8 @@ AnchorMemory _memory({
   double pitch = 0,
   double roll = 0,
   double accuracy = 4,
+  double? altitudeAccuracy,
+  double? headingSpread,
   bool ar = true,
   String look = 'oak',
 }) {
@@ -43,6 +45,8 @@ AnchorMemory _memory({
       pitchDegrees: pitch,
       rollDegrees: roll,
       gpsAccuracyMeters: accuracy,
+      altitudeAccuracyMeters: altitudeAccuracy,
+      headingSpreadDegrees: headingSpread,
       anchorType: 'Wall anchor - 2 m plan',
       captureSource: 'GPS + compass',
     ),
@@ -84,6 +88,42 @@ void main() {
       expect(job.latitude, closeTo(-6.9 - 20 / 111320, 1e-9));
       expect(job.longitude, greaterThan(107.6));
       expect(job.altitudeMeters, 701.5);
+    });
+  });
+
+  group('FramePublishJobMapper.fromMemory accuracy', () {
+    FramePublishJob jobOf({double? altitude, double? spread}) {
+      return FramePublishJobMapper.fromMemory(
+        _memory(
+          media: _photo(_jpeg),
+          altitudeAccuracy: altitude,
+          headingSpread: spread,
+        ),
+        ownerId: 'u-1',
+      );
+    }
+
+    test('carries the altitude accuracy and compass spread', () {
+      final job = jobOf(altitude: 4.5, spread: 2.5);
+
+      expect(job.altitudeAccuracyMeters, 4.5);
+      expect(job.headingSpreadDegrees, 2.5);
+    });
+
+    test('leaves them unknown for a frame saved before they were measured', () {
+      final job = jobOf();
+
+      expect(job.altitudeAccuracyMeters, isNull);
+      expect(job.headingSpreadDegrees, isNull);
+    });
+
+    test('leaves out values the service would refuse', () {
+      expect(jobOf(altitude: 0).altitudeAccuracyMeters, isNull);
+      expect(jobOf(altitude: 20000).altitudeAccuracyMeters, isNull);
+      expect(jobOf(altitude: double.nan).altitudeAccuracyMeters, isNull);
+      expect(jobOf(spread: -1).headingSpreadDegrees, isNull);
+      expect(jobOf(spread: 400).headingSpreadDegrees, isNull);
+      expect(jobOf(spread: 0).headingSpreadDegrees, 0);
     });
   });
 

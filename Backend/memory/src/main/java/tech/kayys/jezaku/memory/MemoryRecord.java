@@ -28,7 +28,40 @@ record MemoryRecord(
         Instant createdAt,
         String frameStyle,
         String mediaContentType,
-        Long mediaDurationMillis) {
+        Long mediaDurationMillis,
+        Double altitudeAccuracyMeters,
+        Double headingSpreadDegrees) {
+    /** A record whose altitude accuracy and compass spread are not known. */
+    MemoryRecord(
+            String id,
+            String ownerId,
+            String mediaId,
+            String mediaStatus,
+            String moderationStatus,
+            String mediaUrl,
+            String thumbnailUrl,
+            String caption,
+            GeoPoint position,
+            Double headingDegrees,
+            Double compassDegrees,
+            Double pitchDegrees,
+            Double rollDegrees,
+            Double gpsAccuracyMeters,
+            String anchorType,
+            String visibility,
+            List<String> tags,
+            String placeId,
+            Instant capturedAt,
+            Instant createdAt,
+            String frameStyle,
+            String mediaContentType,
+            Long mediaDurationMillis) {
+        this(id, ownerId, mediaId, mediaStatus, moderationStatus, mediaUrl, thumbnailUrl, caption, position,
+                headingDegrees, compassDegrees, pitchDegrees, rollDegrees, gpsAccuracyMeters, anchorType,
+                visibility, tags, placeId, capturedAt, createdAt, frameStyle, mediaContentType,
+                mediaDurationMillis, null, null);
+    }
+
     /** A record whose media content type and length are not known (photos, external links). */
     MemoryRecord(
             String id,
@@ -54,7 +87,7 @@ record MemoryRecord(
             String frameStyle) {
         this(id, ownerId, mediaId, mediaStatus, moderationStatus, mediaUrl, thumbnailUrl, caption, position,
                 headingDegrees, compassDegrees, pitchDegrees, rollDegrees, gpsAccuracyMeters, anchorType,
-                visibility, tags, placeId, capturedAt, createdAt, frameStyle, null, null);
+                visibility, tags, placeId, capturedAt, createdAt, frameStyle, null, null, null, null);
     }
 
     MemoryRecord withDetails(String newCaption, String newVisibility) {
@@ -81,7 +114,9 @@ record MemoryRecord(
                 createdAt,
                 frameStyle,
                 mediaContentType,
-                mediaDurationMillis);
+                mediaDurationMillis,
+                altitudeAccuracyMeters,
+                headingSpreadDegrees);
     }
 
     MemoryRecord withFrameStyle(String newFrameStyle) {
@@ -108,7 +143,9 @@ record MemoryRecord(
                 createdAt,
                 newFrameStyle,
                 mediaContentType,
-                mediaDurationMillis);
+                mediaDurationMillis,
+                altitudeAccuracyMeters,
+                headingSpreadDegrees);
     }
 
     MemoryRecord withMediaSnapshot(String mediaStatus, String moderationStatus) {
@@ -135,6 +172,8 @@ record MemoryRecord(
                 createdAt,
                 frameStyle,
                 mediaContentType,
-                mediaDurationMillis);
+                mediaDurationMillis,
+                altitudeAccuracyMeters,
+                headingSpreadDegrees);
     }
 }

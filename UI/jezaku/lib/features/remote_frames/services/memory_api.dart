@@ -163,6 +163,10 @@ class MemoryApi
         if (job.rollDegrees != null) 'rollDegrees': job.rollDegrees,
         if (job.gpsAccuracyMeters != null)
           'gpsAccuracyMeters': job.gpsAccuracyMeters,
+        if (job.altitudeAccuracyMeters != null)
+          'altitudeAccuracyMeters': job.altitudeAccuracyMeters,
+        if (job.headingSpreadDegrees != null)
+          'headingSpreadDegrees': job.headingSpreadDegrees,
         'anchorType': job.anchorType,
         'visibility': job.visibility,
         'frameStyle': job.frameStyle,
