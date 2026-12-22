@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:jejaku/features/camera/models/capture_sensor_snapshot.dart';
 import 'package:jejaku/features/camera/states/capture_session_provider.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/home/models/frame_audience.dart';
@@ -49,6 +50,41 @@ class CapturePublishOptions {
   final bool recordingQualityReviewed;
 }
 
+/// Whether publishing needs a real device location.
+///
+/// Off by default so tests and tooling can publish fixtures; `main.dart` turns
+/// it on for every build except one started with
+/// `--dart-define=JEZAKU_ALLOW_DEMO_LOCATION=true`.
+final requireDeviceLocationToPublishProvider = Provider<bool>((ref) => false);
+
+/// Why a capture cannot be published right now.
+enum PublishBlocker {
+  /// The coordinates are the built-in sample ones, not a device fix.
+  noDeviceLocation,
+}
+
+/// The reason [snapshot] must not be published, or null when it can be.
+PublishBlocker? publishBlockerFor({
+  required CaptureSensorSnapshot snapshot,
+  required bool requireDeviceLocation,
+}) {
+  if (requireDeviceLocation && !snapshot.hasDeviceLocation) {
+    return PublishBlocker.noDeviceLocation;
+  }
+  return null;
+}
+
+/// Thrown by [publishCapturedMemory] when the capture is blocked. The screens
+/// check [publishBlockerFor] first; this is the last-resort guard.
+class PublishBlockedException implements Exception {
+  const PublishBlockedException(this.blocker);
+
+  final PublishBlocker blocker;
+
+  @override
+  String toString() => 'PublishBlockedException($blocker)';
+}
+
 /// Stores the staged capture's media and adds it to the user's memories.
 ///
 /// Shared by the publish form and the AR viewer's "Publish now" so both write
@@ -61,6 +97,13 @@ AnchorMemory publishCapturedMemory(
   final settings = ref.read(appSettingsProvider);
   final snapshot = captureSession.activeSnapshot
       .copyWith(gpsAccuracyMeters: options.gpsAccuracyMeters);
+  final blocker = publishBlockerFor(
+    snapshot: snapshot,
+    requireDeviceLocation: ref.read(requireDeviceLocationToPublishProvider),
+  );
+  if (blocker != null) {
+    throw PublishBlockedException(blocker);
+  }
   final mediaAttachment =
       ref.read(anchorMediaRepositoryProvider).storeAttachment(
             mediaAttachmentForCapture(

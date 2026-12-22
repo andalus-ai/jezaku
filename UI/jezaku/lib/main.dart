@@ -19,6 +19,7 @@ import 'package:jejaku/features/home/services/anchor_memory_store.dart';
 import 'package:jejaku/features/home/services/viewer_location.dart';
 import 'package:jejaku/features/home/states/viewer_location_provider.dart';
 import 'package:jejaku/features/profile/services/user_profile_store.dart';
+import 'package:jejaku/features/publish/services/capture_publisher.dart';
 import 'package:jejaku/features/remote_frames/states/memory_api_provider.dart';
 import 'package:jejaku/features/settings/services/app_settings_store.dart';
 import 'package:jejaku/features/sync/services/anchor_media_upload_queue_store.dart';
@@ -29,6 +30,13 @@ import 'package:jejaku/features/trails/services/ar_trail_progress_store.dart';
 import 'package:jejaku/l10n/l10n.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// Development escape hatch: lets a build publish the built-in sample
+/// coordinates (for example on an emulator with no location). Release builds
+/// never set it, so a capture without a real device location cannot be
+/// published.
+const bool _allowDemoLocation =
+    bool.fromEnvironment('JEZAKU_ALLOW_DEMO_LOCATION', defaultValue: false);
 
 const bool _arOfflineTestMode =
     bool.fromEnvironment('JEZAKU_AR_TEST_MODE', defaultValue: false);
@@ -110,6 +118,8 @@ Future<void> _bootstrapAndRun() async {
           preferences: preferences,
         ),
         persistentARCoachmarkStoreOverride(preferences: preferences),
+        requireDeviceLocationToPublishProvider
+            .overrideWithValue(!_allowDemoLocation),
         persistentARMemorySceneDiagnosticsStoreOverride(
           preferences: preferences,
         ),

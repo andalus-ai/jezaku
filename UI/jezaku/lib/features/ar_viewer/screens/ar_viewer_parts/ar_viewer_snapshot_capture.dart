@@ -54,6 +54,12 @@ extension _ARViewerSnapshotCapture on _ARViewerScreenState {
         arDiagnostics: ARSnapshotStaging.diagnostics(diagnostics, reviewedPose),
       );
       if (choice == ARSnapshotReviewResult.publishNow) {
+        if (_publishBlockedForDemoLocation) {
+          // Hand over to the form: its banner explains what is missing
+          // instead of silently dropping the person's capture.
+          await _openPublishAndFocusPublishedMemory();
+          return;
+        }
         _publishStagedSnapshotNow();
         return;
       }
@@ -71,6 +77,15 @@ extension _ARViewerSnapshotCapture on _ARViewerScreenState {
           SnackBar(content: Text(ARSnapshotStaging.failureMessage(error))),
         );
     }
+  }
+
+  bool get _publishBlockedForDemoLocation {
+    return publishBlockerFor(
+          snapshot: ref.read(captureSessionProvider).activeSnapshot,
+          requireDeviceLocation:
+              ref.read(requireDeviceLocationToPublishProvider),
+        ) !=
+        null;
   }
 
   bool get _snapshotNeedsCalibration {

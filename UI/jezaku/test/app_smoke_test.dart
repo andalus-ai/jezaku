@@ -11,6 +11,7 @@ import 'package:jejaku/features/ar_viewer/visibility/frame_visibility.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/home/models/frame_audience.dart';
 import 'package:jejaku/features/home/states/anchor_providers.dart';
+import 'package:jejaku/features/publish/services/capture_publisher.dart';
 import 'package:jejaku/features/sync/models/anchor_media_sync_manifest.dart';
 import 'package:jejaku/features/sync/services/local_first_sync_runtime.dart';
 import 'package:jejaku/features/sync/states/anchor_media_upload_queue_provider.dart';
@@ -2634,6 +2635,37 @@ void main() {
     await _settleCapture(tester);
 
     expect(find.text('Publish Memory'), findsOneWidget);
+  });
+
+  testWidgets('a capture without a device location cannot be published',
+      (tester) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          requireDeviceLocationToPublishProvider.overrideWithValue(true),
+        ],
+        child: const JejakuApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.camera_alt));
+    await _settleCapture(tester);
+
+    expect(find.text('Publish Memory'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('publish_location_needed_card')),
+      findsOneWidget,
+    );
+    final button = find.ancestor(
+      of: find.text('Location needed'),
+      matching: find.bySubtype<ButtonStyleButton>(),
+    );
+    expect(button, findsOneWidget);
+    expect(tester.widget<ButtonStyleButton>(button).onPressed, isNull);
+    expect(find.text('Publish'), findsNothing);
   });
 
   testWidgets('camera minimap toggles nearby photo radius', (tester) async {
