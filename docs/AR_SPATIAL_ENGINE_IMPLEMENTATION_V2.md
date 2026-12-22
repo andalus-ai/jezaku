@@ -1,0 +1,197 @@
+# AR Spatial Engine Foundation V2
+
+> Status: implementation plan and normative contract proposal. This document does not claim the runtime contracts are implemented or device-validated.
+
+## Goal
+
+Establish one provider-neutral spatial contract for Jezaku experiences while preserving existing frame visibility, placement, capture, and sync behavior. Implement in small, testable increments inside the existing Flutter app and reusable AR packages. Do not create new deployable services or packages until code ownership requires them.
+
+## Existing implementation boundaries
+
+- The Flutter product app owns capture/viewer workflows and composition.
+- Reusable AR runtime behavior belongs in the existing `UI/Packages/ar_engine/` package.
+- Jezaku-specific provider/workflow adapters belong in `UI/Packages/jezaku_ar/`.
+- Test doubles and reusable fixtures belong in `UI/Packages/ar_engine_testkit/`.
+- Existing frame visibility remains solely owned by `UI/jezaku/lib/features/ar_viewer/visibility/`.
+- Existing capture metadata and memory sync contracts must be extended additively; do not fork a second source of truth.
+
+Before changing code, inspect the package-scoped AGENTS files, package exports, platform adapters, models, tests, and app integration points.
+
+## V2 contract set
+
+The following are conceptual names. Match established package naming and avoid duplicate public types if equivalent types already exist.
+
+### Spatial pose
+
+A pose is a timestamped transform between explicitly named coordinate frames.
+
+Required semantics:
+- translation in metres;
+- rotation as a normalized quaternion;
+- source and destination frame identifiers;
+- monotonic/session timestamp plus wall-clock timestamp only when needed;
+- provider/session identity;
+- optional uncertainty metadata;
+- coordinate convention and handedness documented at adapter boundary.
+
+Never mix WGS84 latitude/longitude degrees with local metric coordinates. Never silently reinterpret an AR session pose as a geographic pose.
+
+### Spatial confidence
+
+Confidence is not an arbitrary percentage and must not be derived by averaging unrelated sensor scores.
+
+Represent:
+- quality state: unavailable, low, limited, good;
+- source/provenance and observation time;
+- position uncertainty (horizontal/vertical, metres);
+- orientation uncertainty (degrees);
+- tracking state and reason;
+- validity/staleness;
+- optional calibrated score only when its calibration method and population are documented.
+
+Consumers make policy decisions from explicit uncertainty and state. A UI percentage, if later used, is a presentation derived from calibrated data and must not imply statistical certainty without evidence.
+
+### Tracking state
+
+Normalize provider states into initializing, tracking, limited, lost, relocalizing, stopped, unsupported, and error. Preserve provider-specific reason codes as opaque diagnostic metadata. State transitions must be observable and testable.
+
+When tracking is lost or limited, precision-dependent interactions and placement must be suppressed or degraded. On recovery, revalidate anchors and policy before restoring interactions.
+
+### Anchor reference
+
+Represent an anchor reference with:
+- stable Jezaku identifier;
+- provider and provider-scoped identifier;
+- anchor kind and coordinate frame;
+- session scope or persistence capability;
+- created/observed timestamps;
+- tracking state;
+- optional pose and uncertainty;
+- lifecycle status and expiry;
+- schema version.
+
+A provider identifier is not globally portable. Persistent or shared behavior is supported only when the active provider explicitly guarantees it. Geographic coordinates alone do not provide indoor centimetre-level persistence.
+
+### Device capabilities
+
+Expose discovered capabilities, not guessed device tiers:
+- provider availability and version;
+- plane detection types;
+- depth/occlusion support;
+- light estimation;
+- persistent anchor support;
+- geospatial support;
+- camera and rendering constraints;
+- permission and service prerequisites.
+
+Capability absence must be explicit. UI must not advertise unsupported functions.
+
+## Coordinate frame rules
+
+Canonical frame vocabulary:
+- WGS84 geographic frame;
+- local metric/geospatial frame;
+- AR session/world frame;
+- anchor frame;
+- object-local frame;
+- camera/device frame.
+
+Every transform identifies source and destination frames, units, axis convention, handedness, timestamp, and uncertainty. Transform composition is allowed only when adjacent frame identifiers match. Reject invalid or non-finite values and zero-length quaternions. Normalize valid quaternions at ingestion.
+
+## Accuracy policy
+
+- Keep the best GPS fix and its reported accuracy; averaging correlated fixes must not manufacture a better accuracy value.
+- Apply magnetic declination only when location and model validity are adequate; persist heading reference and model/version/provenance to prevent double correction.
+- Treat GPS altitude as untrusted unless vertical accuracy and datum are known and meet a documented use-case threshold.
+- Determine on-site eligibility using the existing server-authoritative visibility policy and combined uncertainty; client confidence is not authorization.
+- Never silently fall back to demo coordinates for publishable content.
+- Do not show precision claims that exceed the input uncertainty or have not been device-measured.
+
+For independent horizontal uncertainties, a provisional combined uncertainty may be calculated as sqrt(a² + b²). Document assumptions; do not apply this formula to correlated or differently defined confidence intervals without conversion.
+
+## Safety and extension boundary
+
+Extensions request capabilities through host APIs. They never receive unrestricted native session control, raw camera streams, unrestricted precise location, or authority to disable safety policy. Spatial safety and backend authorization remain authoritative. If policy state is unavailable or stale for a safety-sensitive action, suppress that action.
+
+## Implementation sequence
+
+### S0 — Contract and test baseline
+1. Inventory existing AR models and public exports in `ar_engine`, `jezaku_ar`, and `ar_engine_testkit`.
+2. Map current provider session and anchor lifecycle.
+3. Record existing behavior and test commands.
+4. Add contract tests before changing behavior.
+
+Exit: no duplicate abstractions; ownership and migration map reviewed.
+
+### S1 — Typed pose and coordinate frames
+1. Add or extend typed frame identifiers and pose/transform value objects in the existing core package.
+2. Validate finite translations and normalized rotations at boundaries.
+3. Add tests for unit/frame mismatch, composition, invalid values, and serialization if applicable.
+4. Keep old APIs working through adapters/deprecations.
+
+Exit: coordinate transformations are explicit and invalid transforms fail closed.
+
+### S2 — Tracking state and capability normalization
+1. Normalize provider tracking states and reasons.
+2. Model lifecycle transitions and recovery.
+3. Discover capabilities from provider/runtime, not device-name heuristics.
+4. Extend testkit fakes for each state and capability combination.
+
+Exit: app can render honest initializing/limited/lost/relocalizing/unsupported states.
+
+### S3 — Confidence and anchor lifecycle
+1. Add explicit uncertainty/provenance representation.
+2. Normalize anchor identity, provider scope, persistence and lifecycle.
+3. Suppress invalid or stale anchor interactions.
+4. Add recovery tests and migration adapters.
+
+Exit: no false-success anchor state; persistence claims match provider support.
+
+### S4 — Capture accuracy and viewer policy
+1. Complete capture metadata B2 synchronization.
+2. Implement heading reference/declination policy.
+3. Implement altitude quality policy.
+4. Integrate combined uncertainty into viewer presentation without duplicating visibility authorization.
+5. Export privacy-minimized diagnostics.
+
+Exit: capture/viewer metadata remains consistent and policy behavior is tested.
+
+### S5 — Device validation
+Execute `docs/AR_DEVICE_VALIDATION_V1.md` on supported physical devices. Add repeatable reference measurements for heading, position, anchor stability and recovery. Record device, OS, provider, app SHA, environment and results. Do not convert provisional targets into release gates until measured.
+
+## Required test matrix
+
+- frame conversion and transform composition;
+- invalid/non-finite input rejection;
+- quaternion normalization;
+- stale observation handling;
+- all tracking transitions including loss/recovery;
+- capability absent/unknown/provider error;
+- anchor provider mismatch and expired session;
+- uncertainty propagation and invalid uncertainty;
+- capture metadata serialization and sync round-trip;
+- existing frame visibility/radius regression tests;
+- lifecycle and permission revocation;
+- diagnostics redaction.
+
+## Observability and privacy
+
+Diagnostics may include provider/version, capability flags, state transitions, timing, uncertainty values and opaque correlation IDs. Exact location, camera frames, raw sensor streams, personal identifiers and stable movement histories are excluded by default. Location-bearing diagnostics require explicit purpose and consent, with precision minimization and retention controls.
+
+## Non-goals for this increment
+
+- Replacing ARCore/ARKit SLAM.
+- Claiming cross-device anchor portability.
+- Introducing a new backend service.
+- Rewriting the viewer or frame visibility policy.
+- Adding AI scene understanding, shared spatial maps, or marketplace runtime execution before the foundation contracts are stable.
+
+## Definition of done
+
+- Existing package ownership is respected.
+- Public contracts are documented and versioned.
+- Unit and integration tests cover failure and recovery paths.
+- Existing frame capture, sync, visibility, and viewer behavior remain compatible.
+- Analyzer and tests pass for changed packages and app.
+- Physical-device checks are recorded separately from CI.
+- Documentation states exactly what is implemented versus proposed.
