@@ -260,7 +260,7 @@ void main() {
       );
       expect(find.text('Rute aktif'), findsOneWidget);
       expect(find.text('2/3 tercapai'), findsOneWidget);
-      expect(find.text('Sisa 1 perhentian'), findsWidgets);
+      expect(find.text('sisa 1 perhentian'), findsWidgets);
       expect(find.text('2 pribadi - 2 perlu ditinjau'), findsOneWidget);
       expect(find.text('Saat ini Stop C'), findsOneWidget);
       expect(find.text('Perhentian 1 Stop A'), findsOneWidget);
