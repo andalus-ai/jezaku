@@ -122,6 +122,9 @@ Extensions request capabilities through host APIs. They never receive unrestrict
 - Added a caller-threshold precision-placement gate that fails closed for unknown uncertainty, stale/future observations, non-good quality, or inactive tracking.
 - Added serialization and focused unit tests, exported the public API, and documented it in the package README.
 - This is a foundational value object only. It is not yet wired to native provider observations, anchor placement, capture metadata, or viewer policy.
+- Added `ARCoordinateFrame` and `ARSpatialTransform` to the existing `ar_engine` package. Transforms explicitly identify source/destination frames, metre units, quaternion representation, and observation time.
+- Added point/direction mapping, inversion, frame-checked composition, conservative timestamp propagation, serialization guards, and unit tests.
+- The transform contract is local rigid-body geometry only; it does not perform WGS84/datum conversion or imply cross-session alignment.
 
 ### S0 — Contract and test baseline
 1. Inventory existing AR models and public exports in `ar_engine`, `jezaku_ar`, and `ar_engine_testkit`.
@@ -132,12 +135,12 @@ Extensions request capabilities through host APIs. They never receive unrestrict
 Exit: no duplicate abstractions; ownership and migration map reviewed.
 
 ### S1 — Typed pose and coordinate frames
-1. Add or extend typed frame identifiers and pose/transform value objects in the existing core package.
-2. Validate finite translations and normalized rotations at boundaries.
-3. Add tests for unit/frame mismatch, composition, invalid values, and serialization if applicable.
-4. Keep old APIs working through adapters/deprecations.
+1. Add or extend typed frame identifiers and pose/transform value objects in the existing core package. **Initial implementation delivered.**
+2. Validate finite translations and non-zero finite rotations at boundaries. **Implemented; normalized when applying rotations.**
+3. Add tests for unit/frame mismatch, composition, invalid values, and serialization. **Authored; execution pending.**
+4. Keep old APIs working through adapters/deprecations. **Existing `ARPose` remains unchanged; adapter integration remains future work.**
 
-Exit: coordinate transformations are explicit and invalid transforms fail closed.
+Exit: coordinate transformations are explicit and invalid transforms fail closed. Physical provider integration and test execution remain outstanding.
 
 ### S2 — Tracking state and capability normalization
 1. Normalize provider tracking states and reasons.

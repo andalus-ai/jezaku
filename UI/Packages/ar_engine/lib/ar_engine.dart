@@ -42,6 +42,8 @@ export 'src/ar_light.dart';
 // ── High-level scene management ───────────────────────────────────────────────
 export 'src/ar_scene_manager.dart';
 
+export 'src/models/ar_spatial_transform.dart';
+
 // ── Math ──────────────────────────────────────────────────────────────────────
 export 'src/models/ar_vector3.dart';
 export 'src/models/ar_quaternion.dart';
