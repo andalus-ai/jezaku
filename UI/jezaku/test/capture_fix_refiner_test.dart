@@ -32,8 +32,8 @@ void main() {
     test('a single fix is returned as it is', () {
       final collector = LocationFixCollector()..add(_fix(accuracy: 5));
       final refined = collector.refined!;
-      expect(refined.latitude, -6.9175);
-      expect(refined.longitude, 107.6191);
+      expect(refined.latitude, closeTo(-6.9175, 1e-9));
+      expect(refined.longitude, closeTo(107.6191, 1e-9));
       expect(refined.gpsAccuracyMeters, 5);
     });
 

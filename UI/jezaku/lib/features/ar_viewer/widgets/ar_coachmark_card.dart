@@ -1,5 +1,6 @@
 import 'package:jejaku/l10n/l10n.dart';
-import 'package:jezaku_ds/jezaku_ds.dart' show JzSpacing, JzTypography;
+import 'package:jezaku_ds/jezaku_ds.dart'
+    show JzRadius, JzSpacing, JzTypography;
 import 'package:material_ui/material_ui.dart';
 
 /// A short, dismissible "how AR works" card for people opening the AR viewer
@@ -26,7 +27,7 @@ class ARCoachmarkCard extends StatelessWidget {
         key: const ValueKey('ar_coachmark_card'),
         decoration: BoxDecoration(
           color: Colors.black.withValues(alpha: 0.78),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(JzRadius.md),
           border: Border.all(color: Colors.white24),
         ),
         child: Padding(
