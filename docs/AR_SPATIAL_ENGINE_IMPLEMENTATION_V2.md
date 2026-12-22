@@ -115,6 +115,14 @@ Extensions request capabilities through host APIs. They never receive unrestrict
 
 ## Implementation sequence
 
+### Delivered in this branch
+
+- Added `ARSpatialConfidence` and `ARSpatialQuality` to the existing generic `ar_engine` package.
+- The model records provenance, observation time, tracking state, and optional position/orientation uncertainty; it intentionally has no uncalibrated percentage.
+- Added a caller-threshold precision-placement gate that fails closed for unknown uncertainty, stale/future observations, non-good quality, or inactive tracking.
+- Added serialization and focused unit tests, exported the public API, and documented it in the package README.
+- This is a foundational value object only. It is not yet wired to native provider observations, anchor placement, capture metadata, or viewer policy.
+
 ### S0 — Contract and test baseline
 1. Inventory existing AR models and public exports in `ar_engine`, `jezaku_ar`, and `ar_engine_testkit`.
 2. Map current provider session and anchor lifecycle.
