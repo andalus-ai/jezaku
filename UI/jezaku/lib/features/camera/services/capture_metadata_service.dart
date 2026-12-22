@@ -47,6 +47,8 @@ class CaptureMetadataService {
       locationOrigin: location != null
           ? CaptureLocationOrigin.device
           : CaptureLocationOrigin.demo,
+      altitudeAccuracyMeters: resolvedLocation.altitudeAccuracyMeters,
+      headingSpreadDegrees: resolvedOrientation.headingSpreadDegrees,
     );
   }
 }

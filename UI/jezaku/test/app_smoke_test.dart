@@ -6,6 +6,7 @@ import 'package:jezaku_ds/jezaku_ds.dart' show JzButton;
 import 'package:jejaku/app/navigation/app_routes.dart';
 import 'package:jejaku/features/camera/models/capture_sensor_snapshot.dart';
 import 'package:jejaku/features/camera/services/capture_metadata_service.dart';
+import 'package:jejaku/features/camera/states/capture_session_provider.dart';
 import 'package:jejaku/features/ar_viewer/visibility/frame_visibility.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/home/models/frame_audience.dart';
@@ -4682,29 +4683,11 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.byKey(
-        const ValueKey('gps_accuracy_slider'),
-        skipOffstage: false,
-      ),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.drag(
-      find.byType(Scrollable).first,
-      const Offset(0, -180),
-    );
-    await tester.pumpAndSettle();
-    final gpsSliderRect = tester.getRect(
-      find.byKey(const ValueKey('gps_accuracy_slider')),
-    );
-    await tester.dragFrom(
-      Offset(
-        gpsSliderRect.left + gpsSliderRect.width * 0.18,
-        gpsSliderRect.center.dy,
-      ),
-      Offset(gpsSliderRect.width * 0.72, 0),
-    );
+    // The form no longer lets anyone type in an accuracy, so stage a weak fix
+    // the way a poor GPS reading would.
+    ProviderScope.containerOf(tester.element(find.byType(JejakuApp)))
+        .read(captureSessionProvider.notifier)
+        .updateGpsAccuracy(13.6);
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(

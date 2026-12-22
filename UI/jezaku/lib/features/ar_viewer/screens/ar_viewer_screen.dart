@@ -1459,8 +1459,8 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
   }
 
   /// What the AR camera pose looks like right now (see [ARPoseStatus]).
-  ARPoseStatus _poseStatus() => ARPoseStatus(
-        isTracking: _latestARCamera?.isTracking,
+  ARPoseStatus _poseStatus() => ARPoseStatus.fromCamera(
+        _latestARCamera,
         lastFrameAt: _lastARCameraFrameAt,
         now: DateTime.now().toUtc(),
       );

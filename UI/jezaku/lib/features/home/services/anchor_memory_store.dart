@@ -207,6 +207,10 @@ Map<String, Object?> _captureMetadataToJson(AnchorCaptureMetadata metadata) {
     'pitchDegrees': metadata.pitchDegrees,
     'rollDegrees': metadata.rollDegrees,
     'gpsAccuracyMeters': metadata.gpsAccuracyMeters,
+    if (metadata.altitudeAccuracyMeters != null)
+      'altitudeAccuracyMeters': metadata.altitudeAccuracyMeters,
+    if (metadata.headingSpreadDegrees != null)
+      'headingSpreadDegrees': metadata.headingSpreadDegrees,
     'anchorType': metadata.anchorType,
     'captureSource': metadata.captureSource,
     'correctionEastMeters': metadata.correctionEastMeters,
@@ -228,6 +232,9 @@ AnchorCaptureMetadata _captureMetadataFromJson(Map<String, Object?> json) {
     pitchDegrees: _double(json['pitchDegrees'], -2),
     rollDegrees: _double(json['rollDegrees'], 0.4),
     gpsAccuracyMeters: _double(json['gpsAccuracyMeters'], 3.2),
+    altitudeAccuracyMeters:
+        _optionalNonNegative(json['altitudeAccuracyMeters']),
+    headingSpreadDegrees: _optionalNonNegative(json['headingSpreadDegrees']),
     anchorType: _string(json['anchorType'], 'Hybrid geo/orientation'),
     captureSource: _string(json['captureSource'], 'GPS + compass + gyro'),
     correctionEastMeters: _double(json['correctionEastMeters'], 0),
@@ -239,6 +246,16 @@ AnchorCaptureMetadata _captureMetadataFromJson(Map<String, Object?> json) {
     cloudAnchorId: json['cloudAnchorId'] as String?,
     cloudAnchorExpiresAt: _date(json['cloudAnchorExpiresAt']),
   );
+}
+
+/// A stored non-negative finite number, or null when absent or invalid, so an
+/// old record (or a damaged one) never invents an accuracy.
+double? _optionalNonNegative(Object? value) {
+  if (value is! num) {
+    return null;
+  }
+  final number = value.toDouble();
+  return number.isFinite && number >= 0 ? number : null;
 }
 
 AnchorLocalPose? _localPoseFromJson(Object? value) {

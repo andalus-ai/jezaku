@@ -20,6 +20,8 @@ class CaptureSensorSnapshot {
     required this.anchorType,
     required this.captureSource,
     this.locationOrigin = CaptureLocationOrigin.demo,
+    this.altitudeAccuracyMeters,
+    this.headingSpreadDegrees,
   });
 
   final double latitude;
@@ -37,6 +39,32 @@ class CaptureSensorSnapshot {
   final CaptureLocationOrigin locationOrigin;
 
   bool get hasDeviceLocation => locationOrigin == CaptureLocationOrigin.device;
+
+  /// How far off [altitudeMeters] may be, when the device said so. GPS height
+  /// is typically several times worse than the horizontal accuracy.
+  final double? altitudeAccuracyMeters;
+
+  /// How much the compass swung while the heading was sampled, in degrees.
+  /// Null when only one sample was available.
+  final double? headingSpreadDegrees;
+
+  /// Above this the compass is still settling or near interference.
+  static const double unstableHeadingSpreadDegrees = 8;
+
+  /// Above this the height reading is too rough to trust for placement.
+  static const double uncertainAltitudeMeters = 15;
+
+  bool get isHeadingUnstable {
+    final spread = headingSpreadDegrees;
+    return headingDegrees.isFinite &&
+        spread != null &&
+        spread > unstableHeadingSpreadDegrees;
+  }
+
+  bool get isAltitudeUncertain {
+    final accuracy = altitudeAccuracyMeters;
+    return accuracy != null && accuracy > uncertainAltitudeMeters;
+  }
 
   String get locationLabel {
     return '${latitude.toStringAsFixed(4)}, ${longitude.toStringAsFixed(4)}';
@@ -91,7 +119,11 @@ class CaptureSensorSnapshot {
   double get placementConfidenceScore {
     final accuracyScore = _accuracyConfidenceScore;
     final attitudeScore = _attitudeConfidenceScore;
-    final headingScore = headingDegrees.isFinite ? 1.0 : 0.5;
+    final headingScore = !headingDegrees.isFinite
+        ? 0.5
+        : isHeadingUnstable
+            ? 0.6
+            : 1.0;
 
     return (accuracyScore * 0.60) +
         (attitudeScore * 0.25) +
@@ -123,6 +155,7 @@ class CaptureSensorSnapshot {
   CaptureReadinessLevel get captureReadinessLevel {
     if (gpsAccuracyMeters > 8 ||
         !headingDegrees.isFinite ||
+        isHeadingUnstable ||
         _attitudeConfidenceScore < 0.75) {
       return CaptureReadinessLevel.calibrate;
     }
@@ -146,6 +179,9 @@ class CaptureSensorSnapshot {
     }
     if (!headingDegrees.isFinite) {
       return 'Rotate slowly until compass locks.';
+    }
+    if (isHeadingUnstable) {
+      return 'Compass is swinging. Hold still or move away from metal.';
     }
     if (_attitudeConfidenceScore < 0.75) {
       return 'Level the phone before capture.';
@@ -219,6 +255,8 @@ class CaptureSensorSnapshot {
     String? anchorType,
     String? captureSource,
     CaptureLocationOrigin? locationOrigin,
+    double? altitudeAccuracyMeters,
+    double? headingSpreadDegrees,
   }) {
     return CaptureSensorSnapshot(
       latitude: latitude ?? this.latitude,
@@ -231,6 +269,9 @@ class CaptureSensorSnapshot {
       anchorType: anchorType ?? this.anchorType,
       captureSource: captureSource ?? this.captureSource,
       locationOrigin: locationOrigin ?? this.locationOrigin,
+      altitudeAccuracyMeters:
+          altitudeAccuracyMeters ?? this.altitudeAccuracyMeters,
+      headingSpreadDegrees: headingSpreadDegrees ?? this.headingSpreadDegrees,
     );
   }
 }
@@ -247,12 +288,14 @@ class CaptureLocationFix {
     required this.longitude,
     required this.altitudeMeters,
     required this.gpsAccuracyMeters,
+    this.altitudeAccuracyMeters,
   });
 
   final double latitude;
   final double longitude;
   final double altitudeMeters;
   final double gpsAccuracyMeters;
+  final double? altitudeAccuracyMeters;
 }
 
 class CaptureOrientationFix {
@@ -260,9 +303,11 @@ class CaptureOrientationFix {
     required this.headingDegrees,
     required this.pitchDegrees,
     required this.rollDegrees,
+    this.headingSpreadDegrees,
   });
 
   final double headingDegrees;
   final double pitchDegrees;
   final double rollDegrees;
+  final double? headingSpreadDegrees;
 }

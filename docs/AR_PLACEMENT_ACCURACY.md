@@ -1,0 +1,152 @@
+# AR placement accuracy
+
+How well a frame sits where its owner stood, faces the way it was hung and
+hangs at the right height, and how well other people see it in the same place.
+This page lists where each number comes from, what is known to be weak, and the
+order the fixes go in. Status as of 2026-12-21.
+
+Nothing here has been measured on a device yet. The "Findings" are read from
+the code; the "Device checks" (`ACC-*`, also in `AR_DEVICE_VALIDATION_V1.md`)
+are how each one gets confirmed or corrected.
+
+## Where each quantity comes from
+
+| Quantity | Source at capture | Stored as | Used when viewing |
+|---|---|---|---|
+| Latitude / longitude | `geolocator` GPS fix | `AnchorMemory.latitude/longitude` | distance, bearing, on-site rule (~20 m), projection |
+| Horizontal accuracy | `Position.accuracy` | `captureMetadata.gpsAccuracyMeters` | precision chip, readiness, "needs calibration" |
+| Altitude | `Position.altitude` (GPS height) | `captureMetadata.altitudeMeters` | vertical placement of the frame |
+| Heading | `flutter_compass` (magnetic) | `captureMetadata.headingDegrees` | which way the frame faces |
+| Pitch / roll | accelerometer gravity vector | `captureMetadata.pitch/rollDegrees` | readiness only |
+| Local pose | ARCore/ARKit session | `localPose` | fine placement relative to the capture spot |
+
+## Findings
+
+Ranked by how much they can move a frame.
+
+1. **Demo coordinates can be published.** With no location permission, no GPS
+   or location switched off, the capture screen keeps a built-in Bandung
+   position (accuracy 3.2 m, "High precision", source text "GPS + compass +
+   gyro") and nothing stops it being published. A person elsewhere would hang
+   a frame in Bandung. *Open; needs a product decision, see slice D.*
+2. **Heading is magnetic, not true north.** `flutter_compass` reports
+   magnetic heading. The difference (declination) is small in Indonesia, in the
+   order of a degree, and large elsewhere, but it is a *systematic* error that
+   every capture shares, and AR engines that anchor geospatially expect true
+   north. At 20 m a 1° error is 0.35 m; at 50 m it is 0.9 m. *Open, slice C.*
+3. **Altitude is GPS height with no stated accuracy or datum.** GPS height is
+   commonly several times worse than the horizontal fix (10 m and more is
+   normal) and, depending on platform and version, is height above the
+   ellipsoid rather than sea level. A frame placed from it can float or sink by
+   metres. *Accuracy now recorded at capture (this change); the placement
+   policy is open, slice E.*
+4. **One GPS fix, taken after at most 2 s.** The first fix after opening the
+   camera is often the worst one. *Fixed at capture in this change.*
+5. **One compass sample after 300 ms.** A single reading can be a spike, and
+   nothing said whether the compass was steady. *Fixed at capture in this
+   change.*
+6. **Pitch and roll from one accelerometer reading.** Hand tremor shows up
+   directly. *Averaged over a few samples in this change.*
+7. **The on-site rule ignores accuracy.** A person 15 m from a frame with a
+   ±12 m fix is "on site" one second and "off site" the next. The viewer
+   should compare distance with the combined uncertainty of the viewer's fix
+   and the frame's stored accuracy. *Open, slice F.*
+8. **Accuracy bands are coarse.** The chips use 3 m and 8 m only. *Fine for
+   now; revisit with measured numbers from the device checks.*
+
+## Error budget
+
+Errors add in quadrature when they are independent. A frame captured with a
+horizontal accuracy `a` and viewed with accuracy `b` can appear
+`sqrt(a² + b²)` from where it was hung: two ±5 m fixes already allow about
+7 m. Heading adds an error that grows with distance: `d · tan(θ)`.
+Frame position can therefore only be as good as the weaker of the two fixes,
+which is why the capture side waits for a good fix and why the viewer must not
+promise better than it has.
+
+Target for a frame hung outdoors in open sky, once the slices below are in:
+
+- position: within 3 m at capture (the settle target) and an honest stored
+  accuracy;
+- heading: within 5° of true north, with a spread recorded;
+- height: stored with its accuracy, not trusted when worse than 15 m.
+
+## Slices
+
+| Slice | What | Status |
+|---|---|---|
+| A | Capture settles: waits up to 3 s for the GPS to reach 3 m, averages only fixes that agree, keeps the best accuracy; samples the compass (circular mean, spike rejection, spread) and averages the accelerometer; records vertical accuracy and heading spread; "compass is swinging" guidance | this change |
+| B | Persist and sync the new fields (`altitudeAccuracyMeters`, `headingSpreadDegrees`, heading reference) in `AnchorCaptureMetadata`, the sync payload, the memory backend and the AR diagnostics export | B1 (app: metadata, on-device store, local sync payload) in this change; B2 (memory service DTO/record, frame upload job, diagnostics export, heading reference) next |
+| C | True north: apply magnetic declination (World Magnetic Model) at capture and when the viewer reads its own compass; store which reference a heading uses so old frames are not corrected twice | planned |
+| D | No demo coordinates in a published frame: block publish with a clear message when there is no device fix | done, see `AR_CAPTURE_LOCATION_GATE.md` |
+| E | Altitude policy: place relative to the viewer's or ground height instead of absolute GPS height unless vertical accuracy is good; show a hint when height is rough | planned |
+| F | Viewer: on-site rule and frame confidence use the combined uncertainty; draw the uncertainty on the map and in the AR HUD | planned |
+| G | Measured error numbers from the device protocol below replace the guessed thresholds | after devices |
+
+### What slice A changes in behaviour
+
+- Opening the capture preview now takes up to about 3 s for the GPS to settle
+  (it stops as soon as a fix is within 3 m). Before, it took the first fix
+  within 2 s.
+- The reported accuracy is the best single fix's accuracy. It is never made
+  smaller by averaging, because consecutive fixes share most of their error.
+- A compass whose samples spread more than 8° puts the capture in "calibrate"
+  readiness and says why.
+- Slice A alone kept the new values in the capture snapshot only; slice B1
+  (below) stores them.
+
+### What slice B1 changes
+
+- `AnchorCaptureMetadata` has nullable `altitudeAccuracyMeters` and
+  `headingSpreadDegrees`, filled from the capture snapshot when a frame is
+  published (publish form and AR "Publish now").
+- The on-device store writes them only when known and reads them back as
+  unknown when absent, negative, non-finite or not a number, so an old or
+  damaged record never invents an accuracy.
+- The local-first sync payload adds `location.altitudeAccuracyMeters` and
+  `captureMetadata.headingSpreadDegrees` only when known, so the payload and
+  fingerprint of frames without them do not change (no spurious re-sync).
+- Not yet: the memory service does not receive or store them (B2), and the
+  AR diagnostics export does not list them. Frames saved before this change
+  stay "unknown", never back-filled.
+
+### Honest accuracy on the publish form
+
+The publish form used to let the person drag a "GPS accuracy" slider, and its
+"Improve GPS" button set the accuracy to a fixed 6 m. Both wrote a number that
+nothing measured, so the stored accuracy could be made up. Now:
+
+- The slider is gone; the accuracy chip is read-only.
+- "Improve GPS" re-reads the device location (up to about 3 s, with a message
+  while it waits). The capture's coordinates and accuracy change only when the
+  new fix is more accurate **and** no further away than the two accuracies added
+  together (otherwise the person has walked off and the capture keeps the place
+  it was taken). The altitude and its accuracy are replaced together, and only
+  when the new fix reports its altitude accuracy.
+- Each outcome has its own message: improved, no better fix yet, you have moved,
+  could not read the GPS.
+- `updateGpsAccuracy` stays only as a test seam (`@visibleForTesting`).
+
+Device check **ACC-07**: with a weak fix (indoors), open the publish form, tap
+"Improve GPS" at the window, then again near open sky. Expect "No better fix
+yet" indoors and a real improvement outdoors; walk 30 m and expect "You have
+moved". Not yet run on a device.
+
+## Device checks
+
+Use a spot with a clear sky view and a known bearing (a straight wall or road
+edge whose compass bearing you can read off a map).
+
+- **ACC-01 GPS settle.** Cold-open the capture screen outdoors five times, noting
+  the accuracy shown. Expect the reading to improve over the 3 s window and to
+  settle at or under 8 m in open sky; record the median.
+- **ACC-02 Repeatability.** Capture the same spot ten times without moving.
+  Publish none. Record the spread of the ten positions. Expect the spread
+  within about twice the reported accuracy.
+- **ACC-03 Heading.** Stand facing along the known bearing and capture five
+  times. Record each heading and the spread. Expect each within 10° of the map
+  bearing before slice C, and the spread under 8°. Repeat next to a car or
+  steel railing and expect the "compass is swinging" guidance.
+- **ACC-04 Altitude.** Capture on the ground and on a floor above (known
+  height difference). Compare. Expect an error of metres; this number sets the
+  threshold in slice E.
