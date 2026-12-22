@@ -170,12 +170,16 @@ class AnchorSyncLocationPayload {
     required this.altitudeMeters,
     required this.accuracyMeters,
     required this.label,
+    this.altitudeAccuracyMeters,
   });
 
   final double latitude;
   final double longitude;
   final double? altitudeMeters;
   final double? accuracyMeters;
+
+  /// Vertical accuracy of [altitudeMeters]; left out of the JSON when unknown.
+  final double? altitudeAccuracyMeters;
   final String label;
 
   Map<String, Object?> toJson() {
@@ -184,6 +188,8 @@ class AnchorSyncLocationPayload {
       'longitude': _finiteDouble(longitude),
       'altitudeMeters': altitudeMeters,
       'accuracyMeters': accuracyMeters,
+      if (altitudeAccuracyMeters != null)
+        'altitudeAccuracyMeters': altitudeAccuracyMeters,
       'label': label,
     };
   }
@@ -203,9 +209,14 @@ class AnchorSyncCaptureMetadataPayload {
     required this.localAnchorId,
     required this.cloudAnchorId,
     required this.cloudAnchorExpiresAt,
+    this.headingSpreadDegrees,
   });
 
   final double? headingDegrees;
+
+  /// Compass swing while the heading was sampled; left out of the JSON when
+  /// unknown.
+  final double? headingSpreadDegrees;
   final double? pitchDegrees;
   final double? rollDegrees;
   final String anchorType;
@@ -227,6 +238,8 @@ class AnchorSyncCaptureMetadataPayload {
   Map<String, Object?> toJson() {
     return <String, Object?>{
       'headingDegrees': headingDegrees,
+      if (headingSpreadDegrees != null)
+        'headingSpreadDegrees': headingSpreadDegrees,
       'pitchDegrees': pitchDegrees,
       'rollDegrees': rollDegrees,
       'anchorType': anchorType,
@@ -379,10 +392,13 @@ class AnchorSyncPayloadBuilder {
         longitude: memory.longitude,
         altitudeMeters: _finiteDouble(metadata.altitudeMeters),
         accuracyMeters: _finiteDouble(metadata.gpsAccuracyMeters),
+        altitudeAccuracyMeters:
+            _finiteOrNull(metadata.altitudeAccuracyMeters),
         label: memory.locationLabel,
       ),
       captureMetadata: AnchorSyncCaptureMetadataPayload(
         headingDegrees: _finiteDouble(metadata.headingDegrees),
+        headingSpreadDegrees: _finiteOrNull(metadata.headingSpreadDegrees),
         pitchDegrees: _finiteDouble(metadata.pitchDegrees),
         rollDegrees: _finiteDouble(metadata.rollDegrees),
         anchorType: metadata.anchorType,
@@ -477,6 +493,10 @@ Map<String, Object?>? _modelRenderProfilePayload(
 
 double? _finiteDouble(double value) {
   return value.isFinite ? value : null;
+}
+
+double? _finiteOrNull(double? value) {
+  return value != null && value.isFinite ? value : null;
 }
 
 String _fingerprint(Object? value) {
