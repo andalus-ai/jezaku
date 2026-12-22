@@ -18,6 +18,7 @@ export 'src/ar_widget.dart';
 export 'src/ar_session_config.dart';
 export 'src/ar_capabilities.dart';
 export 'src/ar_session_health.dart';
+export 'src/ar_tracking_state_v2.dart';
 export 'src/ar_spatial_confidence.dart';
 export 'src/ar_session_health_assessment.dart';
 export 'src/ar_session_health_monitor.dart';
