@@ -173,3 +173,23 @@ tracking is not active, an observation is stale or from the future, or any
 required uncertainty is missing or exceeds its threshold. This is metadata and
 a local safety gate; it does not grant authorization or replace backend
 visibility/safety policy.
+
+
+## Coordinate frames and spatial transforms
+
+`ARSpatialTransform` maps points from an explicitly named source frame into
+an explicitly named destination frame. Translation is expressed in metres;
+rotation uses a normalized quaternion in `x,y,z,w` representation. Serialized
+transforms include unit and rotation-representation markers so incompatible
+payloads are rejected rather than silently reinterpreted.
+
+Compose transforms using `aToB.then(bToC)`; adjacent frame identifiers must
+match. The composed timestamp is the older observation timestamp, ensuring
+composition cannot appear fresher than its stalest input. Use `inverse` to
+reverse a mapping. Frame identifiers are producer-scoped strings and should
+include a session/provider namespace where needed.
+
+This contract is a rigid local-frame transform. It does not itself convert
+WGS84 latitude/longitude/altitude, perform datum conversion, or assert that two
+independent AR sessions share a common world frame. Those conversions require
+an explicit, validated adapter and uncertainty model.
