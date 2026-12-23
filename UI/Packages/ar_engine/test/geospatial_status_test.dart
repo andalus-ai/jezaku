@@ -87,6 +87,22 @@ void main() {
       expect(ARGeospatialStatus.fromMap(status.toMap()), status);
     });
 
+    test('normalizes ARKit permission and location-availability reasons', () {
+      final permission = ARGeospatialStatus.fromMap(<String, Object?>{
+        'enabled': true,
+        'provider': 'arkit',
+        'nativeReason': 'needLocationPermissions',
+      });
+      final unavailable = ARGeospatialStatus.fromMap(<String, Object?>{
+        'enabled': true,
+        'provider': 'arkit',
+        'nativeReason': 'notAvailableAtLocation',
+      });
+
+      expect(permission.isNotAuthorized, isTrue);
+      expect(unavailable.isUnavailableAtLocation, isTrue);
+    });
+
     test('parses a status without a pose', () {
       final status = ARGeospatialStatus.fromMap(<String, Object?>{
         'enabled': true,
