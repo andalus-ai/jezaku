@@ -48,6 +48,8 @@ class JejakuSpatialCaptureMetadata {
         'Latitude/longitude require the WGS84 coordinate frame.',
       );
     }
+    _validateFinite(latitude, 'latitude');
+    _validateFinite(longitude, 'longitude');
     if (latitude != null && (latitude! < -90 || latitude! > 90)) {
       throw ArgumentError.value(latitude, 'latitude', 'Must be in [-90, 90].');
     }
