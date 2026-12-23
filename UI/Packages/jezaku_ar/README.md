@@ -130,3 +130,8 @@ Precise coordinates and altitude are omitted by default from `toMap()`. A caller
 Heading values must be normalized to [0, 360). If declination has already been applied, the metadata must identify true-north output, the correction value, model provenance and observation time. Unknown altitude datum remains unknown; do not silently interpret it as sea level. This metadata is descriptive evidence only: it does not authorize placement, publication, visibility or frame access.
 
 Snapshot capture accepts optional `spatialMetadata` and returns it alongside the bytes. Existing callers remain source-compatible. No platform sensor acquisition, magnetic model calculation, datum conversion, viewer UI or backend persistence is added by this slice.
+
+
+## Provider accuracy interpretation (S5)
+
+The placement assessment consumes provider-neutral geospatial status but preserves provider differences. ARCore numeric pose uncertainty can be evaluated against configured metre/degree thresholds. ARKit's native GeoTracking state and qualitative accuracy band are surfaced for user guidance; because they are not numeric uncertainty bounds in this contract, a localized ARKit status remains **Approx.** and cannot independently satisfy the precise-placement policy. This decision affects placement-quality messaging only, not frame visibility or authorization.

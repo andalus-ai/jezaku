@@ -64,6 +64,15 @@ import CoreLocation
         case "getRuntimeDiagnostics":
             result(arSession?.runtimeDiagnostics() ?? Self.inactiveRuntimeDiagnostics())
 
+        case "getGeospatialStatus":
+            result(arSession?.geospatialStatus() ?? [
+                "provider": "arkit",
+                "enabled": false,
+                "tracking": false,
+                "earthState": NSNull(),
+                "pose": NSNull()
+            ])
+
         case "initSession":
             let args = call.arguments as? [String: Any] ?? [:]
             do {
@@ -728,6 +737,53 @@ class ARKitSession: NSObject, ARSessionDelegate {
         if let value = map[key] as? NSNumber { return value.intValue }
         if let value = map[key] as? Int { return value }
         return defaultValue
+    }
+
+    /// Returns native GeoTracking diagnostics without fabricating numeric
+    /// position or heading uncertainty. ARKit exposes qualitative accuracy.
+    func geospatialStatus() -> [String: Any] {
+        guard configuration is ARGeoTrackingConfiguration else {
+            return [
+                "provider": "arkit",
+                "enabled": false,
+                "tracking": false,
+                "earthState": NSNull(),
+                "pose": NSNull()
+            ]
+        }
+        guard #available(iOS 14.0, *), let frame = latestFrame else {
+            return [
+                "provider": "arkit",
+                "enabled": true,
+                "tracking": false,
+                "earthState": "INITIALIZING",
+                "nativeState": "initializing",
+                "pose": NSNull()
+            ]
+        }
+        guard let status = frame.geoTrackingStatus else {
+            return [
+                "provider": "arkit",
+                "enabled": true,
+                "tracking": false,
+                "earthState": "INITIALIZING",
+                "nativeState": "initializing",
+                "pose": NSNull()
+            ]
+        }
+        let state = String(describing: status.state)
+        let accuracy = String(describing: status.accuracy)
+        let reason = String(describing: status.stateReason)
+        return [
+            "provider": "arkit",
+            "enabled": true,
+            "tracking": status.state == .localized,
+            "earthState": "ARKIT_\(state)",
+            "nativeState": state,
+            "nativeAccuracy": accuracy,
+            "nativeReason": reason,
+            "pose": NSNull()
+        ]
     }
 
     // MARK: - ARSessionDelegate

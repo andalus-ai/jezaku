@@ -77,6 +77,37 @@ void main() {
       expect(result.reason, JejakuPlacementReason.localizing);
     });
 
+    test('ARKit unavailable-at-location reason is not shown as localizing', () {
+      final result = policy.assess(
+        status: const ARGeospatialStatus(
+          isEnabled: true,
+          provider: 'arkit',
+          nativeReason: 'notAvailableAtLocation',
+        ),
+      );
+
+      expect(result.reason, JejakuPlacementReason.nativeUnavailableAtLocation);
+      expect(result.detailLabel, contains('unavailable at this location'));
+    });
+
+    test('qualitative ARKit accuracy never upgrades to precise placement', () {
+      final result = policy.assess(
+        status: const ARGeospatialStatus(
+          isEnabled: true,
+          isTracking: true,
+          provider: 'arkit',
+          nativeState: 'localized',
+          nativeAccuracy: 'high',
+          nativeReason: 'none',
+        ),
+      );
+
+      expect(result.quality, JejakuPlacementMode.approximate);
+      expect(result.reason, JejakuPlacementReason.nativeAccuracyNotQuantified);
+      expect(result.detailLabel, contains('high accuracy'));
+      expect(result.isPrecise, isFalse);
+    });
+
     test('tracking without a pose reports localizing', () {
       final result = policy.assess(
         status: const ARGeospatialStatus(isEnabled: true, isTracking: true),
@@ -206,6 +237,8 @@ void main() {
       final statuses = <ARGeospatialStatus?>[
         null,
         const ARGeospatialStatus(isEnabled: true, earthState: 'ENABLED'),
+        const ARGeospatialStatus(isEnabled: true, isTracking: true, nativeState: 'localized', nativeAccuracy: 'high'),
+        const ARGeospatialStatus(isEnabled: true, nativeReason: 'notAvailableAtLocation'),
         const ARGeospatialStatus(
           isEnabled: true,
           earthState: 'ERROR_NOT_AUTHORIZED',

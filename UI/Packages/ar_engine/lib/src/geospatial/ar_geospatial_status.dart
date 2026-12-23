@@ -143,6 +143,10 @@ class ARGeospatialStatus {
     this.isTracking = false,
     this.earthState,
     this.pose,
+    this.provider,
+    this.nativeState,
+    this.nativeAccuracy,
+    this.nativeReason,
   });
 
   /// Status for backends without native geospatial support.
@@ -150,7 +154,11 @@ class ARGeospatialStatus {
       : isEnabled = false,
         isTracking = false,
         earthState = null,
-        pose = null;
+        pose = null,
+        provider = null,
+        nativeState = null,
+        nativeAccuracy = null,
+        nativeReason = null;
 
   factory ARGeospatialStatus.fromMap(Map<dynamic, dynamic> map) {
     final rawPose = map['pose'];
@@ -159,6 +167,10 @@ class ARGeospatialStatus {
       isTracking: map['tracking'] as bool? ?? false,
       earthState: map['earthState'] as String?,
       pose: rawPose is Map ? ARGeospatialPose.fromMap(rawPose) : null,
+      provider: map['provider'] as String?,
+      nativeState: map['nativeState'] as String?,
+      nativeAccuracy: map['nativeAccuracy'] as String?,
+      nativeReason: map['nativeReason'] as String?,
     );
   }
 
@@ -172,17 +184,40 @@ class ARGeospatialStatus {
   /// Useful to tell an authorization problem from "still localizing".
   final String? earthState;
 
-  /// Camera geospatial pose while [isTracking].
+  /// Camera geospatial pose while [isTracking], when the provider exposes one.
   final ARGeospatialPose? pose;
 
+  /// Native backend identifier, for example `arcore` or `arkit`.
+  final String? provider;
+
+  /// Provider-native tracking state when it differs from Earth state.
+  final String? nativeState;
+
+  /// Provider-native qualitative accuracy category. Never a numeric estimate.
+  final String? nativeAccuracy;
+
+  /// Provider-native reason or diagnostic category.
+  final String? nativeReason;
+
   /// Whether the native service reports an authorization failure.
-  bool get isNotAuthorized => earthState == 'ERROR_NOT_AUTHORIZED';
+  bool get isNotAuthorized =>
+      earthState == 'ERROR_NOT_AUTHORIZED' ||
+      (nativeReason?.toLowerCase().contains('needlocationpermissions') ??
+          false);
+
+  /// Whether ARKit reports that GeoTracking imagery is unavailable here.
+  bool get isUnavailableAtLocation =>
+      nativeReason?.toLowerCase().contains('notavailableatlocation') ?? false;
 
   Map<String, dynamic> toMap() => <String, dynamic>{
         'enabled': isEnabled,
         'tracking': isTracking,
         'earthState': earthState,
         'pose': pose?.toMap(),
+        'provider': provider,
+        'nativeState': nativeState,
+        'nativeAccuracy': nativeAccuracy,
+        'nativeReason': nativeReason,
       };
 
   @override
@@ -191,9 +226,22 @@ class ARGeospatialStatus {
         isEnabled == other.isEnabled &&
         isTracking == other.isTracking &&
         earthState == other.earthState &&
-        pose == other.pose;
+        pose == other.pose &&
+        provider == other.provider &&
+        nativeState == other.nativeState &&
+        nativeAccuracy == other.nativeAccuracy &&
+        nativeReason == other.nativeReason;
   }
 
   @override
-  int get hashCode => Object.hash(isEnabled, isTracking, earthState, pose);
+  int get hashCode => Object.hash(
+        isEnabled,
+        isTracking,
+        earthState,
+        pose,
+        provider,
+        nativeState,
+        nativeAccuracy,
+        nativeReason,
+      );
 }

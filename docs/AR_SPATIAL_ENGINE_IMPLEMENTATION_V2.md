@@ -225,3 +225,14 @@ Diagnostics may include provider/version, capability flags, state transitions, t
 - Accuracy presentation remains a consumer concern. It may communicate approximate/precise status and uncertainty from evidence, but must not grant visibility, access, publication or placement authorization. Existing frame visibility policy remains the only viewer visibility gate.
 - Tests were authored for round-trip, privacy-default serialization, coordinate-frame validation, declination provenance, uncertainty and heading validation. Execution and device validation remain pending.
 - Provider sensor acquisition, declination model computation, altitude datum conversion, viewer widgets and backend persistence are explicitly not implemented in this slice.
+
+
+### S5 — Native provider geospatial diagnostics
+
+- ARCore status now identifies the provider as `arcore` and continues to surface the numeric horizontal, vertical and heading accuracy values already supplied by the native Earth camera pose.
+- iOS ARKit now implements the existing `getGeospatialStatus` method-channel route using the current frame's `geoTrackingStatus`. It exposes native state, accuracy category and state reason.
+- `ARGeospatialStatus` now carries optional provider identity and provider-native state/accuracy/reason fields. These additions are backward-compatible; absent values remain null.
+- ARKit's qualitative accuracy category is not converted to invented numeric uncertainty. Its geospatial pose remains null in this status contract.
+- Jezaku placement policy distinguishes localized-but-not-quantified from still-localizing and remains approximate. It does not promote qualitative provider labels to precise placement.
+- Dart tests were authored for provider parsing, serialization and fail-closed placement. Native iOS/Android builds, Dart test execution and physical-device validation remain outstanding.
+- GPS/compass sensor fusion, magnetic-declination computation, altitude datum conversion and numeric ARKit uncertainty calibration remain separate follow-up work.

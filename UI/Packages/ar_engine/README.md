@@ -214,3 +214,14 @@ ARAnchorLifecycle adds a versioned reference around the existing ARAnchor model 
 Persistence scope is a declaration of provider capability, not a portability guarantee. A provider anchor ID must never be treated as globally unique or portable without a provider-supported shared-cloud/geospatial contract. Session-only anchors are rejected when assessed against a different expected session.
 
 Use assessUsability(...) before precision-sensitive interaction. It fails closed for expired or inactive anchors, provider/session mismatch, lost or stale tracking, missing/stale confidence, unknown uncertainty, or uncertainty above caller-supplied limits. Thresholds are use-case policy; this value object does not replace backend visibility/authorization. No native adapter, persistent store, or app placement flow is wired by this model yet.
+
+
+## Native geospatial status diagnostics (S5)
+
+`ARController.getGeospatialStatus()` returns provider identity and provider-native diagnostics through `ARGeospatialStatus`.
+
+- **ARCore** identifies itself as `arcore` and retains its native `Earth.cameraGeospatialPose` numeric horizontal, vertical and heading accuracy estimates.
+- **ARKit** identifies itself as `arkit` and exposes `ARFrame.geoTrackingStatus` state, qualitative accuracy category and state reason. The ARKit path intentionally leaves `pose` null: it does not synthesize numeric metre/degree uncertainty from a qualitative category.
+- `provider`, `nativeState`, `nativeAccuracy` and `nativeReason` are optional for backward compatibility. Unknown/missing fields remain unknown.
+
+Consumers must not compare provider accuracy labels as if they were equivalent numeric thresholds. A localized ARKit session with a qualitative accuracy band is useful status, but it does not satisfy numeric precision-sensitive placement policy by itself.

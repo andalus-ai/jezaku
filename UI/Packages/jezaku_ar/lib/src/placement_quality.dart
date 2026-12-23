@@ -35,6 +35,12 @@ enum JejakuPlacementReason {
   /// Tracking, but the native service did not report horizontal accuracy.
   accuracyUnknown,
 
+  /// Provider reports qualitative accuracy but no numeric uncertainty.
+  nativeAccuracyNotQuantified,
+
+  /// ARKit has no localization imagery for the current location.
+  nativeUnavailableAtLocation,
+
   /// Horizontal position error is above the threshold.
   horizontalAccuracyTooLow,
 
@@ -85,6 +91,12 @@ class JejakuPlacementPolicy {
         JejakuPlacementReason.notAuthorized,
       );
     }
+    if (status.isUnavailableAtLocation) {
+      return const JejakuGeospatialAssessment._(
+        JejakuPlacementMode.approximate,
+        JejakuPlacementReason.nativeUnavailableAtLocation,
+      );
+    }
     if (status.earthState == 'ERROR_RESOURCE_EXHAUSTED' ||
         vps == ARVpsAvailability.errorResourceExhausted) {
       return const JejakuGeospatialAssessment._(
@@ -94,10 +106,19 @@ class JejakuPlacementPolicy {
     }
 
     final pose = status.pose;
-    if (!status.isTracking || pose == null) {
+    if (!status.isTracking) {
       return const JejakuGeospatialAssessment._(
         JejakuPlacementMode.approximate,
         JejakuPlacementReason.localizing,
+      );
+    }
+    if (pose == null) {
+      return JejakuGeospatialAssessment._(
+        JejakuPlacementMode.approximate,
+        status.nativeAccuracy != null || status.nativeState != null
+            ? JejakuPlacementReason.nativeAccuracyNotQuantified
+            : JejakuPlacementReason.localizing,
+        nativeAccuracy: status.nativeAccuracy,
       );
     }
 
@@ -151,19 +172,24 @@ class JejakuGeospatialAssessment {
     this.quality,
     this.reason, {
     this.pose,
+    this.nativeAccuracy,
   });
 
   /// Placement before any native status has been read.
   const JejakuGeospatialAssessment.initial()
       : quality = JejakuPlacementMode.approximate,
         reason = JejakuPlacementReason.geospatialUnavailable,
-        pose = null;
+        pose = null,
+        nativeAccuracy = null;
 
   final JejakuPlacementMode quality;
   final JejakuPlacementReason reason;
 
   /// Camera geospatial pose the decision was based on, when tracking.
   final ARGeospatialPose? pose;
+
+  /// Qualitative provider accuracy band, not a numeric error estimate.
+  final String? nativeAccuracy;
 
   bool get isPrecise => quality == JejakuPlacementMode.precise;
 
@@ -201,6 +227,15 @@ class JejakuGeospatialAssessment {
       case JejakuPlacementReason.accuracyUnknown:
         return 'Waiting for an accuracy estimate before placing memories '
             'precisely.';
+      case JejakuPlacementReason.nativeAccuracyNotQuantified:
+        final band = nativeAccuracy;
+        final suffix = band == null ? '' : ' ($band accuracy)';
+        return 'Native GeoTracking is localized$suffix, but this provider '
+            'does not expose numeric position and heading uncertainty. '
+            'Placement remains approximate.';
+      case JejakuPlacementReason.nativeUnavailableAtLocation:
+        return 'Native GeoTracking is unavailable at this location. '
+            'Placement remains approximate; try a supported outdoor area.';
       case JejakuPlacementReason.horizontalAccuracyTooLow:
         return 'Position is not accurate enough yet '
             '(±${pose?.horizontalAccuracyMeters?.toStringAsFixed(1)} m). '
@@ -220,9 +255,10 @@ class JejakuGeospatialAssessment {
     return other is JejakuGeospatialAssessment &&
         quality == other.quality &&
         reason == other.reason &&
-        pose == other.pose;
+        pose == other.pose &&
+        nativeAccuracy == other.nativeAccuracy;
   }
 
   @override
-  int get hashCode => Object.hash(quality, reason, pose);
+  int get hashCode => Object.hash(quality, reason, pose, nativeAccuracy);
 }
