@@ -10,6 +10,7 @@ import tech.kayys.jezaku.memory.MemoryDtos.MemoryResponse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** The altitude accuracy and compass spread measured at capture are kept with the frame. */
 class MemoryCaptureAccuracyTest {
@@ -62,6 +63,41 @@ class MemoryCaptureAccuracyTest {
 
         assertNull(created.anchor().altitudeAccuracyMeters());
         assertNull(created.anchor().headingSpreadDegrees());
+    }
+
+    @Test
+    void confidenceUsesTheMeasuredAltitudeAccuracyAndCompassSpread() {
+        MemoryService service = service();
+
+        var good = create(service, 4.5, 2.5).anchor();
+        assertEquals("high", good.confidence().level());
+        assertTrue(good.confidence().reasons().contains("altitude_accuracy_good"));
+
+        var roughHeight = create(service, 40.0, 2.5).anchor();
+        assertEquals("medium", roughHeight.confidence().level());
+        assertTrue(roughHeight.confidence().reasons().contains("altitude_accuracy_poor"));
+        assertTrue(roughHeight.confidence().recommendedActions().contains("recapture_for_better_altitude"));
+
+        var swingingCompass = create(service, 4.5, 45.0).anchor();
+        assertEquals("medium", swingingCompass.confidence().level());
+        assertTrue(swingingCompass.confidence().reasons().contains("orientation_unreliable"));
+    }
+
+    @Test
+    void theNewValuesDoNotChangeWhetherAFrameIsArReady() {
+        MemoryService service = service();
+
+        assertTrue(create(service, 4.5, 2.5).anchor().arReady());
+        assertTrue(create(service, 40.0, 45.0).anchor().arReady());
+        assertTrue(create(service, null, null).anchor().arReady());
+    }
+
+    @Test
+    void aFrameFromAnOlderClientScoresAsBefore() {
+        var anchor = create(service(), null, null).anchor();
+
+        assertEquals("high", anchor.confidence().level());
+        assertTrue(anchor.confidence().reasons().contains("altitude_present"));
     }
 
     @Test

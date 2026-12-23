@@ -940,7 +940,9 @@ public class MemoryService {
                 memory.compassDegrees(),
                 memory.pitchDegrees(),
                 memory.rollDegrees(),
-                memory.gpsAccuracyMeters());
+                memory.gpsAccuracyMeters(),
+                memory.altitudeAccuracyMeters(),
+                memory.headingSpreadDegrees());
         return new MemoryAnchorConfidence(
                 confidence.score(),
                 confidence.level(),
