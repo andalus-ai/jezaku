@@ -77,6 +77,24 @@ void main() {
       expect(result.reason, JejakuPlacementReason.localizing);
     });
 
+    test('qualitative ARKit accuracy never upgrades to precise placement', () {
+      final result = policy.assess(
+        status: const ARGeospatialStatus(
+          isEnabled: true,
+          isTracking: true,
+          provider: 'arkit',
+          nativeState: 'localized',
+          nativeAccuracy: 'high',
+          nativeReason: 'none',
+        ),
+      );
+
+      expect(result.quality, JejakuPlacementMode.approximate);
+      expect(result.reason, JejakuPlacementReason.nativeAccuracyNotQuantified);
+      expect(result.detailLabel, contains('high accuracy'));
+      expect(result.isPrecise, isFalse);
+    });
+
     test('tracking without a pose reports localizing', () {
       final result = policy.assess(
         status: const ARGeospatialStatus(isEnabled: true, isTracking: true),
@@ -206,6 +224,7 @@ void main() {
       final statuses = <ARGeospatialStatus?>[
         null,
         const ARGeospatialStatus(isEnabled: true, earthState: 'ENABLED'),
+        const ARGeospatialStatus(isEnabled: true, isTracking: true, nativeState: 'localized', nativeAccuracy: 'high'),
         const ARGeospatialStatus(
           isEnabled: true,
           earthState: 'ERROR_NOT_AUTHORIZED',
