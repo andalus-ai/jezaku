@@ -1,6 +1,6 @@
 # AR Spatial Engine Foundation V2
 
-> Status: implementation plan and normative contract proposal. This document does not claim the runtime contracts are implemented or device-validated.
+> Status: incremental implementation in progress. Delivered slices are listed below; provider integration, execution of authored tests, and physical-device validation remain outstanding.
 
 ## Goal
 
@@ -125,6 +125,10 @@ Extensions request capabilities through host APIs. They never receive unrestrict
 - Added `ARCoordinateFrame` and `ARSpatialTransform` to the existing `ar_engine` package. Transforms explicitly identify source/destination frames, metre units, quaternion representation, and observation time.
 - Added point/direction mapping, inversion, frame-checked composition, conservative timestamp propagation, serialization guards, and unit tests.
 - The transform contract is local rigid-body geometry only; it does not perform WGS84/datum conversion or imply cross-session alignment.
+- Added `ARTrackingSnapshot`, normalized lifecycle/reason enums, legacy-state adaptation, timestamp freshness checks, transition detection, and explicit recovery requirements. Recovery requires host-driven anchor revalidation and fresh hit tests; no automatic anchor or gesture restoration occurs.
+- Added tri-state `ARFeatureAvailability` so adapter boundaries can distinguish supported, unsupported, and unknown without changing the existing `ARCapabilities` boolean wire contract.
+- Added focused lifecycle, serialization, stale/future-frame, recovery, and tri-state tests. Tests are authored; execution remains pending.
+- Native ARCore, ARKit, and WebXR event mapping and testkit capability fixtures are not part of this slice and remain required before S2 exit.
 
 ### S0 — Contract and test baseline
 1. Inventory existing AR models and public exports in `ar_engine`, `jezaku_ar`, and `ar_engine_testkit`.
@@ -143,10 +147,10 @@ Exit: no duplicate abstractions; ownership and migration map reviewed.
 Exit: coordinate transformations are explicit and invalid transforms fail closed. Physical provider integration and test execution remain outstanding.
 
 ### S2 — Tracking state and capability normalization
-1. Normalize provider tracking states and reasons.
-2. Model lifecycle transitions and recovery.
-3. Discover capabilities from provider/runtime, not device-name heuristics.
-4. Extend testkit fakes for each state and capability combination.
+1. Normalize provider tracking states and reasons. **Provider-neutral contract and legacy adapter delivered; native provider mapping remains.**
+2. Model lifecycle transitions and recovery. **Delivered with explicit anchor/hit-test revalidation requirements.**
+3. Discover capabilities from provider/runtime, not device-name heuristics. **Tri-state availability primitive delivered; provider probes remain.**
+4. Extend testkit fakes for each state and capability combination. **Pending.**
 
 Exit: app can render honest initializing/limited/lost/relocalizing/unsupported states.
 

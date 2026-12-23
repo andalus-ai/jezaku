@@ -25,6 +25,7 @@ The **lib/ar_engine.dart** barrel exports these areas:
 | Session | **ARWidget**, **ARController**, **ARResolvedSession**, **ARSessionConfig**, **ARCapabilities**, **ARSessionConfigResolution**, **ARSessionFeature** |
 | Health/diagnostics | **ARSessionHealthSnapshot**, **ARSessionHealthAssessment**, **ARSessionHealthMonitor**, **ARRuntimeDiagnostics**, diagnostics timeline/report types |
 | Spatial quality | **ARSpatialConfidence** and **ARSpatialQuality**; uncertainty/provenance metadata and a caller-threshold, fail-closed placement gate |
+| Tracking lifecycle | **ARTrackingSnapshot**, **ARTrackingPhase**, **ARTrackingTransition**, **ARTrackingRecovery**; normalized provider-neutral state and explicit recovery gates |
 | Scene data | **ARNode**, **ARModelAsset**, **ARModelAssetValidationReport**, **ARAnchor**, **ARPlane**, **ARCamera**, **ARHitTestResult**, **ARLight** |
 | Scene orchestration | **ARSceneManager**, **ARSceneEntity** |
 | Math | **ARVector3**, **ARQuaternion**, **ARMatrix4**, **ARPose** |
@@ -193,3 +194,14 @@ This contract is a rigid local-frame transform. It does not itself convert
 WGS84 latitude/longitude/altitude, perform datum conversion, or assert that two
 independent AR sessions share a common world frame. Those conversions require
 an explicit, validated adapter and uncertainty model.
+
+
+## Normalized tracking lifecycle
+
+ARTrackingSnapshot is an additive provider-neutral lifecycle contract. It preserves the existing ARTrackingState camera/plane wire format while normalizing richer states such as lost tracking, relocalization, unavailable hardware and provider errors. Unknown serialized states fail closed to unavailable/unknown; opaque provider reason codes are retained for diagnostics.
+
+Use ARTrackingSnapshot.fromLegacy(...) to adapt existing camera tracking events. Native ARCore, ARKit and WebXR adapters still need to map their own provider callbacks into this contract; this Dart model does not claim those native mappings have been wired.
+
+A transition back to tracking after any degraded/unavailable state produces an ARTrackingRecovery requiring anchor revalidation and fresh hit tests. The engine does not automatically revive anchors, restore manipulation gestures or resume placement. The host must explicitly complete each required check and apply its own user-confirmation policy.
+
+ARFeatureAvailability adds a tri-state representation for capability normalization: supported, unsupported or unknown. Existing ARCapabilities booleans and platform payloads are unchanged for backward compatibility. When an adapter cannot independently probe an optional feature, it should report unknown at its adapter boundary rather than infer support from general AR availability.
