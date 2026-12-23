@@ -205,3 +205,12 @@ Use ARTrackingSnapshot.fromLegacy(...) to adapt existing camera tracking events.
 A transition back to tracking after any degraded/unavailable state produces an ARTrackingRecovery requiring anchor revalidation and fresh hit tests. The engine does not automatically revive anchors, restore manipulation gestures or resume placement. The host must explicitly complete each required check and apply its own user-confirmation policy.
 
 ARFeatureAvailability adds a tri-state representation for capability normalization: supported, unsupported or unknown. Existing ARCapabilities booleans and platform payloads are unchanged for backward compatibility. When an adapter cannot independently probe an optional feature, it should report unknown at its adapter boundary rather than infer support from general AR availability.
+
+
+## Provider-scoped anchor lifecycle
+
+ARAnchorLifecycle adds a versioned reference around the existing ARAnchor model without changing its native event or serialization contract. It separates the stable application ID from the provider-scoped native anchor ID, and records provider, originating session, coordinate frame, persistence scope, lifecycle status, observation/creation times, optional expiry, pose and spatial-confidence evidence.
+
+Persistence scope is a declaration of provider capability, not a portability guarantee. A provider anchor ID must never be treated as globally unique or portable without a provider-supported shared-cloud/geospatial contract. Session-only anchors are rejected when assessed against a different expected session.
+
+Use assessUsability(...) before precision-sensitive interaction. It fails closed for expired or inactive anchors, provider/session mismatch, lost or stale tracking, missing/stale confidence, unknown uncertainty, or uncertainty above caller-supplied limits. Thresholds are use-case policy; this value object does not replace backend visibility/authorization. No native adapter, persistent store, or app placement flow is wired by this model yet.
