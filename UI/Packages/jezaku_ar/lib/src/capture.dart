@@ -146,6 +146,7 @@ class JejakuARCaptureManager {
       if (bytes == null) {
         return JejakuARSnapshotCapture(
           capturedAt: timestamp,
+          spatialMetadata: spatialMetadata,
           failureReason: JejakuARSnapshotFailureReason.unavailable,
         );
       }
@@ -157,6 +158,7 @@ class JejakuARCaptureManager {
     } on Object catch (error) {
       return JejakuARSnapshotCapture(
         capturedAt: timestamp,
+        spatialMetadata: spatialMetadata,
         failureReason: JejakuARSnapshotFailureReason.nativeError,
         error: error,
       );
