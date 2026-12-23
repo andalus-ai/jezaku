@@ -30,6 +30,7 @@ enum ARAnchorUsabilityReason {
   usable,
   notTracking,
   trackingNotFresh,
+  anchorObservationStale,
   anchorNotActive,
   confidenceUnavailable,
   confidenceNotGood,
@@ -113,6 +114,7 @@ class ARAnchorLifecycle {
   ARAnchorUsability assessUsability({
     required DateTime now,
     required Duration maxTrackingFrameAge,
+    Duration maxAnchorAge = const Duration(seconds: 30),
     required Duration maxConfidenceAge,
     required double maxHorizontalUncertaintyMeters,
     required double maxVerticalUncertaintyMeters,
@@ -132,6 +134,15 @@ class ARAnchorLifecycle {
         expectedSessionId != null &&
         expectedSessionId != sessionId) {
       return const ARAnchorUsability(ARAnchorUsabilityReason.sessionMismatch);
+    }
+    if (tracking.provider != null && tracking.provider != provider) {
+      return const ARAnchorUsability(ARAnchorUsabilityReason.providerMismatch);
+    }
+    final anchorAge = instant.difference(observedAt);
+    if (anchorAge.isNegative || anchorAge > maxAnchorAge) {
+      return const ARAnchorUsability(
+        ARAnchorUsabilityReason.anchorObservationStale,
+      );
     }
     if (status != ARAnchorLifecycleStatus.tracking) {
       return const ARAnchorUsability(ARAnchorUsabilityReason.anchorNotActive);
