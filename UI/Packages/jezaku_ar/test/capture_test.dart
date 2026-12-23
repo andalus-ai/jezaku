@@ -32,11 +32,20 @@ void main() {
     );
     final capturedAt = DateTime.utc(2026, 5, 30, 12);
 
-    final snapshot = await manager.captureSnapshot(capturedAt: capturedAt);
+    final metadata = JejakuSpatialCaptureMetadata(
+      observedAt: capturedAt,
+      source: 'gps',
+      horizontalUncertaintyMeters: 2.5,
+    );
+    final snapshot = await manager.captureSnapshot(
+      capturedAt: capturedAt,
+      spatialMetadata: metadata,
+    );
 
     expect(snapshot.succeeded, isTrue);
     expect(snapshot.bytes?.toList(), [7, 8, 9]);
     expect(snapshot.capturedAt, capturedAt);
+    expect(snapshot.spatialMetadata, metadata);
     expect(platform.firstSnapshotCompleted.isCompleted, isTrue);
 
     await manager.dispose();
