@@ -1,5 +1,4 @@
 import 'ar_pose.dart';
-import 'ar_quaternion.dart';
 import 'ar_vector3.dart';
 
 /// Stable identifier for a spatial coordinate frame.

@@ -230,9 +230,17 @@ void main() {
         ),
         throwsArgumentError,
       );
+      // The helper creates the anchor one minute before `now`, so expiry must
+      // be strictly later than that instant.
+      final createdAt = now.subtract(const Duration(minutes: 1));
+      expect(() => anchor(expiresAt: createdAt), throwsArgumentError);
       expect(
-        () => anchor(expiresAt: now.subtract(const Duration(seconds: 1))),
+        () => anchor(expiresAt: createdAt.subtract(const Duration(seconds: 1))),
         throwsArgumentError,
+      );
+      expect(
+        anchor(expiresAt: createdAt.add(const Duration(seconds: 1))).expiresAt,
+        isNotNull,
       );
     });
   });
