@@ -46,6 +46,7 @@ void main() {
         'enabled': true,
         'tracking': true,
         'earthState': 'ENABLED',
+        'provider': 'arcore',
         'pose': <String, Object?>{
           'latitude': -6.2,
           'longitude': 106.8,
@@ -60,9 +61,30 @@ void main() {
       expect(status.isEnabled, isTrue);
       expect(status.isTracking, isTrue);
       expect(status.earthState, 'ENABLED');
+      expect(status.provider, 'arcore');
       expect(status.pose?.latitude, -6.2);
       expect(status.pose?.horizontalAccuracyMeters, 1.5);
       expect(status.pose?.headingAccuracyDegrees, 0.8);
+    });
+
+    test('parses qualitative provider diagnostics without inventing a pose', () {
+      final status = ARGeospatialStatus.fromMap(<String, Object?>{
+        'enabled': true,
+        'tracking': true,
+        'provider': 'arkit',
+        'earthState': 'ARKIT_localized',
+        'nativeState': 'localized',
+        'nativeAccuracy': 'high',
+        'nativeReason': 'none',
+        'pose': null,
+      });
+
+      expect(status.isTracking, isTrue);
+      expect(status.pose, isNull);
+      expect(status.provider, 'arkit');
+      expect(status.nativeAccuracy, 'high');
+      expect(status.nativeReason, 'none');
+      expect(ARGeospatialStatus.fromMap(status.toMap()), status);
     });
 
     test('parses a status without a pose', () {
