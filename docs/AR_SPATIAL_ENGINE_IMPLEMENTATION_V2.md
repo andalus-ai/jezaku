@@ -213,3 +213,15 @@ Diagnostics may include provider/version, capability flags, state transitions, t
 - Analyzer and tests pass for changed packages and app.
 - Physical-device checks are recorded separately from CI.
 - Documentation states exactly what is implemented versus proposed.
+
+
+### S4 — Capture accuracy and viewer policy (implemented contract slice)
+
+- Added `JejakuSpatialCaptureMetadata` to the existing product integration package `jezaku_ar`; it is not a second capture pipeline.
+- Metadata records observation time/source, coordinate frame, optional WGS84 location, horizontal/vertical uncertainty, altitude reference, heading reference, and magnetic-declination correction provenance.
+- Latitude/longitude are accepted only as a pair and only in the WGS84 frame. Heading must be normalized. Applied declination requires true-north output plus correction value, model and observation time, preventing an ambiguous second correction.
+- Precise coordinates and altitude are omitted from serialization by default; explicit opt-in is required. Uncertainty and provenance can be retained without precise coordinates.
+- Snapshot capture accepts optional metadata and carries it through the capture result without changing existing callers.
+- Accuracy presentation remains a consumer concern. It may communicate approximate/precise status and uncertainty from evidence, but must not grant visibility, access, publication or placement authorization. Existing frame visibility policy remains the only viewer visibility gate.
+- Tests were authored for round-trip, privacy-default serialization, coordinate-frame validation, declination provenance, uncertainty and heading validation. Execution and device validation remain pending.
+- Provider sensor acquisition, declination model computation, altitude datum conversion, viewer widgets and backend persistence are explicitly not implemented in this slice.
