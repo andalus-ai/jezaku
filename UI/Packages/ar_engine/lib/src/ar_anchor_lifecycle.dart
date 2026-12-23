@@ -57,9 +57,9 @@ class ARAnchorLifecycle {
     required this.frameId,
     required this.persistence,
     required this.status,
-    required this.createdAt,
-    required this.observedAt,
-    this.expiresAt,
+    required DateTime createdAt,
+    required DateTime observedAt,
+    DateTime? expiresAt,
     this.pose,
     this.confidence,
   })  : createdAt = createdAt.toUtc(),
@@ -70,8 +70,8 @@ class ARAnchorLifecycle {
     _requireText(providerAnchorId, 'providerAnchorId');
     _requireText(sessionId, 'sessionId');
     _requireText(frameId, 'frameId');
-    if (this.expiresAt != null &&
-        !this.expiresAt!.isAfter(this.createdAt)) {
+    final expiry = this.expiresAt;
+    if (expiry != null && !expiry.isAfter(this.createdAt)) {
       throw ArgumentError.value(
         expiresAt,
         'expiresAt',
