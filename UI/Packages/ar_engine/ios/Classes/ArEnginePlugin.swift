@@ -761,15 +761,24 @@ class ARKitSession: NSObject, ARSessionDelegate {
                 "pose": NSNull()
             ]
         }
-        let status = frame.geoTrackingStatus
+        guard let status = frame.geoTrackingStatus else {
+            return [
+                "provider": "arkit",
+                "enabled": true,
+                "tracking": false,
+                "earthState": "INITIALIZING",
+                "nativeState": "initializing",
+                "pose": NSNull()
+            ]
+        }
         let state = String(describing: status.state)
         let accuracy = String(describing: status.accuracy)
-        let reason = String(describing: status.reason)
+        let reason = String(describing: status.stateReason)
         return [
             "provider": "arkit",
             "enabled": true,
             "tracking": status.state == .localized,
-            "earthState": "ARKIT_\\(state)",
+            "earthState": "ARKIT_\(state)",
             "nativeState": state,
             "nativeAccuracy": accuracy,
             "nativeReason": reason,
