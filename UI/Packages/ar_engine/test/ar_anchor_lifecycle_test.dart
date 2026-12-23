@@ -27,6 +27,7 @@ void main() {
     ARAnchorLifecycleStatus status = ARAnchorLifecycleStatus.tracking,
     ARSpatialConfidence? confidence,
     DateTime? expiresAt,
+    DateTime? observedAt,
   }) =>
       ARAnchorLifecycle(
         id: 'jezaku-anchor-1',
@@ -37,7 +38,7 @@ void main() {
         persistence: persistence,
         status: status,
         createdAt: now.subtract(const Duration(minutes: 1)),
-        observedAt: now,
+        observedAt: observedAt ?? now,
         expiresAt: expiresAt,
         confidence: confidence ?? goodConfidence(now),
       );
@@ -138,6 +139,28 @@ void main() {
           tracking: trackingAt(now.subtract(const Duration(seconds: 10))),
         ).reason,
         ARAnchorUsabilityReason.trackingNotFresh,
+      );
+    });
+
+    test('rejects stale anchor observations and provider mismatch', () {
+      expect(
+        assess(
+          anchor(observedAt: now.subtract(const Duration(minutes: 2))),
+        ).reason,
+        ARAnchorUsabilityReason.anchorObservationStale,
+      );
+      expect(
+        assess(
+          anchor(),
+          tracking: ARTrackingSnapshot(
+            phase: ARTrackingPhase.tracking,
+            reason: ARTrackingReason.none,
+            observedAt: now,
+            lastFrameAt: now,
+            provider: 'arkit',
+          ),
+        ).reason,
+        ARAnchorUsabilityReason.providerMismatch,
       );
     });
 
