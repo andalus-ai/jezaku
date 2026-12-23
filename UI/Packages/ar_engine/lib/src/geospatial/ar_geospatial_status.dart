@@ -200,7 +200,14 @@ class ARGeospatialStatus {
   final String? nativeReason;
 
   /// Whether the native service reports an authorization failure.
-  bool get isNotAuthorized => earthState == 'ERROR_NOT_AUTHORIZED';
+  bool get isNotAuthorized =>
+      earthState == 'ERROR_NOT_AUTHORIZED' ||
+      (nativeReason?.toLowerCase().contains('needlocationpermissions') ??
+          false);
+
+  /// Whether ARKit reports that GeoTracking imagery is unavailable here.
+  bool get isUnavailableAtLocation =>
+      nativeReason?.toLowerCase().contains('notavailableatlocation') ?? false;
 
   Map<String, dynamic> toMap() => <String, dynamic>{
         'enabled': isEnabled,
@@ -227,5 +234,14 @@ class ARGeospatialStatus {
   }
 
   @override
-  int get hashCode => Object.hash(isEnabled, isTracking, earthState, pose, provider, nativeState, nativeAccuracy, nativeReason);
+  int get hashCode => Object.hash(
+        isEnabled,
+        isTracking,
+        earthState,
+        pose,
+        provider,
+        nativeState,
+        nativeAccuracy,
+        nativeReason,
+      );
 }
