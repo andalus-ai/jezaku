@@ -235,4 +235,5 @@ Diagnostics may include provider/version, capability flags, state transitions, t
 - ARKit's qualitative accuracy category is not converted to invented numeric uncertainty. Its geospatial pose remains null in this status contract.
 - Jezaku placement policy distinguishes localized-but-not-quantified from still-localizing and remains approximate. It does not promote qualitative provider labels to precise placement.
 - Dart tests were authored for provider parsing, serialization and fail-closed placement. Native iOS/Android builds, Dart test execution and physical-device validation remain outstanding.
-- GPS/compass sensor fusion, magnetic-declination computation, altitude datum conversion and numeric ARKit uncertainty calibration remain separate follow-up work.
+- GPS/compass sensor fusion, altitude datum conversion and numeric ARKit uncertainty calibration remain separate follow-up work.
+- Magnetic-declination computation: `ARMagneticDeclinationModel` (offline WMM2025, fail-closed outside its validity window and at high latitudes) is delivered in `ar_engine`; it is not yet wired into capture or the viewer. Which north each platform compass reports is unverified and is device check ACC-08.
