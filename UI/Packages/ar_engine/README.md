@@ -225,3 +225,14 @@ Use assessUsability(...) before precision-sensitive interaction. It fails closed
 - `provider`, `nativeState`, `nativeAccuracy` and `nativeReason` are optional for backward compatibility. Unknown/missing fields remain unknown.
 
 Consumers must not compare provider accuracy labels as if they were equivalent numeric thresholds. A localized ARKit session with a qualitative accuracy band is useful status, but it does not satisfy numeric precision-sensitive placement policy by itself.
+
+## Magnetic declination (WMM 2025)
+
+`ARMagneticDeclinationModel.wmm2025.estimate(latitude:, longitude:, at:)` returns an `ARMagneticDeclination` computed offline from the NOAA/BGS World Magnetic Model 2025 coefficients bundled in `lib/src/geospatial/ar_wmm2025_coefficients.dart`.
+
+- `degrees` is the angle from true north to magnetic north, positive east: `true heading = magnetic heading + declination` (`toTrueHeading` / `toMagneticHeading` wrap into [0, 360)).
+- The result carries its provenance (`model`, `modelEpoch`, `decimalYear`), the horizontal field intensity, a model uncertainty in degrees (WMM2025 error model; it does **not** include the phone's compass error) and a quality zone. Only `nominal` (H ≥ 6000 nT) is `isUsable`; `caution` and `blackout` (high latitudes) are reported but must not be applied to a heading.
+- It fails closed: the method returns `null` outside the model's 2025.0–2030.0 validity window, for non-finite or out-of-range input, and within 0.1° of a geographic pole. A caller must then keep the heading uncorrected and record that.
+- The model is not wired into capture or the viewer yet. It does not know which north a platform compass reports; that is a per-platform fact to verify on devices (see `docs/AR_PLACEMENT_ACCURACY.md`, ACC-08) before any heading is corrected. Never apply it to a heading whose reference is unknown or already true north.
+- Replacing the model (for example when 2030 arrives) means regenerating the coefficient file and updating `ARMagneticDeclinationModel`; tests compare against values produced by an independent implementation (`pygeomag`) from the same coefficient file.
+

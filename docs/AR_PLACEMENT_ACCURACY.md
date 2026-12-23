@@ -77,7 +77,7 @@ Target for a frame hung outdoors in open sky, once the slices below are in:
 |---|---|---|
 | A | Capture settles: waits up to 3 s for the GPS to reach 3 m, averages only fixes that agree, keeps the best accuracy; samples the compass (circular mean, spike rejection, spread) and averages the accelerometer; records vertical accuracy and heading spread; "compass is swinging" guidance | this change |
 | B | Persist and sync the new fields (`altitudeAccuracyMeters`, `headingSpreadDegrees`, heading reference) in `AnchorCaptureMetadata`, the sync payload, the memory backend and the AR diagnostics export | B1 (app: metadata, on-device store, local sync payload) done; B2 (memory service, frame upload) done; diagnostics export and heading reference remain |
-| C | True north: apply magnetic declination (World Magnetic Model) at capture and when the viewer reads its own compass; store which reference a heading uses so old frames are not corrected twice | planned |
+| C | True north: apply magnetic declination (World Magnetic Model) at capture and when the viewer reads its own compass; store which reference a heading uses so old frames are not corrected twice | C1 done: offline WMM2025 calculator in `ar_engine` (`ARMagneticDeclinationModel`), not wired in. C2 (capture records reference + declination; blocked on ACC-08), C3 (viewer) remain |
 | D | No demo coordinates in a published frame: block publish with a clear message when there is no device fix | done, see `AR_CAPTURE_LOCATION_GATE.md` |
 | E | Altitude policy: place relative to the viewer's or ground height instead of absolute GPS height unless vertical accuracy is good; show a hint when height is rough | planned |
 | F | Viewer: on-site rule and frame confidence use the combined uncertainty; draw the uncertainty on the map and in the AR HUD | planned |
@@ -162,3 +162,12 @@ edge whose compass bearing you can read off a map).
 - **ACC-04 Altitude.** Capture on the ground and on a floor above (known
   height difference). Compare. Expect an error of metres; this number sets the
   threshold in slice E.
+- **ACC-08 Which north does the compass report.** On one Android and one iOS
+  phone, in the same open spot, read the capture heading while facing a known
+  *true* bearing from a map, and note the difference (where you are, the
+  declination is shown by the diagnostics once slice C2 lands; until then use a
+  published value for your city). The difference equals the declination if the
+  platform reports magnetic north, and about zero if it reports true north.
+  Repeat with location permission denied on iOS: a platform that switches
+  between magnetic and true readings depending on location state is a hazard
+  for slice C2. Nothing about heading correction is wired until this is known.
