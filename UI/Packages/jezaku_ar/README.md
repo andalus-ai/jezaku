@@ -119,3 +119,14 @@ The wrapper accepts **ttlDays** from 0 through 365 and treats zero as no expiry 
 Eight test files cover capability planning, capture, cloud-anchor record serialization/host/resolve, local geospatial projection, model-cache preflight, memory scene placement/synchronization/rollback, placement-quality assessment and view projection. These are deterministic Dart tests; there are no ARCore/ARKit hardware tests, real backend persistence tests, Web builds or end-to-end network/device tests in this package.
 
 See the [ar_engine README](../ar_engine/README.md) and [UI package catalog](../../docs/package-catalog.md).
+
+
+## Spatial capture metadata (S4)
+
+**JejakuSpatialCaptureMetadata** adds typed, provider-neutral evidence to a snapshot: coordinate frame and optional WGS84 coordinates, horizontal/vertical uncertainty, altitude reference (ellipsoid, mean sea level, relative to origin, or unknown), heading reference, and magnetic-declination correction provenance. It is caller-supplied; this package does not claim to acquire or calibrate sensor values.
+
+Precise coordinates and altitude are omitted by default from `toMap()`. A caller must explicitly opt in with `includePreciseLocation: true` when a justified product workflow needs them. Accuracy evidence and provenance remain serializable without coordinates. Keep raw location out of logs and analytics, and apply retention/access policy at the app/backend boundary.
+
+Heading values must be normalized to [0, 360). If declination has already been applied, the metadata must identify true-north output, the correction value, model provenance and observation time. Unknown altitude datum remains unknown; do not silently interpret it as sea level. This metadata is descriptive evidence only: it does not authorize placement, publication, visibility or frame access.
+
+Snapshot capture accepts optional `spatialMetadata` and returns it alongside the bytes. Existing callers remain source-compatible. No platform sensor acquisition, magnetic model calculation, datum conversion, viewer UI or backend persistence is added by this slice.

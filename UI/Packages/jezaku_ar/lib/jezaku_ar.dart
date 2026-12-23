@@ -2,6 +2,7 @@ library jezaku_ar;
 
 export 'src/capabilities.dart';
 export 'src/capture.dart';
+export 'src/spatial_capture_metadata.dart';
 export 'src/cloud_anchor_persistence.dart';
 export 'src/geo_anchor.dart';
 export 'src/geo_projector.dart';

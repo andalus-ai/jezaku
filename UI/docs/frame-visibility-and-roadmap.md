@@ -104,3 +104,8 @@ Slices 5 and 6 and the frame persistence plan need decisions from the owner befo
 ## Validation still required
 
 Unit tests cover the rules and the policy. A physical-device pass is required before slice 3 is called done: walk away from a hung frame and back, with GPS only, and record the result in `ar-device-demo-lab.md`.
+
+
+## Spatial accuracy and visibility boundary (S4)
+
+Capture metadata and spatial confidence may be used to explain placement quality or show uncertainty to the viewer. They are not visibility rules. Do not hide, reveal, or authorize a frame based on a client-side accuracy label. Audience, moderation and physical-radius decisions continue to flow through `UI/jezaku/lib/features/ar_viewer/visibility/`; backend authorization remains authoritative. Missing or stale accuracy evidence should be described as unknown/approximate, not upgraded to precise.

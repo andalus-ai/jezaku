@@ -92,3 +92,8 @@ Source-level inspection covered each package's **pubspec.yaml**, public barrel, 
 The suites cover controller/widget lifecycle and capability resolution; fake-platform gates and cleanup; cache source handling, conditional revalidation, stale fallback, concurrency, integrity and pruning; and Jejaku memory scene, geospatial projection, placement quality, capture, cloud-record and model-preflight behavior.
 
 This audit did not run **dart format**, **flutter analyze**, **flutter test**, Web builds, native builds, or hardware/browser checks. No test or device validation is claimed as passed.
+
+
+### S4 spatial capture metadata addition
+
+The `jezaku_ar` package exports `JejakuSpatialCaptureMetadata` for capture-time coordinate frame, uncertainty, altitude datum, heading reference and magnetic-declination provenance. Exact coordinates and altitude are excluded by default from serialized metadata; callers must explicitly opt in. This is a product-level capture contract, not a sensor acquisition or authorization API.
