@@ -38,6 +38,9 @@ enum JejakuPlacementReason {
   /// Provider reports qualitative accuracy but no numeric uncertainty.
   nativeAccuracyNotQuantified,
 
+  /// ARKit has no localization imagery for the current location.
+  nativeUnavailableAtLocation,
+
   /// Horizontal position error is above the threshold.
   horizontalAccuracyTooLow,
 
@@ -86,6 +89,12 @@ class JejakuPlacementPolicy {
       return const JejakuGeospatialAssessment._(
         JejakuPlacementMode.approximate,
         JejakuPlacementReason.notAuthorized,
+      );
+    }
+    if (status.isUnavailableAtLocation) {
+      return const JejakuGeospatialAssessment._(
+        JejakuPlacementMode.approximate,
+        JejakuPlacementReason.nativeUnavailableAtLocation,
       );
     }
     if (status.earthState == 'ERROR_RESOURCE_EXHAUSTED' ||
@@ -220,9 +229,13 @@ class JejakuGeospatialAssessment {
             'precisely.';
       case JejakuPlacementReason.nativeAccuracyNotQuantified:
         final band = nativeAccuracy;
-        return 'Native GeoTracking is localized${band == null ? '' : ' ($band accuracy)'}, '
-            'but this provider does not expose numeric position and heading '
-            'uncertainty. Placement remains approximate.';
+        final suffix = band == null ? '' : ' ($band accuracy)';
+        return 'Native GeoTracking is localized$suffix, but this provider '
+            'does not expose numeric position and heading uncertainty. '
+            'Placement remains approximate.';
+      case JejakuPlacementReason.nativeUnavailableAtLocation:
+        return 'Native GeoTracking is unavailable at this location. '
+            'Placement remains approximate; try a supported outdoor area.';
       case JejakuPlacementReason.horizontalAccuracyTooLow:
         return 'Position is not accurate enough yet '
             '(±${pose?.horizontalAccuracyMeters?.toStringAsFixed(1)} m). '
