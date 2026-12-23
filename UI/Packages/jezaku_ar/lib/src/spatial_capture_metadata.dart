@@ -76,6 +76,7 @@ class JejakuSpatialCaptureMetadata {
     }
     if (declinationApplied &&
         (headingReference != JejakuCaptureHeadingReference.trueNorth ||
+            headingDegrees == null ||
             magneticDeclinationDegrees == null ||
             declinationModel == null ||
             declinationModel!.trim().isEmpty ||
