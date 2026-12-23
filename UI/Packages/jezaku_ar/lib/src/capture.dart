@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:ar_engine/ar_engine.dart';
 
 import 'capabilities.dart';
+import 'spatial_capture_metadata.dart';
 
 enum JejakuARSnapshotFailureReason {
   unsupported,
@@ -14,12 +15,14 @@ class JejakuARSnapshotCapture {
   const JejakuARSnapshotCapture({
     required this.capturedAt,
     this.bytes,
+    this.spatialMetadata,
     this.failureReason,
     this.error,
   });
 
   final DateTime capturedAt;
   final Uint8List? bytes;
+  final JejakuSpatialCaptureMetadata? spatialMetadata;
   final JejakuARSnapshotFailureReason? failureReason;
   final Object? error;
 
@@ -127,11 +130,13 @@ class JejakuARCaptureManager {
 
   Future<JejakuARSnapshotCapture> captureSnapshot({
     DateTime? capturedAt,
+    JejakuSpatialCaptureMetadata? spatialMetadata,
   }) async {
     final timestamp = (capturedAt ?? DateTime.now()).toUtc();
     if (!_capabilities.canCaptureSnapshots) {
       return JejakuARSnapshotCapture(
         capturedAt: timestamp,
+        spatialMetadata: spatialMetadata,
         failureReason: JejakuARSnapshotFailureReason.unsupported,
       );
     }
@@ -147,6 +152,7 @@ class JejakuARCaptureManager {
       return JejakuARSnapshotCapture(
         capturedAt: timestamp,
         bytes: bytes,
+        spatialMetadata: spatialMetadata,
       );
     } on Object catch (error) {
       return JejakuARSnapshotCapture(
