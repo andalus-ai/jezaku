@@ -129,6 +129,9 @@ Extensions request capabilities through host APIs. They never receive unrestrict
 - Added tri-state `ARFeatureAvailability` so adapter boundaries can distinguish supported, unsupported, and unknown without changing the existing `ARCapabilities` boolean wire contract.
 - Added focused lifecycle, serialization, stale/future-frame, recovery, and tri-state tests. Tests are authored; execution remains pending.
 - Native ARCore, ARKit, and WebXR event mapping and testkit capability fixtures are not part of this slice and remain required before S2 exit.
+- Added `ARAnchorLifecycle` as a versioned provider-scoped reference alongside the legacy `ARAnchor`, with stable application identity, native provider identity, session/frame scope, persistence declaration, lifecycle state, timestamps, optional expiry, pose and confidence evidence.
+- Added a fail-closed usability assessment for expiry, lifecycle, provider/session mismatch, tracking freshness, confidence freshness and caller-defined uncertainty limits. Missing uncertainty is never treated as zero.
+- Added round-trip and negative-path tests for the anchor lifecycle model. Tests are authored; execution remains pending. No native persistence, adapter mapping or app placement flow is wired yet.
 
 ### S0 — Contract and test baseline
 1. Inventory existing AR models and public exports in `ar_engine`, `jezaku_ar`, and `ar_engine_testkit`.
@@ -155,10 +158,10 @@ Exit: coordinate transformations are explicit and invalid transforms fail closed
 Exit: app can render honest initializing/limited/lost/relocalizing/unsupported states.
 
 ### S3 — Confidence and anchor lifecycle
-1. Add explicit uncertainty/provenance representation.
-2. Normalize anchor identity, provider scope, persistence and lifecycle.
-3. Suppress invalid or stale anchor interactions.
-4. Add recovery tests and migration adapters.
+1. Add explicit uncertainty/provenance representation. **Spatial confidence value object delivered in the earlier slice.**
+2. Normalize anchor identity, provider scope, persistence and lifecycle. **Provider-scoped lifecycle contract delivered.**
+3. Suppress invalid or stale anchor interactions. **Fail-closed usability assessment delivered as a reusable gate; application/native call-site integration remains.**
+4. Add recovery tests and migration adapters. **Anchor negative-path tests authored; integration with tracking recovery and legacy anchor event adapters remains.**
 
 Exit: no false-success anchor state; persistence claims match provider support.
 
