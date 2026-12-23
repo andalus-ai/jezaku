@@ -35,6 +35,7 @@ export 'src/ar_model_animation_info.dart';
 export 'src/ar_model_asset_validation.dart';
 export 'src/ar_node.dart';
 export 'src/ar_anchor.dart';
+export 'src/ar_anchor_lifecycle.dart';
 export 'src/ar_plane.dart';
 export 'src/ar_camera.dart';
 export 'src/ar_hit_test.dart';
