@@ -1334,6 +1334,7 @@ class ArCoreSession(
             val s = session ?: throw IllegalStateException("Session not initialised")
             if (s.config.geospatialMode != Config.GeospatialMode.ENABLED) {
                 return@synchronized mapOf(
+                    "provider" to "arcore",
                     "enabled" to false,
                     "tracking" to false,
                     "earthState" to null,
@@ -1342,6 +1343,7 @@ class ArCoreSession(
             }
             val earth = s.earth
                 ?: return@synchronized mapOf(
+                    "provider" to "arcore",
                     "enabled" to true,
                     "tracking" to false,
                     "earthState" to null,
@@ -1363,6 +1365,7 @@ class ArCoreSession(
                 null
             }
             mapOf(
+                "provider" to "arcore",
                 "enabled" to true,
                 "tracking" to tracking,
                 "earthState" to earth.earthState.name,
