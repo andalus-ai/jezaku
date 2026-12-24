@@ -49,8 +49,8 @@ void main() {
             'magnetometer': 'maybe',
             'accelerometer': true,
           },
-          'headingReference': 'trueNorth',
-          'calibrationPhase': 'calibrated',
+          'headingReference': 'unverified',
+          'calibrationPhase': 'not_measured',
         },
         fallbackObservedAt: observedAt,
       );
@@ -66,8 +66,8 @@ void main() {
       );
       // A native response cannot promote an unverified platform compass
       // reference or calibration based only on hardware availability.
-      expect(diagnostics.headingReference, ARHeadingReference.trueNorth);
-      expect(diagnostics.calibrationPhase, ARSensorCalibrationPhase.calibrated);
+      expect(diagnostics.headingReference, ARHeadingReference.unknown);
+      expect(diagnostics.calibrationPhase, ARSensorCalibrationPhase.unknown);
     });
 
     test('round-trips typed sensor states', () {
