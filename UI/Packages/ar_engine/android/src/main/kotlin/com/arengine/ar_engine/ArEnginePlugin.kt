@@ -12,6 +12,8 @@ import android.media.MediaMuxer
 import android.opengl.GLES30
 import android.opengl.GLSurfaceView
 import android.content.pm.PackageManager
+import android.hardware.Sensor
+import android.hardware.SensorManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -114,6 +116,7 @@ class ArEnginePlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
             "isARSupported"      -> handleIsARSupported(result)
             "getCapabilities"    -> handleGetCapabilities(result)
             "getRuntimeDiagnostics" -> handleRuntimeDiagnostics(result)
+            "getDeviceSensorDiagnostics" -> handleDeviceSensorDiagnostics(result)
             "initSession"        -> handleInitSession(call, result)
             "reconfigureSession" -> handleReconfigureSession(call, result)
             "pauseSession"       -> {
@@ -186,6 +189,35 @@ class ArEnginePlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
             "getDesktopTextureId"-> result.success(null)   // Android uses PlatformView, not texture
             else                 -> result.notImplemented()
         }
+    }
+
+    private fun handleDeviceSensorDiagnostics(result: Result) {
+        val manager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        fun availability(type: Int): String = when {
+            manager == null -> "unknown"
+            manager.getDefaultSensor(type) != null -> "available"
+            else -> "unavailable"
+        }
+        result.success(
+            mapOf(
+                "provider" to "arcore",
+                "observedAtEpochMillis" to System.currentTimeMillis(),
+                "sensors" to mapOf(
+                    "accelerometer" to availability(Sensor.TYPE_ACCELEROMETER),
+                    "gyroscope" to availability(Sensor.TYPE_GYROSCOPE),
+                    "magnetometer" to availability(Sensor.TYPE_MAGNETIC_FIELD),
+                    "rotationVector" to availability(Sensor.TYPE_ROTATION_VECTOR),
+                    "gameRotationVector" to availability(Sensor.TYPE_GAME_ROTATION_VECTOR),
+                    "relativeAltimeter" to "unknown",
+                    "deviceMotion" to "unknown",
+                    "locationHeading" to "unknown",
+                ),
+                // Hardware enumeration cannot establish which north a compass
+                // API reports or whether the live sensor is calibrated.
+                "headingReference" to "unknown",
+                "calibrationPhase" to "unknown",
+            ),
+        )
     }
 
     private fun handleEncodeRecording(call: MethodCall, result: Result) {
