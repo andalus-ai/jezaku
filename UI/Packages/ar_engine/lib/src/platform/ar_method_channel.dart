@@ -62,8 +62,7 @@ class ArEngineMethodChannel extends ArEnginePlatform {
       .map((event) => ARSensorObservation.fromMap(event as Map<dynamic, dynamic>))
       .where((sample) => sample != null && sample.hasFiniteValues)
       .cast<ARSensorObservation>()
-      .handleError(_logError)
-      .asBroadcastStream();
+      .handleError(_logError);
 
   late final Stream<double> _lightStream = _lgtCh
       .receiveBroadcastStream()
