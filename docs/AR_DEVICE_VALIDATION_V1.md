@@ -204,3 +204,12 @@ Use the physical-device findings to select the next code changes. Expected candi
 5. Evaluate relocalization and map recovery using recorded real-device sequences.
 
 Do not start loop closure or advanced map optimization solely because they appear on a roadmap. First establish repeatable real-device evidence that the current tracking pipeline is the limiting factor.
+
+### SEN-06 — Live motion stream lifecycle and units
+
+- On Android and iOS, subscribe to ARController.onSensorObservation and confirm accelerometer, gyroscope and magnetometer samples arrive when the corresponding hardware is available.
+- Confirm accelerometer values use m/s², gyroscope values use rad/s, and magnetometer values use µT; compare axis signs/orientation with a controlled device movement before any fusion.
+- Confirm sample timestamps are monotonic at the native source and UTC observation times are plausible; do not compare native monotonic timestamps across devices or boots.
+- Cancel the subscription and verify native updates stop. Background/pause the AR session and verify samples stop; resume and verify an active subscription resumes.
+- Record device model, OS version, app SHA, sensor availability and observed rate. Do not record raw sample histories in issue reports unless a separately approved test purpose requires them.
+- This check does not establish compass north reference. Complete ACC-08 independently before enabling magnetic-to-true correction.
