@@ -20,6 +20,7 @@ import CoreMotion
     private var anchorChannel: FlutterEventChannel!
     private var lightChannel:  FlutterEventChannel!
     private var sensorObservationChannel: FlutterEventChannel!
+    private let sensorObservationStreamHandler = ARSensorObservationStreamHandler()
 
     private var arSession: ARKitSession?
     private var assetKeyResolver: ((String) -> String)?
@@ -103,12 +104,16 @@ import CoreMotion
             }
 
         case "pauseSession":
+            sensorObservationStreamHandler.pause()
             arSession?.pause(); result(nil)
 
         case "resumeSession":
-            arSession?.resume(); result(nil)
+            arSession?.resume()
+            sensorObservationStreamHandler.resume()
+            result(nil)
 
         case "destroySession":
+            sensorObservationStreamHandler.pause()
             arSession?.destroy()
             arSession = nil
             ARMetalViewFactory.activeSession = nil
@@ -1626,6 +1631,12 @@ private final class ARSensorObservationStreamHandler: NSObject, FlutterStreamHan
         motion.gyroUpdateInterval = interval
         motion.magnetometerUpdateInterval = interval
 
+        startUpdates()
+        return nil
+    }
+
+    private func startUpdates() {
+        guard sink != nil else { return }
         if motion.isAccelerometerAvailable {
             motion.startAccelerometerUpdates(to: .main) { [weak self] data, _ in
                 guard let self = self, let value = data?.acceleration else { return }
@@ -1645,28 +1656,28 @@ private final class ARSensorObservationStreamHandler: NSObject, FlutterStreamHan
         if motion.isMagnetometerAvailable {
             motion.startMagnetometerUpdates(to: .main) { [weak self] data, _ in
                 guard let self = self, let value = data?.magneticField else { return }
-                let accuracy: String
-                switch value.accuracy {
-                case .uncalibrated: accuracy = "unreliable"
-                case .low: accuracy = "low"
-                case .medium: accuracy = "medium"
-                case .high: accuracy = "high"
-                @unknown default: accuracy = "unknown"
-                }
                 self.emit(kind: "magnetometer", unit: "microtesla",
-                          x: value.field.x, y: value.field.y, z: value.field.z,
-                          accuracy: accuracy, timestamp: data?.timestamp)
+                          x: value.x, y: value.y, z: value.z,
+                          accuracy: "unknown", timestamp: data?.timestamp)
             }
         }
         return nil
     }
 
     func onCancel(withArguments arguments: Any?) -> FlutterError? {
+        sink = nil
+        stopUpdates()
+        return nil
+    }
+
+    func pause() { stopUpdates() }
+
+    func resume() { startUpdates() }
+
+    private func stopUpdates() {
         motion.stopAccelerometerUpdates()
         motion.stopGyroUpdates()
         motion.stopMagnetometerUpdates()
-        sink = nil
-        return nil
     }
 
     private func emit(kind: String, unit: String, x: Double, y: Double, z: Double,
