@@ -192,6 +192,7 @@ class ArEnginePlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
+        sensorObservationStreamHandler?.pause()
         sensorObservationEventChannel.setStreamHandler(null)
         activePlatformView?.pauseRendering()
         arSession?.close()
