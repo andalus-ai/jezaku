@@ -77,8 +77,17 @@ private class DeviceSensorObservationStreamHandler(
     }
 
     override fun onCancel(arguments: Any?) {
-        sensorManager?.unregisterListener(this)
+        pause()
         sink = null
+    }
+
+    fun pause() { sensorManager?.unregisterListener(this) }
+
+    fun resume() {
+        if (sink == null) return
+        val manager = sensorManager ?: return
+        listOf(Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_GYROSCOPE, Sensor.TYPE_MAGNETIC_FIELD)
+            .forEach { type -> manager.getDefaultSensor(type)?.let { manager.registerListener(this, it, 33_333, handler) } }
     }
 
     override fun onSensorChanged(event: android.hardware.SensorEvent?) {
@@ -136,6 +145,7 @@ class ArEnginePlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
     private lateinit var anchorEventChannel: EventChannel
     private lateinit var lightEventChannel: EventChannel
     private lateinit var sensorObservationEventChannel: EventChannel
+    private var sensorObservationStreamHandler: DeviceSensorObservationStreamHandler? = null
 
     private var arSession: ArCoreSession? = null
     @Volatile private var activePlatformView: ARPlatformView? = null
@@ -157,9 +167,8 @@ class ArEnginePlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
             flutterBinding.binaryMessenger,
             "com.arengine/sensor_observation_stream",
         )
-        sensorObservationEventChannel.setStreamHandler(
-            DeviceSensorObservationStreamHandler(context, mainHandler),
-        )
+        sensorObservationStreamHandler = DeviceSensorObservationStreamHandler(context, mainHandler)
+        sensorObservationEventChannel.setStreamHandler(sensorObservationStreamHandler)
 
         // Register the platform view factory
         flutterBinding.platformViewRegistry.registerViewFactory(
@@ -199,6 +208,7 @@ class ArEnginePlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
             "initSession"        -> handleInitSession(call, result)
             "reconfigureSession" -> handleReconfigureSession(call, result)
             "pauseSession"       -> {
+                sensorObservationStreamHandler?.pause()
                 activePlatformView?.pauseRendering()
                 arSession?.pause()
                 result.success(null)
@@ -228,6 +238,7 @@ class ArEnginePlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
                     coreSession.resume()
                     activePlatformView?.resumeRendering()
                     activePlatformView?.resumeSessionWhenReady()
+                    sensorObservationStreamHandler?.resume()
                     result.success(null)
                 } catch (e: SecurityException) {
                     coreSession.pause()
@@ -246,6 +257,7 @@ class ArEnginePlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
                 }
             }
             "destroySession"     -> {
+                sensorObservationStreamHandler?.pause()
                 activePlatformView?.pauseRendering()
                 arSession?.softDestroy()
                 result.success(null)
