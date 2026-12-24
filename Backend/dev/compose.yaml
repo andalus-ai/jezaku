@@ -1,0 +1,31 @@
+# Local PostgreSQL for the services that persist data. Development only: fixed credentials, bound to localhost.
+#
+#   docker compose -f Backend/dev/compose.yaml up -d
+#
+# Then start a service with its database switched on, for example the memory service:
+#
+#   cd Backend/memory
+#   JEZAKU_MEMORY_DB_ENABLED=true mvn quarkus:dev
+#
+# The defaults of the memory service already point at jdbc:postgresql://localhost:5432/jezaku_memory with
+# user and password "jezaku", which is what this file creates. Remove the data with `docker compose down -v`.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: jezaku
+      POSTGRES_PASSWORD: jezaku
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - jezaku-postgres:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jezaku -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  jezaku-postgres:
