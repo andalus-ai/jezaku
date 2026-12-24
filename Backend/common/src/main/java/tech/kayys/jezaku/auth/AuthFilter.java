@@ -1,5 +1,6 @@
 package tech.kayys.jezaku.auth;
 
+import io.quarkus.runtime.LaunchMode;
 import jakarta.annotation.Priority;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotAuthorizedException;
@@ -18,8 +19,9 @@ import java.util.Optional;
 /**
  * Authenticates callers from a {@code Authorization: Bearer} access token issued by the identity service.
  *
- * <p>With {@code jezaku.auth.required=false} (the default for dev and test) a valid token is still honoured but
- * anonymous requests pass, so existing clients keep working. Production sets it to {@code true}.
+ * <p>A production launch requires a valid token by default. Development and test launches, and a service started
+ * with {@code jezaku.demo-mode=true}, let anonymous requests pass (a valid token is still honoured), and an explicit
+ * {@code jezaku.auth.required} overrides all of that; see {@link DemoMode}.
  */
 @Provider
 @Priority(Priorities.AUTHENTICATION)
@@ -27,8 +29,11 @@ public class AuthFilter implements ContainerRequestFilter {
     public static final String USER_PROPERTY = "jezaku.auth.user";
     public static final String SERVICE_PROPERTY = "jezaku.auth.service";
 
-    @ConfigProperty(name = "jezaku.auth.required", defaultValue = "false")
-    boolean required;
+    @ConfigProperty(name = "jezaku.auth.required")
+    Optional<Boolean> required;
+
+    @ConfigProperty(name = DemoMode.PROPERTY, defaultValue = "false")
+    boolean demoMode;
 
     @ConfigProperty(name = "jezaku.auth.jwt-secret")
     Optional<String> secret;
@@ -72,7 +77,9 @@ public class AuthFilter implements ContainerRequestFilter {
     private AuthPolicy policy() {
         AuthPolicy current = policy;
         if (current == null) {
-            current = new AuthPolicy(required, secret.orElse(null), serviceSecret.orElse(null), parseRules(publicRules.orElse("")));
+            current = new AuthPolicy(
+                    DemoMode.authRequired(required, LaunchMode.current(), demoMode),
+                    secret.orElse(null), serviceSecret.orElse(null), parseRules(publicRules.orElse("")));
             policy = current;
         }
         return current;
