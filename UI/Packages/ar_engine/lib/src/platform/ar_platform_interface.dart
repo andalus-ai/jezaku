@@ -6,6 +6,7 @@ import '../animation/ar_model_animation_controller.dart';
 import '../ar_anchor.dart';
 import '../ar_camera.dart';
 import '../ar_capabilities.dart';
+import '../ar_device_sensor_diagnostics.dart';
 import '../ar_controller.dart';
 import '../ar_hit_test.dart';
 import '../ar_model_animation_info.dart';
@@ -100,7 +101,7 @@ abstract class ArEnginePlatform extends PlatformInterface {
   /// on the current backend/session/frame.
   Future<double?> sampleDepth(double x, double y) async => null;
 
-  /// Returns backend-specific runtime diagnostics for debugging and app health.
+  /// Returns a privacy-minimized snapshot of native sensor hardware availability.\n  /// Hardware presence does not imply active samples, permission, calibration,\n  /// or a verified compass north reference. Older backends return unknown.\n  Future<ARDeviceSensorDiagnostics> getDeviceSensorDiagnostics() async =>\n      ARDeviceSensorDiagnostics(\n        provider: 'unknown',\n        observedAt: DateTime.now().toUtc(),\n      );\n\n  /// Returns backend-specific runtime diagnostics for debugging and app health.
   ///
   /// Backends may publish renderer counters, loader status, cache sizes, recent
   /// errors, or other JSON-friendly values. The default empty result keeps older
