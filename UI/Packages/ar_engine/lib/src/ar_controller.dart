@@ -5,6 +5,7 @@ import 'animation/ar_model_animation_controller.dart';
 import 'ar_anchor.dart';
 import 'ar_camera.dart';
 import 'ar_capabilities.dart';
+import 'ar_device_sensor_diagnostics.dart';
 import 'ar_hit_test.dart';
 import 'ar_model_animation_info.dart';
 import 'ar_model_asset.dart';
@@ -354,7 +355,7 @@ class ARController {
     return result;
   }
 
-  /// Returns backend-specific renderer diagnostics for the active AR session.
+  /// Returns native sensor availability without starting sensor streams.\n  /// Availability is not a calibration or accuracy guarantee.\n  Future<ARDeviceSensorDiagnostics> deviceSensorDiagnostics() async {\n    final epoch = _activeEpoch();\n    final diagnostics = await _platform.getDeviceSensorDiagnostics();\n    _ensureActiveEpoch(epoch);\n    return diagnostics;\n  }\n\n  /// Returns backend-specific renderer diagnostics for the active AR session.
   ///
   /// Web publishes Three.js availability, model-loader outcomes, fallback usage,
   /// and texture cache counters. Native backends publish session, camera-frame,
