@@ -173,7 +173,14 @@ class ARController {
   static Future<ARCapabilities> queryCapabilities() =>
       ArEnginePlatform.instance.getCapabilities();
 
-  /// Query native sensor hardware availability without creating an AR session.\n  ///\n  /// This is a hardware/API presence probe only; it does not start sensor\n  /// streams, request permissions, or establish calibration or north reference.\n  static Future<ARDeviceSensorDiagnostics> queryDeviceSensorDiagnostics() =>\n      ArEnginePlatform.instance.getDeviceSensorDiagnostics();\n\n  /// Resolve a requested session config against the current platform.
+  /// Query native sensor hardware availability without creating an AR session.
+  ///
+  /// This is a hardware/API presence probe only; it does not start sensor
+  /// streams, request permissions, or establish calibration or north reference.
+  static Future<ARDeviceSensorDiagnostics> queryDeviceSensorDiagnostics() =>
+      ArEnginePlatform.instance.getDeviceSensorDiagnostics();
+
+  /// Resolve a requested session config against the current platform.
   static Future<ARSessionConfigResolution> resolveSessionConfig(
     ARSessionConfig config,
   ) async {
@@ -355,7 +362,16 @@ class ARController {
     return result;
   }
 
-  /// Returns native sensor availability without starting sensor streams.\n  /// Availability is not a calibration or accuracy guarantee.\n  Future<ARDeviceSensorDiagnostics> deviceSensorDiagnostics() async {\n    final epoch = _activeEpoch();\n    final diagnostics = await _platform.getDeviceSensorDiagnostics();\n    _ensureActiveEpoch(epoch);\n    return diagnostics;\n  }\n\n  /// Returns backend-specific renderer diagnostics for the active AR session.
+  /// Returns native sensor availability without starting sensor streams.
+  /// Availability is not a calibration or accuracy guarantee.
+  Future<ARDeviceSensorDiagnostics> deviceSensorDiagnostics() async {
+    final epoch = _activeEpoch();
+    final diagnostics = await _platform.getDeviceSensorDiagnostics();
+    _ensureActiveEpoch(epoch);
+    return diagnostics;
+  }
+
+  /// Returns backend-specific renderer diagnostics for the active AR session.
   ///
   /// Web publishes Three.js availability, model-loader outcomes, fallback usage,
   /// and texture cache counters. Native backends publish session, camera-frame,
