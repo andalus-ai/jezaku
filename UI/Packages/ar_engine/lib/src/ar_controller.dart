@@ -6,6 +6,7 @@ import 'ar_anchor.dart';
 import 'ar_camera.dart';
 import 'ar_capabilities.dart';
 import 'ar_device_sensor_diagnostics.dart';
+import 'ar_sensor_observation.dart';
 import 'ar_hit_test.dart';
 import 'ar_model_animation_info.dart';
 import 'ar_model_asset.dart';
@@ -361,6 +362,12 @@ class ARController {
     _ensureActiveEpoch(epoch);
     return result;
   }
+
+  /// Live, ephemeral accelerometer/gyroscope/magnetometer observations.
+  /// The caller owns each subscription and must cancel it when no longer needed.
+  /// Samples are not retained by the controller or written to storage.
+  Stream<ARSensorObservation> get onSensorObservation =>
+      _platform.sensorObservationStream;
 
   /// Returns native sensor availability without starting sensor streams.
   /// Availability is not a calibration or accuracy guarantee.
