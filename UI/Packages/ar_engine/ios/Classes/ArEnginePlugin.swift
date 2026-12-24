@@ -19,6 +19,7 @@ import CoreMotion
     private var planeChannel:  FlutterEventChannel!
     private var anchorChannel: FlutterEventChannel!
     private var lightChannel:  FlutterEventChannel!
+    private var sensorObservationChannel: FlutterEventChannel!
 
     private var arSession: ARKitSession?
     private var assetKeyResolver: ((String) -> String)?
@@ -1608,5 +1609,78 @@ class ARMetalViewFactory: NSObject, FlutterPlatformViewFactory {
         } else {
             view.detachSharedSession()
         }
+    }
+}
+
+
+/// Streams ephemeral motion samples only while a Dart listener is attached.
+/// No background updates, location collection, sample history or disk writes.
+private final class ARSensorObservationStreamHandler: NSObject, FlutterStreamHandler {
+    private let motion = CMMotionManager()
+    private var sink: FlutterEventSink?
+    private let interval: TimeInterval = 1.0 / 30.0
+
+    func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
+        sink = events
+        motion.accelerometerUpdateInterval = interval
+        motion.gyroUpdateInterval = interval
+        motion.magnetometerUpdateInterval = interval
+
+        if motion.isAccelerometerAvailable {
+            motion.startAccelerometerUpdates(to: .main) { [weak self] data, _ in
+                guard let self = self, let value = data?.acceleration else { return }
+                self.emit(kind: "accelerometer", unit: "metresPerSecondSquared",
+                          x: value.x * 9.80665, y: value.y * 9.80665, z: value.z * 9.80665,
+                          accuracy: "unknown", timestamp: data?.timestamp)
+            }
+        }
+        if motion.isGyroAvailable {
+            motion.startGyroUpdates(to: .main) { [weak self] data, _ in
+                guard let self = self, let value = data?.rotationRate else { return }
+                self.emit(kind: "gyroscope", unit: "radiansPerSecond",
+                          x: value.x, y: value.y, z: value.z,
+                          accuracy: "unknown", timestamp: data?.timestamp)
+            }
+        }
+        if motion.isMagnetometerAvailable {
+            motion.startMagnetometerUpdates(to: .main) { [weak self] data, _ in
+                guard let self = self, let value = data?.magneticField else { return }
+                let accuracy: String
+                switch value.accuracy {
+                case .uncalibrated: accuracy = "unreliable"
+                case .low: accuracy = "low"
+                case .medium: accuracy = "medium"
+                case .high: accuracy = "high"
+                @unknown default: accuracy = "unknown"
+                }
+                self.emit(kind: "magnetometer", unit: "microtesla",
+                          x: value.field.x, y: value.field.y, z: value.field.z,
+                          accuracy: accuracy, timestamp: data?.timestamp)
+            }
+        }
+        return nil
+    }
+
+    func onCancel(withArguments arguments: Any?) -> FlutterError? {
+        motion.stopAccelerometerUpdates()
+        motion.stopGyroUpdates()
+        motion.stopMagnetometerUpdates()
+        sink = nil
+        return nil
+    }
+
+    private func emit(kind: String, unit: String, x: Double, y: Double, z: Double,
+                      accuracy: String, timestamp: TimeInterval?) {
+        guard x.isFinite, y.isFinite, z.isFinite else { return }
+        sink?([
+            "kind": kind,
+            "unit": unit,
+            "x": x,
+            "y": y,
+            "z": z,
+            "accuracy": accuracy,
+            "observedAtEpochMillis": Int64(Date().timeIntervalSince1970 * 1000),
+            "sourceTimestampNanos": timestamp.map { Int64($0 * 1_000_000_000) } ?? 0
+        ])
     }
 }
