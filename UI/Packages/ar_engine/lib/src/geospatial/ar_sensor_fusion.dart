@@ -333,7 +333,9 @@ double normalizeARHeading(double degrees) {
     throw ArgumentError.value(degrees, 'degrees', 'Must be finite.');
   }
   final value = degrees % 360;
-  return value < 0 ? value + 360 : value;
+  if (value < 0) return value + 360;
+  // Avoid representing a tiny negative angle as 359.999... after wrapping.
+  return value >= 360 - 1e-10 ? 0 : value;
 }
 
 double angularDistanceDegrees(double a, double b) {
