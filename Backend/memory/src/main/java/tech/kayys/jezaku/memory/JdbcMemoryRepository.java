@@ -6,6 +6,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import jakarta.enterprise.inject.Typed;
 import jakarta.inject.Inject;
+import tech.kayys.jezaku.geo.GeoBounds;
 import tech.kayys.jezaku.memory.MemoryDtos.GeoPoint;
 import tech.kayys.jezaku.memory.MemoryDtos.MemoryAnchor;
 
@@ -122,17 +123,56 @@ public class JdbcMemoryRepository implements MemoryRepository {
 
     @Override
     public List<MemoryRecord> findAll() {
-        String sql = "SELECT " + MEMORY_COLUMNS + " FROM memory ORDER BY created_at, id";
+        return query("list memories", "", statement -> { });
+    }
+
+    @Override
+    public List<MemoryRecord> findWithin(GeoBounds bounds) {
+        // Served by memory_position_idx; a box over the antimeridian is two longitude ranges.
+        String longitudes = bounds.crossesAntimeridian()
+                ? "(longitude >= ? OR longitude <= ?)"
+                : "longitude BETWEEN ? AND ?";
+        return query(
+                "list nearby memories",
+                "WHERE latitude BETWEEN ? AND ? AND " + longitudes,
+                statement -> {
+                    statement.setDouble(1, bounds.minLatitude());
+                    statement.setDouble(2, bounds.maxLatitude());
+                    statement.setDouble(3, bounds.minLongitude());
+                    statement.setDouble(4, bounds.maxLongitude());
+                });
+    }
+
+    @Override
+    public List<MemoryRecord> findByOwner(String ownerId) {
+        return query("list a user's memories", "WHERE owner_id = ?", statement -> statement.setString(1, ownerId));
+    }
+
+    @Override
+    public List<MemoryRecord> findByMediaId(String mediaId) {
+        return query("list memories of a media item", "WHERE media_id = ?",
+                statement -> statement.setString(1, mediaId));
+    }
+
+    @FunctionalInterface
+    private interface ParameterBinder {
+        void bind(PreparedStatement statement) throws SQLException;
+    }
+
+    private List<MemoryRecord> query(String operation, String where, ParameterBinder binder) {
+        String sql = "SELECT " + MEMORY_COLUMNS + " FROM memory " + where + " ORDER BY created_at, id";
         try (Connection connection = dataSource.get().getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql);
-             ResultSet rows = statement.executeQuery()) {
-            List<MemoryRecord> result = new ArrayList<>();
-            while (rows.next()) {
-                result.add(readMemory(rows));
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            binder.bind(statement);
+            try (ResultSet rows = statement.executeQuery()) {
+                List<MemoryRecord> result = new ArrayList<>();
+                while (rows.next()) {
+                    result.add(readMemory(rows));
+                }
+                return List.copyOf(result);
             }
-            return List.copyOf(result);
         } catch (SQLException exception) {
-            throw failure("list memories", exception);
+            throw failure(operation, exception);
         }
     }
 

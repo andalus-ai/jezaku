@@ -12,6 +12,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 import org.junit.jupiter.api.Test;
+import tech.kayys.jezaku.geo.GeoBounds;
 import tech.kayys.jezaku.memory.MemoryDtos.GeoPoint;
 import tech.kayys.jezaku.memory.MemoryDtos.MemoryAnchor;
 import tech.kayys.jezaku.memory.MemoryDtos.MemoryAnchorConfidence;
@@ -153,6 +154,63 @@ class JdbcMemoryRepositoryPostgresTest {
         assertEquals(changed, jdbcRepository.findById(id));
         assertEquals(1, jdbcRepository.findAll().stream().filter(m -> m.id().equals(id)).count());
         assertNull(jdbcRepository.findById("memory_missing_" + UUID.randomUUID()));
+    }
+
+    @Test
+    void areaOwnerAndMediaQueriesReturnTheSameRowsAsAFullScan() {
+        String owner = "owner_query_" + UUID.randomUUID();
+        // Unique, otherwise empty corners of the world so other tests' rows cannot interfere.
+        MemoryRecord a = at("memory_q_a_" + UUID.randomUUID(), owner, -45.0, 170.0, "media_q_" + owner);
+        MemoryRecord b = at("memory_q_b_" + UUID.randomUUID(), "other_" + owner, -45.0002, 170.0002, null);
+        MemoryRecord far = at("memory_q_far_" + UUID.randomUUID(), owner, -44.0, 170.0, null);
+        jdbcRepository.save(a);
+        jdbcRepository.save(b);
+        jdbcRepository.save(far);
+
+        List<String> inArea = jdbcRepository.findWithin(GeoBounds.around(-45.0, 170.0, 500.0)).stream()
+                .map(MemoryRecord::id).toList();
+        assertEquals(java.util.Set.of(a.id(), b.id()), java.util.Set.copyOf(inArea));
+        assertEquals(2, inArea.size());
+
+        assertEquals(
+                java.util.Set.of(a.id(), far.id()),
+                jdbcRepository.findByOwner(owner).stream().map(MemoryRecord::id).collect(
+                        java.util.stream.Collectors.toSet()));
+        assertEquals(List.of(a.id()),
+                jdbcRepository.findByMediaId("media_q_" + owner).stream().map(MemoryRecord::id).toList());
+        assertTrue(jdbcRepository.findByOwner("nobody_" + UUID.randomUUID()).isEmpty());
+        assertTrue(jdbcRepository.findByMediaId("media_none_" + UUID.randomUUID()).isEmpty());
+        // The area query returns the full record, not just the id.
+        assertEquals(a, jdbcRepository.findWithin(GeoBounds.around(-45.0, 170.0, 5.0)).getFirst());
+    }
+
+    @Test
+    void anAreaOverTheAntimeridianIsQueriedAsTwoLongitudeRanges() {
+        String owner = "owner_wrap_" + UUID.randomUUID();
+        MemoryRecord east = at("memory_wrap_e_" + UUID.randomUUID(), owner, 1.0, 179.9995, null);
+        MemoryRecord west = at("memory_wrap_w_" + UUID.randomUUID(), owner, 1.0, -179.9995, null);
+        MemoryRecord elsewhere = at("memory_wrap_x_" + UUID.randomUUID(), owner, 1.0, 0.0, null);
+        jdbcRepository.save(east);
+        jdbcRepository.save(west);
+        jdbcRepository.save(elsewhere);
+
+        GeoBounds bounds = GeoBounds.around(1.0, 179.9995, 500.0);
+        assertTrue(bounds.crossesAntimeridian());
+
+        java.util.Set<String> ids = jdbcRepository.findWithin(bounds).stream()
+                .map(MemoryRecord::id).collect(java.util.stream.Collectors.toSet());
+        assertEquals(java.util.Set.of(east.id(), west.id()), ids);
+    }
+
+    private static MemoryRecord at(String id, String ownerId, double latitude, double longitude, String mediaId) {
+        MemoryRecord base = record(id, ownerId, null, List.of());
+        return new MemoryRecord(
+                id, ownerId, mediaId, base.mediaStatus(), base.moderationStatus(), base.mediaUrl(),
+                base.thumbnailUrl(), base.caption(), new GeoPoint(latitude, longitude, null),
+                base.headingDegrees(), base.compassDegrees(), base.pitchDegrees(), base.rollDegrees(),
+                base.gpsAccuracyMeters(), base.anchorType(), base.visibility(), base.tags(), base.placeId(),
+                base.capturedAt(), base.createdAt(), base.frameStyle(), base.mediaContentType(),
+                base.mediaDurationMillis(), base.altitudeAccuracyMeters(), base.headingSpreadDegrees());
     }
 
     @Test
