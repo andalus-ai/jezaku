@@ -8,6 +8,7 @@ import MetalKit
 import VideoToolbox
 import ImageIO
 import CoreLocation
+import CoreMotion
 
 // ─── Plugin entry point ───────────────────────────────────────────────────────
 
@@ -63,6 +64,9 @@ import CoreLocation
 
         case "getRuntimeDiagnostics":
             result(arSession?.runtimeDiagnostics() ?? Self.inactiveRuntimeDiagnostics())
+
+        case "getDeviceSensorDiagnostics":
+            result(Self.deviceSensorDiagnosticsMap())
 
         case "getGeospatialStatus":
             result(arSession?.geospatialStatus() ?? [
@@ -215,6 +219,33 @@ import CoreLocation
 
     // Workaround: Swift doesn't have implicit self capture in nested closures
     private var session: ARKitSession? { arSession }
+
+    private static func deviceSensorDiagnosticsMap() -> [String: Any] {
+        let motion = CMMotionManager()
+        func availability(_ available: Bool) -> String {
+            available ? "available" : "unavailable"
+        }
+        return [
+            "provider": "arkit",
+            "observedAtEpochMillis": Int64(Date().timeIntervalSince1970 * 1000),
+            "sensors": [
+                "accelerometer": availability(motion.isAccelerometerAvailable),
+                "gyroscope": availability(motion.isGyroAvailable),
+                "magnetometer": availability(motion.isMagnetometerAvailable),
+                "deviceMotion": availability(motion.isDeviceMotionAvailable),
+                "locationHeading": availability(CLLocationManager.headingAvailable()),
+                "relativeAltimeter": availability(CMAltimeter.isRelativeAltitudeAvailable()),
+                // Core Motion does not expose Android's rotation-vector
+                // sensor types as equivalent hardware probes.
+                "rotationVector": "unknown",
+                "gameRotationVector": "unknown"
+            ],
+            // Availability is not a measurement and cannot identify north
+            // reference or calibration quality.
+            "headingReference": "unknown",
+            "calibrationPhase": "unknown"
+        ]
+    }
 
     private static func capabilitiesMap() -> [String: Any] {
         let worldTracking = ARWorldTrackingConfiguration.isSupported
