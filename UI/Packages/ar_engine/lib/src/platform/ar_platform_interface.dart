@@ -101,7 +101,16 @@ abstract class ArEnginePlatform extends PlatformInterface {
   /// on the current backend/session/frame.
   Future<double?> sampleDepth(double x, double y) async => null;
 
-  /// Returns a privacy-minimized snapshot of native sensor hardware availability.\n  /// Hardware presence does not imply active samples, permission, calibration,\n  /// or a verified compass north reference. Older backends return unknown.\n  Future<ARDeviceSensorDiagnostics> getDeviceSensorDiagnostics() async =>\n      ARDeviceSensorDiagnostics(\n        provider: 'unknown',\n        observedAt: DateTime.now().toUtc(),\n      );\n\n  /// Returns backend-specific runtime diagnostics for debugging and app health.
+  /// Returns a privacy-minimized snapshot of native sensor hardware availability.
+  /// Hardware presence does not imply active samples, permission, calibration,
+  /// or a verified compass north reference. Older backends return unknown.
+  Future<ARDeviceSensorDiagnostics> getDeviceSensorDiagnostics() async =>
+      ARDeviceSensorDiagnostics(
+        provider: 'unknown',
+        observedAt: DateTime.now().toUtc(),
+      );
+
+  /// Returns backend-specific runtime diagnostics for debugging and app health.
   ///
   /// Backends may publish renderer counters, loader status, cache sizes, recent
   /// errors, or other JSON-friendly values. The default empty result keeps older
