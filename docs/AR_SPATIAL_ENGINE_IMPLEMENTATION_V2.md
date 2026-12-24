@@ -248,3 +248,15 @@ Diagnostics may include provider/version, capability flags, state transitions, t
 - Added `ARSensorCalibration` with uncalibrated/calibrating/calibrated/degraded/unknown phases, timestamp and optional expiry. Only fresh calibrated evidence is usable.
 - Added deterministic tests for wrap-around headings, reference safety, correction provenance, altitude datum compatibility, calibration expiry, stale/future readings, time skew, disagreement and missing uncertainty.
 - This slice adds contracts and helpers only. Native sensor acquisition/fusion, compass reference verification (ACC-08), capture/viewer wiring, geoid model integration, hardware benchmarks and physical-device validation remain outstanding.
+
+
+### S7 — Native sensor availability diagnostics (contract + platform probe)
+
+- Added `ARDeviceSensorDiagnostics` and typed sensor-kind/availability enums to the existing generic `ar_engine` package. Missing/unsupported fields remain `unknown`.
+- Added `ARController.queryDeviceSensorDiagnostics()` so the probe can run before AR session creation; it does not request permissions or start sensor streams.
+- Android uses `SensorManager` to enumerate accelerometer, gyroscope, magnetometer, rotation-vector and game-rotation-vector hardware.
+- iOS uses Core Motion and Core Location availability APIs for accelerometer, gyroscope, magnetometer, device motion, relative altimeter and heading availability.
+- Both adapters intentionally return unknown heading reference and calibration phase. Sensor presence is not evidence of magnetic-vs-true north, live sample quality, calibration, or precision suitability.
+- No raw samples, coordinates, sensor vendor/serial identifiers or sensor history are collected. Other platforms use the default unknown response until a native probe exists.
+- Added parser/round-trip/unknown-state tests and the physical-device checks SEN-01..05 to `docs/AR_DEVICE_VALIDATION_V1.md`.
+- Dart tests, analyzer, Android/iOS native builds and physical-device validation remain pending; no sensor accuracy or heading correction behavior is claimed.
