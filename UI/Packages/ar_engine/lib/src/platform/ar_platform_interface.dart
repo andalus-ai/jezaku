@@ -6,6 +6,7 @@ import '../animation/ar_model_animation_controller.dart';
 import '../ar_anchor.dart';
 import '../ar_camera.dart';
 import '../ar_capabilities.dart';
+import '../ar_device_sensor_diagnostics.dart';
 import '../ar_controller.dart';
 import '../ar_hit_test.dart';
 import '../ar_model_animation_info.dart';
@@ -99,6 +100,15 @@ abstract class ArEnginePlatform extends PlatformInterface {
   /// Returns meters from the camera, or `null` when scene depth is unavailable
   /// on the current backend/session/frame.
   Future<double?> sampleDepth(double x, double y) async => null;
+
+  /// Returns a privacy-minimized snapshot of native sensor hardware availability.
+  /// Hardware presence does not imply active samples, permission, calibration,
+  /// or a verified compass north reference. Older backends return unknown.
+  Future<ARDeviceSensorDiagnostics> getDeviceSensorDiagnostics() async =>
+      ARDeviceSensorDiagnostics(
+        provider: 'unknown',
+        observedAt: DateTime.now().toUtc(),
+      );
 
   /// Returns backend-specific runtime diagnostics for debugging and app health.
   ///

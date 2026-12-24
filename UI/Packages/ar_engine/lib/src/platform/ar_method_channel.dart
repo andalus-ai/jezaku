@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../ar_anchor.dart';
 import '../ar_camera.dart';
 import '../ar_capabilities.dart';
+import '../ar_device_sensor_diagnostics.dart';
 import '../ar_controller.dart';
 import '../ar_hit_test.dart';
 import '../ar_node.dart';
@@ -150,6 +151,18 @@ class ArEngineMethodChannel extends ArEnginePlatform {
       return depthMeters?.toDouble();
     } on MissingPluginException {
       return super.sampleDepth(x, y);
+    }
+  }
+
+  @override
+  Future<ARDeviceSensorDiagnostics> getDeviceSensorDiagnostics() async {
+    try {
+      final raw = await _ch.invokeMapMethod<dynamic, dynamic>(
+        'getDeviceSensorDiagnostics',
+      );
+      return ARDeviceSensorDiagnostics.fromMap(raw);
+    } on MissingPluginException {
+      return super.getDeviceSensorDiagnostics();
     }
   }
 

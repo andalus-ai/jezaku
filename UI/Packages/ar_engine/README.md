@@ -23,7 +23,7 @@ The **lib/ar_engine.dart** barrel exports these areas:
 | Area | Principal public types |
 |---|---|
 | Session | **ARWidget**, **ARController**, **ARResolvedSession**, **ARSessionConfig**, **ARCapabilities**, **ARSessionConfigResolution**, **ARSessionFeature** |
-| Health/diagnostics | **ARSessionHealthSnapshot**, **ARSessionHealthAssessment**, **ARSessionHealthMonitor**, **ARRuntimeDiagnostics**, diagnostics timeline/report types |
+| Health/diagnostics | **ARSessionHealthSnapshot**, **ARSessionHealthAssessment**, **ARSessionHealthMonitor**, **ARRuntimeDiagnostics**, **ARDeviceSensorDiagnostics**, diagnostics timeline/report types |
 | Spatial quality | **ARSpatialConfidence** and **ARSpatialQuality**; uncertainty/provenance metadata and a caller-threshold, fail-closed placement gate |
 | Tracking lifecycle | **ARTrackingSnapshot**, **ARTrackingPhase**, **ARTrackingTransition**, **ARTrackingRecovery**; normalized provider-neutral state and explicit recovery gates |
 | Scene data | **ARNode**, **ARModelAsset**, **ARModelAssetValidationReport**, **ARAnchor**, **ARPlane**, **ARCamera**, **ARHitTestResult**, **ARLight** |
@@ -265,3 +265,26 @@ Only fresh, explicitly calibrated evidence is usable. These are provider-neutral
 contracts and deterministic helpers; they are not yet wired to platform sensor
 streams or Jejaku capture/viewer flows. In particular, platform compass north
 reference remains subject to device check ACC-08 before production correction.
+
+
+## Native device sensor diagnostics (S7)
+
+`ARController.queryDeviceSensorDiagnostics()` reads a one-shot, privacy-minimized
+hardware/API availability snapshot without creating an AR session or starting
+sensor streams. The snapshot reports only known sensor-family availability,
+provider and observation time. Missing fields remain `unknown`.
+
+- Android enumerates accelerometer, gyroscope, magnetometer, rotation-vector
+  and game-rotation-vector hardware through `SensorManager`.
+- iOS queries Core Motion availability for accelerometer, gyroscope,
+  magnetometer, device motion and relative altimeter, plus Core Location's
+  heading availability.
+- Platform adapters deliberately report `headingReference: unknown` and
+  `calibrationPhase: unknown`. Hardware presence does not reveal which north a
+  compass reading uses, whether samples are flowing, or whether the sensor is
+  calibrated. Those require separate measurement/device validation.
+- The probe does not request location permission, collect location, start a
+  sensor stream, or retain a sensor history. Android sensor details such as
+  vendor, serial, resolution and raw readings are not exported.
+- Other backends inherit an all-unknown result until they implement a native
+  probe. Availability is not an AR capability or a precision-placement grant.

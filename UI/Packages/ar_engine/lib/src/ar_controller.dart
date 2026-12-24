@@ -5,6 +5,7 @@ import 'animation/ar_model_animation_controller.dart';
 import 'ar_anchor.dart';
 import 'ar_camera.dart';
 import 'ar_capabilities.dart';
+import 'ar_device_sensor_diagnostics.dart';
 import 'ar_hit_test.dart';
 import 'ar_model_animation_info.dart';
 import 'ar_model_asset.dart';
@@ -171,6 +172,13 @@ class ARController {
   /// Query platform capabilities without creating a session controller.
   static Future<ARCapabilities> queryCapabilities() =>
       ArEnginePlatform.instance.getCapabilities();
+
+  /// Query native sensor hardware availability without creating an AR session.
+  ///
+  /// This is a hardware/API presence probe only; it does not start sensor
+  /// streams, request permissions, or establish calibration or north reference.
+  static Future<ARDeviceSensorDiagnostics> queryDeviceSensorDiagnostics() =>
+      ArEnginePlatform.instance.getDeviceSensorDiagnostics();
 
   /// Resolve a requested session config against the current platform.
   static Future<ARSessionConfigResolution> resolveSessionConfig(
@@ -352,6 +360,15 @@ class ARController {
     );
     _ensureActiveEpoch(epoch);
     return result;
+  }
+
+  /// Returns native sensor availability without starting sensor streams.
+  /// Availability is not a calibration or accuracy guarantee.
+  Future<ARDeviceSensorDiagnostics> deviceSensorDiagnostics() async {
+    final epoch = _activeEpoch();
+    final diagnostics = await _platform.getDeviceSensorDiagnostics();
+    _ensureActiveEpoch(epoch);
+    return diagnostics;
   }
 
   /// Returns backend-specific renderer diagnostics for the active AR session.
