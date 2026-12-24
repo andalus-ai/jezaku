@@ -236,3 +236,32 @@ Consumers must not compare provider accuracy labels as if they were equivalent n
 - The model is not wired into capture or the viewer yet. It does not know which north a platform compass reports; that is a per-platform fact to verify on devices (see `docs/AR_PLACEMENT_ACCURACY.md`, ACC-08) before any heading is corrected. Never apply it to a heading whose reference is unknown or already true north.
 - Replacing the model (for example when 2030 arrives) means regenerating the coefficient file and updating `ARMagneticDeclinationModel`; tests compare against values produced by an independent implementation (`pygeomag`) from the same coefficient file.
 
+
+
+## Sensor fusion, heading reference and altitude datum (S6)
+
+`ARHeadingObservation` carries a normalized heading, explicit north reference
+(true, magnetic, grid or unknown), source, UTC observation time, optional
+uncertainty and optional declination-model provenance. Unknown reference is
+never guessed. `toTrueNorth` accepts only a magnetic observation and records
+the model used; it does not correct true/grid/unknown headings or apply a
+correction twice.
+
+`ARHeadingFusion` is a conservative circular mean for synchronized observations
+that already share a known reference. It rejects stale/future readings, mixed
+references, missing uncertainty, excessive timestamp skew and excessive
+disagreement. Its reported uncertainty is never smaller than the largest input
+uncertainty; it does not claim sensor independence or create accuracy by
+averaging.
+
+`ARAltitudeObservation` records altitude in metres with an explicit datum
+(WGS84 ellipsoid, orthometric mean sea level, relative to ground or unknown),
+source, timestamp and independent vertical uncertainty. Direct comparison is
+allowed only for matching known datums. No geoid conversion or fallback datum
+is inferred.
+
+`ARSensorCalibration` represents calibration lifecycle and optional expiry.
+Only fresh, explicitly calibrated evidence is usable. These are provider-neutral
+contracts and deterministic helpers; they are not yet wired to platform sensor
+streams or Jejaku capture/viewer flows. In particular, platform compass north
+reference remains subject to device check ACC-08 before production correction.

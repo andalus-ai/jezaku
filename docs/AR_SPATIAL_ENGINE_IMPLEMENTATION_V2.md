@@ -237,3 +237,14 @@ Diagnostics may include provider/version, capability flags, state transitions, t
 - Dart tests were authored for provider parsing, serialization and fail-closed placement. Native iOS/Android builds, Dart test execution and physical-device validation remain outstanding.
 - GPS/compass sensor fusion, altitude datum conversion and numeric ARKit uncertainty calibration remain separate follow-up work.
 - Magnetic-declination computation: `ARMagneticDeclinationModel` (offline WMM2025, fail-closed outside its validity window and at high latitudes) is delivered in `ar_engine`; it is not yet wired into capture or the viewer. Which north each platform compass reports is unverified and is device check ACC-08.
+
+
+### S6 — Sensor fusion, heading and altitude integrity (contract slice)
+
+- Added `ARHeadingObservation` with explicit true/magnetic/grid/unknown north reference, source, timestamp, optional uncertainty and correction provenance.
+- Magnetic-to-true conversion is allowed only from a magnetic heading and records the declination model. Unknown reference is not inferred and correction is not applied to an already true/grid heading.
+- Added `ARHeadingFusion`, a circular mean that rejects unknown/mixed references, stale/future observations, missing uncertainty, excessive time skew and excessive disagreement. Output uncertainty cannot be smaller than the largest input uncertainty; this is intentionally conservative rather than a statistical-independence claim.
+- Added `ARAltitudeObservation` with explicit WGS84 ellipsoid, orthometric mean-sea-level, relative-to-ground or unknown datum. Direct comparison is allowed only for matching known datums; no implicit geoid conversion is attempted.
+- Added `ARSensorCalibration` with uncalibrated/calibrating/calibrated/degraded/unknown phases, timestamp and optional expiry. Only fresh calibrated evidence is usable.
+- Added deterministic tests for wrap-around headings, reference safety, correction provenance, altitude datum compatibility, calibration expiry, stale/future readings, time skew, disagreement and missing uncertainty.
+- This slice adds contracts and helpers only. Native sensor acquisition/fusion, compass reference verification (ACC-08), capture/viewer wiring, geoid model integration, hardware benchmarks and physical-device validation remain outstanding.
