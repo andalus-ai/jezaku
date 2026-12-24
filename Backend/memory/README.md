@@ -152,3 +152,20 @@ Easily start your REST Web Services
 Monitor your application's health using SmallRye Health
 
 [Related guide section...](https://quarkus.io/guides/smallrye-health)
+
+## Storage
+
+Memories, their anchor history and the media-event cursor live in process memory by default (local development and the default tests), and are lost on restart. To keep them, switch the database on:
+
+| Setting | Meaning |
+|---|---|
+| `JEZAKU_MEMORY_DB_ENABLED=true` | Activates the datasource and runs Flyway on start (`quarkus.datasource.active`, `quarkus.flyway.migrate-at-start`). The store follows this one switch: active means PostgreSQL, inactive means in-process memory. |
+| `JEZAKU_MEMORY_DB_URL`, `JEZAKU_MEMORY_DB_USERNAME`, `JEZAKU_MEMORY_DB_PASSWORD` | Connection (defaults `jdbc:postgresql://localhost:5432/jezaku_memory`, `jezaku`/`jezaku`; production must override them). |
+| `jezaku.memory.seed-demo-data` | Demo memories (`memory_seed_*`). Unset: on for the in-memory store, off when the database is active so demo rows never land in a real database. |
+
+Schema: `memory`, `memory_anchor_history` (JSONB anchor snapshot per revision, removed with its memory), `memory_media_snapshot_progress`, created by `db/migration/V1__memory_store.sql`. Only this service reads or writes these tables; other services use its API. Repository errors never include SQL, coordinates or row content.
+
+Known limits of this first persistent store, to be improved next: reads that scan every memory (`findAll`, used by feeds, nearby lookups and clustering) still filter in Java; add bounding-box queries before the table grows large. The next anchor-history revision is computed from the current count, so two simultaneous refinements of one frame can record the same revision number. Existing in-memory data is not migrated (there is none to keep: the previous store was never persistent).
+
+`JdbcMemoryRepositoryPostgresTest` runs against a real PostgreSQL container (Testcontainers, so Docker is needed for `mvn verify`).
+

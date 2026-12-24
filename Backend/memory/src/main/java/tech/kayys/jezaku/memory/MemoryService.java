@@ -3,6 +3,7 @@ package tech.kayys.jezaku.memory;
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
@@ -35,6 +36,7 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
@@ -85,19 +87,46 @@ public class MemoryService {
     private final MemoryOnSiteRule onSite;
     private final MemorySpatialSafety spatialSafety;
 
+    /**
+     * Demo memories are loaded unless {@code jezaku.memory.seed-demo-data} says otherwise. When it is not set they
+     * are loaded only into the in-memory store: a real database must not receive demo rows on every start.
+     */
     @Inject
     MemoryService(
             MemoryRepository repository,
             MemoryMediaResolver mediaResolver,
             MemoryAudience audience,
             MemoryOnSiteRule onSite,
+            MemorySpatialSafety spatialSafety,
+            @ConfigProperty(name = "jezaku.memory.seed-demo-data") Optional<Boolean> seedDemoData,
+            @ConfigProperty(name = "quarkus.datasource.active", defaultValue = "false") boolean databaseActive) {
+        this(repository, mediaResolver, audience, onSite, spatialSafety, seedDemoData.orElse(!databaseActive));
+    }
+
+    MemoryService(
+            MemoryRepository repository,
+            MemoryMediaResolver mediaResolver,
+            MemoryAudience audience,
+            MemoryOnSiteRule onSite,
             MemorySpatialSafety spatialSafety) {
+        this(repository, mediaResolver, audience, onSite, spatialSafety, true);
+    }
+
+    MemoryService(
+            MemoryRepository repository,
+            MemoryMediaResolver mediaResolver,
+            MemoryAudience audience,
+            MemoryOnSiteRule onSite,
+            MemorySpatialSafety spatialSafety,
+            boolean seedDemoData) {
         this.repository = repository;
         this.mediaResolver = mediaResolver;
         this.audience = audience;
         this.onSite = onSite;
         this.spatialSafety = spatialSafety;
-        seed();
+        if (seedDemoData) {
+            seed();
+        }
     }
 
     /** Keeps isolated domain tests independent from the remote Safety service. */
