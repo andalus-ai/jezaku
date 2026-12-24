@@ -155,6 +155,18 @@ class ArEngineMethodChannel extends ArEnginePlatform {
   }
 
   @override
+  Future<ARDeviceSensorDiagnostics> getDeviceSensorDiagnostics() async {
+    try {
+      final raw = await _ch.invokeMapMethod<dynamic, dynamic>(
+        'getDeviceSensorDiagnostics',
+      );
+      return ARDeviceSensorDiagnostics.fromMap(raw);
+    } on MissingPluginException {
+      return super.getDeviceSensorDiagnostics();
+    }
+  }
+
+  @override
   Future<ARRuntimeDiagnostics> getRuntimeDiagnostics() async {
     try {
       final raw = await _ch.invokeMapMethod<dynamic, dynamic>(
