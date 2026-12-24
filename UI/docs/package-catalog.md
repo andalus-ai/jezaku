@@ -24,7 +24,7 @@ ar_engine_testkit --> ar_engine
 
 | Package | Verified responsibility | Main exported API | Test files |
 |---|---|---|---:|
-| [ar_engine README](../Packages/ar_engine/README.md) | Generic Flutter AR session/platform contract, scene graph, spatial primitives, native sensor availability diagnostics, and capture orchestration | **ARController**, **ARWidget**, **ARSessionConfig**, **ARCapabilities**, **ARSceneManager**, **ARNode**, **ARDeviceSensorDiagnostics**, geospatial/cloud/recording/diagnostic types | 28 |
+| [ar_engine README](../Packages/ar_engine/README.md) | Generic Flutter AR session/platform contract, scene graph, spatial primitives, native sensor availability diagnostics, and capture orchestration | **ARController**, **ARWidget**, **ARSessionConfig**, **ARCapabilities**, **ARSceneManager**, **ARNode**, **ARDeviceSensorDiagnostics**, geospatial/cloud/recording/diagnostic types | 29 |
 | [ar_engine_testkit README](../Packages/ar_engine_testkit/README.md) | In-memory platform fake and install/restore harness for tests | **TestArEnginePlatform**, **ArEngineTestHarness**, **testCamera()** | 1 |
 | [ar_model_cache README](../Packages/ar_model_cache/README.md) | Local/network model asset staging, cache freshness, metadata, integrity inspection/repair and retention | **ARModelAssetCache**, fetcher contracts, cache results/status, freshness/prune/integrity types | 1 |
 | [jezaku_ar README](../Packages/jezaku_ar/README.md) | Jejaku memory/geospatial AR integration, memory nodes, placement quality, capture wrapper and cloud-anchor record mapping | **JejakuARCapabilities**, **JejakuGeoAnchor**, **JejakuMemoryARScene**, model preflight, placement/capture/cloud record types | 8 |
