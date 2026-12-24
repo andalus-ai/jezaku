@@ -173,7 +173,7 @@ class ARController {
   static Future<ARCapabilities> queryCapabilities() =>
       ArEnginePlatform.instance.getCapabilities();
 
-  /// Resolve a requested session config against the current platform.
+  /// Query native sensor hardware availability without creating an AR session.\n  ///\n  /// This is a hardware/API presence probe only; it does not start sensor\n  /// streams, request permissions, or establish calibration or north reference.\n  static Future<ARDeviceSensorDiagnostics> queryDeviceSensorDiagnostics() =>\n      ArEnginePlatform.instance.getDeviceSensorDiagnostics();\n\n  /// Resolve a requested session config against the current platform.
   static Future<ARSessionConfigResolution> resolveSessionConfig(
     ARSessionConfig config,
   ) async {
