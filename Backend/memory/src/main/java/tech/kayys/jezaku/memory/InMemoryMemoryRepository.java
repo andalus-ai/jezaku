@@ -2,6 +2,7 @@ package tech.kayys.jezaku.memory;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Typed;
+import tech.kayys.jezaku.geo.GeoBounds;
 
 import java.util.Comparator;
 import java.util.List;
@@ -30,6 +31,23 @@ public class InMemoryMemoryRepository implements MemoryRepository {
     @Override
     public List<MemoryRecord> findAll() {
         return List.copyOf(memories.values());
+    }
+
+    @Override
+    public List<MemoryRecord> findWithin(GeoBounds bounds) {
+        return memories.values().stream()
+                .filter(memory -> bounds.contains(memory.position().latitude(), memory.position().longitude()))
+                .toList();
+    }
+
+    @Override
+    public List<MemoryRecord> findByOwner(String ownerId) {
+        return memories.values().stream().filter(memory -> memory.ownerId().equals(ownerId)).toList();
+    }
+
+    @Override
+    public List<MemoryRecord> findByMediaId(String mediaId) {
+        return memories.values().stream().filter(memory -> mediaId.equals(memory.mediaId())).toList();
     }
 
     @Override

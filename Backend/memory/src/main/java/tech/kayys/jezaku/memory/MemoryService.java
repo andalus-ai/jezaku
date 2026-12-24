@@ -7,6 +7,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
+import tech.kayys.jezaku.geo.GeoBounds;
 import tech.kayys.jezaku.contract.MediaMemorySnapshotContracts.MemoryMediaSnapshotApplyResponse;
 import tech.kayys.jezaku.contract.MediaMemorySnapshotContracts.MemoryMediaSnapshotBatchItem;
 import tech.kayys.jezaku.contract.MediaMemorySnapshotContracts.MemoryMediaSnapshotBatchRequest;
@@ -370,7 +371,8 @@ public class MemoryService {
             List<MemoryRecord> candidates = readable(
                     viewerId,
                     memory -> excludedOwner == null || !memory.ownerId().equals(excludedOwner),
-                    memory -> onSite.withinReach(memory, viewerId, lat, lng, radius));
+                    memory -> onSite.withinReach(memory, viewerId, lat, lng, radius),
+                    GeoBounds.around(lat, lng, radius));
             return spatiallyPermitted(candidates, spatialSafety.evaluateDiscover(positionsOf(candidates)))
                     .stream()
                     .map(memory -> toDot(memory, origin, radius))
@@ -414,7 +416,8 @@ public class MemoryService {
             List<MemoryRecord> candidates = readable(
                     viewerId,
                     memory -> excludedOwner == null || !memory.ownerId().equals(excludedOwner),
-                    memory -> onSite.withinReach(memory, viewerId, lat, lng, radius));
+                    memory -> onSite.withinReach(memory, viewerId, lat, lng, radius),
+                    GeoBounds.around(lat, lng, radius));
             List<MemoryMinimapDot> available = spatiallyPermitted(
                     candidates, spatialSafety.evaluateDiscover(positionsOf(candidates)))
                     .stream()
@@ -454,8 +457,7 @@ public class MemoryService {
                 return new MemoryFeedResponse(normalizedUserId, 0, List.of());
             }
             Map<String, MemoryRelationship> relationships = relationshipsTo(viewerId, normalizedUserId);
-            List<MemoryRecord> profileCandidates = repository.findAll().stream()
-                    .filter(memory -> memory.ownerId().equals(normalizedUserId))
+            List<MemoryRecord> profileCandidates = repository.findByOwner(normalizedUserId).stream()
                     .filter(memory -> viewableBy(memory, viewerId, relationships))
                     // The owner's profile is their gallery; other users' public profiles are render surfaces.
                     .sorted(Comparator.comparing(MemoryRecord::capturedAt).reversed())
@@ -482,7 +484,8 @@ public class MemoryService {
             List<MemoryRecord> candidates = readable(
                     viewerId,
                     memory -> true,
-                    memory -> onSite.withinReach(memory, viewerId, lat, lng, Double.MAX_VALUE));
+                    memory -> onSite.withinReach(memory, viewerId, lat, lng, Double.MAX_VALUE),
+                    null);
             return spatiallyPermitted(candidates, spatialSafety.evaluateDiscover(positionsOf(candidates)))
                     .stream()
                     .sorted(Comparator.comparing(MemoryRecord::capturedAt).reversed())
@@ -768,8 +771,7 @@ public class MemoryService {
             Long previousSequence,
             boolean applied,
             boolean stale) {
-        List<MemoryRecord> updated = repository.findAll().stream()
-                .filter(memory -> mediaId.equals(memory.mediaId()))
+        List<MemoryRecord> updated = repository.findByMediaId(mediaId).stream()
                 .map(memory -> memory.withMediaSnapshot(mediaStatus, moderationStatus))
                 .peek(repository::save)
                 .toList();
@@ -829,15 +831,21 @@ public class MemoryService {
      * enforced for this caller that is every public memory passing {@code filter}, as before. When enforced it is the
      * caller's own memories plus other people's that are shared with them and within reach of the reported position;
      * the social lookup then runs once for the owners that remain.
+     *
+     * <p>{@code bounds}, when given, must contain everything the caller will finally keep (the callers cut the
+     * result by exact distance afterwards), so the store reads only that area instead of every memory and only
+     * those positions are sent to the spatial safety check. Null reads everything (the global feed).
      */
     private List<MemoryRecord> readable(
             String viewerId,
             Predicate<MemoryRecord> filter,
-            Predicate<MemoryRecord> reach) {
+            Predicate<MemoryRecord> reach,
+            GeoBounds bounds) {
+        List<MemoryRecord> stored = bounds == null ? repository.findAll() : repository.findWithin(bounds);
         if (!onSite.appliesTo(viewerId)) {
-            return repository.findAll().stream().filter(this::publicVisible).filter(filter).toList();
+            return stored.stream().filter(this::publicVisible).filter(filter).toList();
         }
-        List<MemoryRecord> reachable = repository.findAll().stream().filter(filter).filter(reach).toList();
+        List<MemoryRecord> reachable = stored.stream().filter(filter).filter(reach).toList();
         Set<String> owners = reachable.stream()
                 .map(MemoryRecord::ownerId)
                 .filter(ownerId -> !ownerId.equals(viewerId))
