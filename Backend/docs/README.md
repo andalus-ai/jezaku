@@ -9,6 +9,7 @@ This directory describes the Quarkus multi-module backend, service boundaries, c
 - [API and integration conventions](api-conventions.md) — HTTP contracts, errors, validation, security, pagination, and cross-service changes.
 - [Security and privacy](security-and-privacy.md) — authorization, sensitive data handling, media, location, and review checklist.
 - [Testing and operations](testing-and-operations.md) — Maven validation, local smoke checks, contract testing, and operational safety.
+- [Deployment and configuration](deployment.md) — settings every exposed service needs, per-service production variables, turning on memory persistence, and a local PostgreSQL.
 
 ## Related documentation
 
