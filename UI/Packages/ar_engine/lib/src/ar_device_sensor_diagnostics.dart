@@ -1,4 +1,4 @@
-import 'ar_sensor_fusion.dart';
+import 'geospatial/ar_sensor_fusion.dart';
 
 /// Hardware sensor families that can contribute to spatial orientation.
 enum ARDeviceSensorKind {
