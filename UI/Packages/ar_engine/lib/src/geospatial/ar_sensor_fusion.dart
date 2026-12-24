@@ -300,7 +300,7 @@ class ARHeadingFusion {
     for (final item in observations) {
       final radians = item.headingDegrees * math.pi / 180;
       final uncertainty = item.uncertaintyDegrees!;
-      largestInputUncertainty = math.max(largestInputUncertainty, uncertainty);
+      largestInputUncertainty = math.max(largestInputUncertainty, uncertainty).toDouble();
       final weight = 1 / math.max(uncertainty * uncertainty, 1e-6);
       sinSum += math.sin(radians) * weight;
       cosSum += math.cos(radians) * weight;
@@ -311,7 +311,7 @@ class ARHeadingFusion {
     final mean = normalizeARHeading(math.atan2(sinSum, cosSum) * 180 / math.pi);
     final maxResidual = observations
         .map((item) => angularDistanceDegrees(item.headingDegrees, mean))
-        .fold<double>(0, math.max);
+        .fold<double>(0, (maxValue, value) => math.max(maxValue, value).toDouble());
     if (maxResidual > maxDisagreementDegrees) {
       return _rejected(ARHeadingFusionReason.excessiveDisagreement, observations.length);
     }
@@ -319,7 +319,7 @@ class ARHeadingFusion {
       reason: ARHeadingFusionReason.accepted,
       headingDegrees: mean,
       reference: reference,
-      uncertaintyDegrees: math.max(largestInputUncertainty, maxResidual),
+      uncertaintyDegrees: math.max(largestInputUncertainty, maxResidual).toDouble(),
       observationCount: observations.length,
     );
   }
