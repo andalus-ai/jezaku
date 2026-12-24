@@ -1,6 +1,7 @@
 package tech.kayys.jezaku.memory;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Typed;
 
 import java.util.Comparator;
 import java.util.List;
@@ -9,6 +10,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ConcurrentHashMap;
 
 @ApplicationScoped
+@Typed(InMemoryMemoryRepository.class)
 public class InMemoryMemoryRepository implements MemoryRepository {
     private final Map<String, MemoryRecord> memories = new ConcurrentHashMap<>();
     private final Map<String, CopyOnWriteArrayList<MemoryAnchorHistoryRecord>> anchorHistory =

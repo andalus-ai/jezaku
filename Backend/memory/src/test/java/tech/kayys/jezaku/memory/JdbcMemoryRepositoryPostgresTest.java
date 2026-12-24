@@ -1,0 +1,262 @@
+package tech.kayys.jezaku.memory;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.quarkus.test.common.QuarkusTestResource;
+import io.quarkus.test.junit.QuarkusTest;
+import jakarta.inject.Inject;
+import jakarta.ws.rs.NotFoundException;
+import org.junit.jupiter.api.Test;
+import tech.kayys.jezaku.memory.MemoryDtos.GeoPoint;
+import tech.kayys.jezaku.memory.MemoryDtos.MemoryAnchor;
+import tech.kayys.jezaku.memory.MemoryDtos.MemoryAnchorConfidence;
+import tech.kayys.jezaku.memory.MemoryDtos.MemoryCreateRequest;
+import tech.kayys.jezaku.memory.MemoryDtos.MemoryResponse;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Exercises the PostgreSQL memory store, Flyway startup and the store selection against a real database.
+ * Memories written through one service instance must be readable through another, which is what a restart
+ * looks like to the data.
+ */
+@QuarkusTest
+// Without restrictToAnnotatedClass the container's datasource settings would reach every @QuarkusTest in this
+// module and defeat the datasource-free tests.
+@QuarkusTestResource(value = PostgresMemoryTestResource.class, restrictToAnnotatedClass = true)
+class JdbcMemoryRepositoryPostgresTest {
+    @Inject
+    MemoryRepository repository;
+
+    @Inject
+    JdbcMemoryRepository jdbcRepository;
+
+    @Inject
+    MemoryService service;
+
+    private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+
+    private static MemoryRecord record(String id, String ownerId, Double altitude, List<String> tags) {
+        return new MemoryRecord(
+                id,
+                ownerId,
+                "media_" + id,
+                "ready",
+                "approved",
+                "https://cdn.jezaku.local/memories/" + id + ".jpg",
+                "https://cdn.jezaku.local/memories/" + id + "-thumb.jpg",
+                "Caption for " + id,
+                new GeoPoint(-6.8801, 107.6111, altitude),
+                42.5,
+                44.0,
+                -3.0,
+                0.5,
+                4.0,
+                "hybrid",
+                "public",
+                tags,
+                "place_1",
+                NOW.minusSeconds(60),
+                NOW,
+                "ornate",
+                "video/mp4",
+                12_000L,
+                3.5,
+                2.0);
+    }
+
+    private static MemoryAnchor anchor(int revision, double heading) {
+        return new MemoryAnchor(
+                "hybrid",
+                "good",
+                true,
+                revision,
+                "refinement",
+                NOW,
+                new GeoPoint(-6.8801, 107.6111, null),
+                heading,
+                heading,
+                -3.0,
+                0.5,
+                4.0,
+                new MemoryAnchorConfidence(82, "high", List.of("gps_good"), List.of("calibrate_compass")),
+                3.5,
+                2.0);
+    }
+
+    @Test
+    void theStoreFollowsTheActiveDatasource() {
+        // The injected bean is a client proxy; saving through it must reach PostgreSQL, not process memory.
+        String id = "memory_selected_" + UUID.randomUUID();
+        repository.save(record(id, "owner_a", 10.0, List.of("a")));
+
+        assertNotNull(jdbcRepository.findById(id));
+    }
+
+    @Test
+    void everyFieldRoundTripsIncludingTagsAndNulls() {
+        String id = "memory_full_" + UUID.randomUUID();
+        MemoryRecord full = record(id, "owner_a", 742.5, List.of("rooftop", "sunset"));
+        jdbcRepository.save(full);
+
+        assertEquals(full, jdbcRepository.findById(id));
+
+        String sparseId = "memory_sparse_" + UUID.randomUUID();
+        MemoryRecord sparse = new MemoryRecord(
+                sparseId,
+                "owner_a",
+                null,
+                "external",
+                "unverified",
+                "https://cdn.jezaku.local/memories/sparse.jpg",
+                null,
+                null,
+                new GeoPoint(10.0, -20.0, null),
+                null,
+                null,
+                null,
+                null,
+                null,
+                "geo",
+                "private",
+                List.of(),
+                null,
+                null,
+                NOW,
+                null);
+        jdbcRepository.save(sparse);
+
+        MemoryRecord loaded = jdbcRepository.findById(sparseId);
+        assertEquals(sparse, loaded);
+        assertNull(loaded.position().altitudeMeters());
+        assertNull(loaded.altitudeAccuracyMeters());
+        assertNull(loaded.headingSpreadDegrees());
+        assertNull(loaded.mediaDurationMillis());
+        assertTrue(loaded.tags().isEmpty());
+    }
+
+    @Test
+    void savingAgainReplacesTheRowAndAnUnknownIdIsNull() {
+        String id = "memory_update_" + UUID.randomUUID();
+        jdbcRepository.save(record(id, "owner_a", 10.0, List.of("one")));
+        MemoryRecord changed = record(id, "owner_a", 11.0, List.of("two", "three"));
+        jdbcRepository.save(changed);
+
+        assertEquals(changed, jdbcRepository.findById(id));
+        assertEquals(1, jdbcRepository.findAll().stream().filter(m -> m.id().equals(id)).count());
+        assertNull(jdbcRepository.findById("memory_missing_" + UUID.randomUUID()));
+    }
+
+    @Test
+    void anchorHistoryIsReturnedInRevisionOrderAndKeepsTheAnchor() {
+        String id = "memory_history_" + UUID.randomUUID();
+        jdbcRepository.save(record(id, "owner_a", 10.0, List.of()));
+        jdbcRepository.saveAnchorHistory(new MemoryAnchorHistoryRecord(
+                "event_b_" + id, id, 2, "owner_a", "refinement", anchor(2, 90.0), NOW.plusSeconds(2)));
+        jdbcRepository.saveAnchorHistory(new MemoryAnchorHistoryRecord(
+                "event_a_" + id, id, 1, "owner_a", "capture", anchor(1, 45.0), NOW.plusSeconds(1)));
+        // The same event delivered twice is stored once.
+        jdbcRepository.saveAnchorHistory(new MemoryAnchorHistoryRecord(
+                "event_a_" + id, id, 1, "owner_a", "capture", anchor(1, 45.0), NOW.plusSeconds(1)));
+
+        List<MemoryAnchorHistoryRecord> history = jdbcRepository.anchorHistory(id);
+
+        assertEquals(2, history.size());
+        assertEquals(1, history.get(0).revision());
+        assertEquals(2, history.get(1).revision());
+        assertEquals(anchor(1, 45.0), history.get(0).anchor());
+        assertEquals(anchor(2, 90.0), history.get(1).anchor());
+        assertEquals(3.5, history.get(1).anchor().altitudeAccuracyMeters());
+        assertTrue(jdbcRepository.anchorHistory("memory_none_" + UUID.randomUUID()).isEmpty());
+    }
+
+    @Test
+    void deletingAMemoryRemovesItsHistoryToo() {
+        String id = "memory_delete_" + UUID.randomUUID();
+        jdbcRepository.save(record(id, "owner_a", 10.0, List.of()));
+        jdbcRepository.saveAnchorHistory(new MemoryAnchorHistoryRecord(
+                "event_" + id, id, 1, "owner_a", "capture", anchor(1, 45.0), NOW));
+
+        assertTrue(jdbcRepository.deleteById(id));
+        assertNull(jdbcRepository.findById(id));
+        assertTrue(jdbcRepository.anchorHistory(id).isEmpty());
+        assertFalse(jdbcRepository.deleteById(id));
+    }
+
+    @Test
+    void mediaSnapshotProgressIsUpsertedPerMediaId() {
+        String mediaId = "media_progress_" + UUID.randomUUID();
+        assertNull(jdbcRepository.findMediaSnapshotProgress(mediaId));
+
+        jdbcRepository.saveMediaSnapshotProgress(new MemoryMediaSnapshotProgressRecord(mediaId, 3, NOW));
+        jdbcRepository.saveMediaSnapshotProgress(
+                new MemoryMediaSnapshotProgressRecord(mediaId, 7, NOW.plusSeconds(5)));
+
+        MemoryMediaSnapshotProgressRecord progress = jdbcRepository.findMediaSnapshotProgress(mediaId);
+        assertEquals(7, progress.lastSequence());
+        assertEquals(NOW.plusSeconds(5), progress.updatedAt());
+    }
+
+    @Test
+    void memoriesCreatedThroughTheServiceSurviveANewServiceInstance() {
+        MemoryService first = newService();
+        MemoryResponse created = first.create(new MemoryCreateRequest(
+                        "owner_restart",
+                        null,
+                        "https://cdn.jezaku.local/upload/photo.jpg",
+                        "https://cdn.jezaku.local/upload/photo-thumb.jpg",
+                        "after restart",
+                        new GeoPoint(-6.8801, 107.6111, 742.5),
+                        5.0,
+                        345.0,
+                        -12.5,
+                        1.25,
+                        3.2,
+                        "HYBRID",
+                        "private",
+                        null,
+                        null,
+                        null,
+                        null,
+                        4.5,
+                        2.5))
+                .await().indefinitely();
+
+        MemoryService second = newService();
+        MemoryResponse read = second.get(created.id(), -6.8801, 107.6111, "owner_restart")
+                .await().indefinitely();
+
+        assertEquals("after restart", read.caption());
+        assertEquals(4.5, read.anchor().altitudeAccuracyMeters());
+        assertEquals(2.5, read.anchor().headingSpreadDegrees());
+        assertEquals("high", read.anchor().confidence().level());
+        assertEquals(1, second.anchorHistory(created.id(), "owner_restart").await().indefinitely()
+                .events().size());
+    }
+
+    @Test
+    void demoDataIsNotWrittenIntoARealDatabaseByDefault() {
+        // Using the CDI-managed service constructs it, and it decides about seeding from the datasource flag.
+        assertThrows(NotFoundException.class,
+                () -> service.get("memory_seed_courtyard", null, null, null).await().indefinitely());
+        assertNull(jdbcRepository.findById("memory_seed_courtyard"));
+    }
+
+    private MemoryService newService() {
+        return new MemoryService(
+                repository,
+                new SeedMemoryMediaResolver(),
+                MemoryAudience.disabled(),
+                MemoryOnSiteRule.off(),
+                MemorySpatialSafety.allowAll(),
+                false);
+    }
+}
