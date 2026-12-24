@@ -103,12 +103,16 @@ private class DeviceSensorObservationStreamHandler(
         }
         val values = event.values
         if (!values[0].isFinite() || !values[1].isFinite() || !values[2].isFinite()) return
-        val accuracy = when (event.accuracy) {
-            SensorManager.SENSOR_STATUS_UNRELIABLE -> "unreliable"
-            SensorManager.SENSOR_STATUS_ACCURACY_LOW -> "low"
-            SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM -> "medium"
-            SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> "high"
-            else -> "unknown"
+        val accuracy = if (event.sensor.type == Sensor.TYPE_MAGNETIC_FIELD) {
+            when (event.accuracy) {
+                SensorManager.SENSOR_STATUS_UNRELIABLE -> "unreliable"
+                SensorManager.SENSOR_STATUS_ACCURACY_LOW -> "low"
+                SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM -> "medium"
+                SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> "high"
+                else -> "unknown"
+            }
+        } else {
+            "unknown"
         }
         val payload = mapOf(
             "kind" to kindAndUnit.first,
