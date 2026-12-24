@@ -102,6 +102,21 @@ Run these on one Android and one iOS phone. Not run yet; CI covers logic only (`
 | ANI-02 | Reduce motion and tracking loss | Turn on the system reduce-motion setting and reopen the viewer; then, with it off, cover the camera for 5 s. | With reduce motion on the object stays still at its rest pose. Without it, motion pauses while placement is unreliable and does not jump when it resumes. |
 | ANI-03 | Edit while moving | While a model moves, change its caption or its `idleMotion` value so the scene updates it. Then pause and resume the AR session. | The object keeps its position (no snap to an old pose), follows the new motion, and nothing moves while the session is paused. |
 
+
+### 3.2 Native sensor availability and heading-reference checks (S7)
+
+The app can query `ARController.queryDeviceSensorDiagnostics()` without creating an AR session. It reports hardware/API availability only; it does not start sensor streams or request permissions. Record the returned provider, sensor availability map, `headingReference`, and `calibrationPhase` with the test run. The native adapters intentionally return `unknown` for heading reference and calibration until those properties are established by a device measurement.
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-01 | Android sensor inventory | On each physical Android test device, query diagnostics before opening the AR viewer. Repeat after opening and closing AR once. | Accelerometer, gyroscope, magnetometer and rotation-vector availability match platform hardware inventory; no permission prompt, sensor stream or session is started by the probe. Missing SensorManager data remains unknown. |
+| SEN-02 | iOS motion inventory | On each physical iPhone, query diagnostics before opening the AR viewer. | Core Motion and Core Location availability fields are returned; no location permission prompt or location update is started. Unsupported API families remain unknown, not false. |
+| SEN-03 | North-reference verification (ACC-08) | In an open-sky location, face a surveyed/map-verified true bearing. Record the app's raw compass reading and the device sensor diagnostic snapshot. Repeat on Android and iOS; repeat iOS with location permission denied. | The observed offset is recorded with device/OS/app SHA. Do not infer magnetic/true reference from hardware availability. Keep `headingReference` unknown and do not apply declination until the platform behavior is demonstrated and documented for each supported OS/device class. |
+| SEN-04 | Magnetic disturbance | Repeat the known-bearing check near and away from steel structures/vehicles; record heading spread and any available platform calibration indication. | Disturbance is visible in measured spread; hardware presence is not treated as calibrated. Do not invent a calibration state when the platform does not provide one. |
+| SEN-05 | Permission and privacy | Query diagnostics with location permission denied and with location services disabled. | The probe does not request location permission or expose coordinates, raw sensor samples, sensor vendor identifiers or sensor history. Location-heading availability may differ, but unknown remains distinct from unavailable. |
+
+These checks do not yet stream live compass/IMU samples into `ARHeadingFusion`; that integration is a later slice after ACC-08 verifies the north reference and device behavior.
+
 ## 4. Measurements to record
 
 Do not treat proposed targets as current performance claims. Establish a baseline first.
