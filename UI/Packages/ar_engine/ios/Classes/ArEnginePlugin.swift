@@ -1661,7 +1661,6 @@ private final class ARSensorObservationStreamHandler: NSObject, FlutterStreamHan
                           accuracy: "unknown", timestamp: data?.timestamp)
             }
         }
-        return nil
     }
 
     func onCancel(withArguments arguments: Any?) -> FlutterError? {
