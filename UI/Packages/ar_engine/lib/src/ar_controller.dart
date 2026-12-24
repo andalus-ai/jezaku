@@ -141,6 +141,12 @@ class ARController {
 
   // ── Cache-maintenance subscriptions ───────────────────────────────────────
   final _internalSubs = <StreamSubscription<dynamic>>[];
+  StreamSubscription<ARSensorObservation>? _sensorObservationSubscription;
+  late final StreamController<ARSensorObservation> _sensorObservationController =
+      StreamController<ARSensorObservation>.broadcast(
+    onListen: _startSensorObservationStream,
+    onCancel: _stopSensorObservationStream,
+  );
 
   // ── Public broadcast streams ───────────────────────────────────────────────
 
@@ -277,6 +283,10 @@ class ARController {
   }
 
   Future<void> _disposeOnce() async {
+    await _stopSensorObservationStream();
+    if (!_sensorObservationController.isClosed) {
+      await _sensorObservationController.close();
+    }
     for (final s in _internalSubs) {
       await s.cancel();
     }
@@ -367,7 +377,21 @@ class ARController {
   /// The caller owns each subscription and must cancel it when no longer needed.
   /// Samples are not retained by the controller or written to storage.
   Stream<ARSensorObservation> get onSensorObservation =>
-      _platform.sensorObservationStream;
+      _sensorObservationController.stream;
+
+  void _startSensorObservationStream() {
+    if (_isDisposed || _sensorObservationSubscription != null) return;
+    _sensorObservationSubscription = _platform.sensorObservationStream.listen(
+      _sensorObservationController.add,
+      onError: _sensorObservationController.addError,
+    );
+  }
+
+  Future<void> _stopSensorObservationStream() async {
+    final subscription = _sensorObservationSubscription;
+    _sensorObservationSubscription = null;
+    await subscription?.cancel();
+  }
 
   /// Returns native sensor availability without starting sensor streams.
   /// Availability is not a calibration or accuracy guarantee.
