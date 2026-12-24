@@ -47,6 +47,76 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 
+
+/**
+ * Emits short-lived motion samples only while a Dart listener is attached.
+ * No sample queue, disk persistence, location access, or background collection.
+ */
+private class DeviceSensorObservationStreamHandler(
+    context: Context,
+    private val handler: Handler,
+) : EventChannel.StreamHandler, android.hardware.SensorEventListener {
+    private val sensorManager =
+        context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+    @Volatile private var sink: EventChannel.EventSink? = null
+
+    override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+        sink = events
+        val manager = sensorManager ?: return
+        val delayMicros = 33_333 // bounded to approximately 30 Hz
+        val types = listOf(
+            Sensor.TYPE_ACCELEROMETER,
+            Sensor.TYPE_GYROSCOPE,
+            Sensor.TYPE_MAGNETIC_FIELD,
+        )
+        types.forEach { type ->
+            manager.getDefaultSensor(type)?.let { sensor ->
+                manager.registerListener(this, sensor, delayMicros, handler)
+            }
+        }
+    }
+
+    override fun onCancel(arguments: Any?) {
+        sensorManager?.unregisterListener(this)
+        sink = null
+    }
+
+    override fun onSensorChanged(event: android.hardware.SensorEvent?) {
+        if (event == null || event.values.size < 3) return
+        val kindAndUnit = when (event.sensor.type) {
+            Sensor.TYPE_ACCELEROMETER ->
+                "accelerometer" to "metresPerSecondSquared"
+            Sensor.TYPE_GYROSCOPE ->
+                "gyroscope" to "radiansPerSecond"
+            Sensor.TYPE_MAGNETIC_FIELD ->
+                "magnetometer" to "microtesla"
+            else -> return
+        }
+        val values = event.values
+        if (!values[0].isFinite() || !values[1].isFinite() || !values[2].isFinite()) return
+        val accuracy = when (event.accuracy) {
+            SensorManager.SENSOR_STATUS_UNRELIABLE -> "unreliable"
+            SensorManager.SENSOR_STATUS_ACCURACY_LOW -> "low"
+            SensorManager.SENSOR_STATUS_ACCURACY_MEDIUM -> "medium"
+            SensorManager.SENSOR_STATUS_ACCURACY_HIGH -> "high"
+            else -> "unknown"
+        }
+        val payload = mapOf(
+            "kind" to kindAndUnit.first,
+            "unit" to kindAndUnit.second,
+            "x" to values[0].toDouble(),
+            "y" to values[1].toDouble(),
+            "z" to values[2].toDouble(),
+            "accuracy" to accuracy,
+            "observedAtEpochMillis" to System.currentTimeMillis(),
+            "sourceTimestampNanos" to event.timestamp,
+        )
+        handler.post { sink?.success(payload) }
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+}
+
 // ─── Plugin entry point ───────────────────────────────────────────────────────
 
 private const val TAG = "ArEnginePlugin"
@@ -65,6 +135,7 @@ class ArEnginePlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
     private lateinit var planeEventChannel: EventChannel
     private lateinit var anchorEventChannel: EventChannel
     private lateinit var lightEventChannel: EventChannel
+    private lateinit var sensorObservationEventChannel: EventChannel
 
     private var arSession: ArCoreSession? = null
     @Volatile private var activePlatformView: ARPlatformView? = null
@@ -82,6 +153,13 @@ class ArEnginePlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
         planeEventChannel  = EventChannel(flutterBinding.binaryMessenger, "com.arengine/plane_stream")
         anchorEventChannel = EventChannel(flutterBinding.binaryMessenger, "com.arengine/anchor_stream")
         lightEventChannel  = EventChannel(flutterBinding.binaryMessenger, "com.arengine/light_stream")
+        sensorObservationEventChannel = EventChannel(
+            flutterBinding.binaryMessenger,
+            "com.arengine/sensor_observation_stream",
+        )
+        sensorObservationEventChannel.setStreamHandler(
+            DeviceSensorObservationStreamHandler(context, mainHandler),
+        )
 
         // Register the platform view factory
         flutterBinding.platformViewRegistry.registerViewFactory(
@@ -105,6 +183,7 @@ class ArEnginePlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
+        sensorObservationEventChannel.setStreamHandler(null)
         activePlatformView?.pauseRendering()
         arSession?.close()
         arSession = null
