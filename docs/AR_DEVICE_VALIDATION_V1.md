@@ -226,3 +226,16 @@ Do not start loop closure or advanced map optimization solely because they appea
 | SEN-15 | Magnetometer quality | Test unreliable, low, unknown, medium and high native accuracy states. | Only medium/high states pass the default gate. |
 
 Passing this gate establishes only that a raw sensor window meets the configured input contract. It does not validate sensor axes, bias, gravity separation, magnetic interference, north reference, calibration, heading accuracy, or AR placement accuracy.
+
+
+## 10. Magnetic disturbance screening (S10)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-16 | Stable magnetic field | Collect at least five fresh magnetometer samples while the phone is stationary in a known low-interference environment. | Record device/OS, sample rate, magnitude median and maximum deviation; nominal is only a screening outcome. |
+| SEN-17 | Nearby ferromagnetic material | Repeat near and away from steel structures/vehicles, keeping device orientation and position controlled. | Record whether magnitude range/deviation changes; do not assume every disturbance changes magnitude detectably. |
+| SEN-18 | Device rotation | Rotate the phone slowly through multiple orientations in a stable environment. | Magnitude remains within device-validated tolerance despite changing sensor-frame vector direction. |
+| SEN-19 | Invalid/stale input | Exercise insufficient, future, stale, non-finite, wrong-unit and low/unknown-accuracy windows. | Each case returns an explicit unknown/rejection reason and never nominal. |
+| SEN-20 | Threshold calibration | Repeat across representative devices, locations and environments; compare with a trusted reference instrument where available. | Set production thresholds from documented evidence; defaults are not promoted as universal limits. |
+
+Passing SEN-16..20 does not establish compass north reference, heading accuracy, sensor calibration or placement accuracy. ACC-08 known-bearing validation remains independently required.
