@@ -10,11 +10,21 @@ Quarkus maps a property to an environment variable by upper-casing it and replac
 
 | Variable | Rule |
 |---|---|
-| `JEZAKU_AUTH_REQUIRED=true` | **Set it on every service you expose.** Only `identity` turns it on by itself in production (`%prod.jezaku.auth.required=true`). The other services default to `false`, in which case they accept anonymous requests and the owner of a request is whatever the caller says. |
-| `JEZAKU_AUTH_JWT_SECRET` | At least 32 bytes, **identical on identity and every service with auth required** (tokens are HS256 JWTs signed by identity). Startup fails when auth is required and the secret is missing or short. |
+| `JEZAKU_AUTH_REQUIRED` | **Secure by default.** A production launch requires a valid access token on every request except health, documentation and the calls that create a session. Development and test launches stay open. Set it explicitly (`true` or `false`) only to override that; an explicit value always wins. |
+| `JEZAKU_AUTH_JWT_SECRET` | At least 32 bytes, **identical on identity and every service with auth required** (tokens are HS256 JWTs signed by identity). The service refuses to start when auth is required and the secret is missing or short (checked at startup, not on the first request). |
 | `JEZAKU_AUTH_SERVICE_SECRET` | At least 32 bytes, shared by the services that call each other, and **different from the JWT secret**. Without it, service-to-service tokens are never accepted and internal endpoints are only reachable while enforcement is off. |
 
 Generate secrets with a password manager or `openssl rand -base64 48`, store them in your secret manager, and never reuse the development values from the repository (`dev-only-...`, `test-only-...`); those exist only under the `dev` and `test` profiles.
+
+### Demo mode (AR and UI demonstrations only)
+
+`JEZAKU_DEMO_MODE=true` runs a production build open, so the app can be demonstrated against a service with no accounts, tokens or secrets:
+
+- The service accepts requests without authentication (unless `JEZAKU_AUTH_REQUIRED=true` is also set, which still wins).
+- Every response carries the header `X-Jezaku-Demo-Mode: true` so a client can show a "demo" banner, and the service logs a warning at every start.
+- The memory service loads its demo frames (`memory_seed_*`) as before, into process memory.
+- **It refuses to start together with an active database** (`quarkus.datasource.active=true`, for memory `JEZAKU_MEMORY_DB_ENABLED=true`). Demo mode serves data to anyone who can reach the service, so it must never share a process with real user data. Use it only on a separate, throwaway deployment that is not reachable by real users, with no real accounts or locations.
+- It does not change anything else: other services' own switches (`JEZAKU_MEMORY_ON_SITE_VIEW_ENFORCED`, friends visibility, spatial safety) keep their values, so set them as the demonstration needs.
 
 ## 2. Service settings
 

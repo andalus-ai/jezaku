@@ -40,11 +40,11 @@ An authenticated caller always reads their own memories. Anyone else sees a memo
 - `friends`: the owner's direct, unblocked friends. The service asks the social service (`POST /social/relationships/context/batch`, scope `social:audience`, this service's own token) and applies the answer to `GET /memories/{id}` and `GET /memories/users/{userId}`.
 - `private`: the owner only.
 
-A memory a caller may not see looks absent (404). `jezaku.memory.friends-visibility.enforced` (default `false`, like `jezaku.auth.required`) switches the friend lookup on; while off, `friends` memories are visible to their owner alone. If the social service cannot be reached the lookup returns nothing, so `friends` memories stay hidden (fail closed) while public ones are unaffected. Configure `jezaku.memory.social-base-url`, `jezaku.auth.service-secret` and the `social:audience` scope in production.
+A memory a caller may not see looks absent (404). `jezaku.memory.friends-visibility.enforced` (default `false`) switches the friend lookup on; while off, `friends` memories are visible to their owner alone. If the social service cannot be reached the lookup returns nothing, so `friends` memories stay hidden (fail closed) while public ones are unaffected. Configure `jezaku.memory.social-base-url`, `jezaku.auth.service-secret` and the `social:audience` scope in production.
 
 ### On-site viewing
 
-Other people's memories are read only on site. With `jezaku.memory.on-site-view.enforced=true` (production; off by default, like `jezaku.auth.required`) an authenticated caller reads their own memories from anywhere, and anyone else's only while within `jezaku.memory.on-site-view.radius-meters` (default 20) of the `lat`/`lng` they report:
+Other people's memories are read only on site. With `jezaku.memory.on-site-view.enforced=true` (production; off by default) an authenticated caller reads their own memories from anywhere, and anyone else's only while within `jezaku.memory.on-site-view.radius-meters` (default 20) of the `lat`/`lng` they report:
 
 - `GET /memories/{id}`: a non-owner without a position, or outside the radius, gets 404.
 - `GET /memories/users/{userId}`: empty for anyone but that user; browsing a profile does not reveal frames.
