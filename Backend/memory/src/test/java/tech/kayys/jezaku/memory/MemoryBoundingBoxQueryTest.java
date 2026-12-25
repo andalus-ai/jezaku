@@ -151,12 +151,22 @@ class MemoryBoundingBoxQueryTest {
     }
 
     @Test
-    void theGlobalFeedStillListsEveryPublicMemory() {
+    void theGlobalFeedHasNoAreaAndPagesThroughEveryPublicMemory() {
         InMemoryMemoryRepository repository = repositoryWithFarMemories();
-        MemoryService service = service(repository, new RecordingSafety());
+        RecordingSafety safety = new RecordingSafety();
+        MemoryService service = service(repository, safety);
 
-        // 606 public memories, all of them, wherever they are; the feed has no area.
-        assertEquals(606, service.feed(null, null, "visitor").await().indefinitely().size());
+        // 606 public memories, wherever they are; the feed has no area, so it is read page by page.
+        int total = 0;
+        String cursor = null;
+        do {
+            MemoryFeedPage page = service.feedPage(null, null, "visitor", 100, cursor).await().indefinitely();
+            total += page.items().size();
+            cursor = page.nextCursor();
+        } while (cursor != null);
+
+        assertEquals(606, total);
+        assertEquals(606, safety.evaluated.size());
     }
 
     @Test

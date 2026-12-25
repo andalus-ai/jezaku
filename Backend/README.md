@@ -15,7 +15,7 @@ Reactive Quarkus backend services for Jezaku's spatial social camera experience.
 | `messaging` | Direct, group, and spatial context conversations | `/messaging/threads`, `/messaging/threads/{threadId}/messages`, `/messaging/contexts/{targetType}/{targetId}/thread` |
 | `rewards` | XP events, badges, streaks, reward profiles, leaderboards | `/rewards/events`, `/rewards/users/{userId}/profile`, `/rewards/leaderboard` |
 | `camera` | Camera HUD context, live camera sessions, safety zones, and layered minimap overlays | `/camera/capabilities`, `/camera/context`, `/camera/minimap`, `/camera/ops/health`, `/camera/sessions`, `/camera/sessions/{sessionId}/sync`, `/camera/sessions/{sessionId}/context`, `/camera/sessions/{sessionId}/minimap`, `/camera/sessions/{sessionId}/heartbeat`, `/camera/sessions/{sessionId}/pause`, `/camera/sessions/{sessionId}/resume`, `/camera/sessions/{sessionId}/end`, `/camera/sessions/{sessionId}/events` |
-| `memory` | Camera memory capture, feeds, minimap dots | `/memories`, `/memories/nearby`, `/memories/minimap`, `/memories/feed` |
+| `memory` | Camera memory capture, feeds, minimap dots | `/memories`, `/memories/nearby`, `/memories/minimap`, `/memories/feed` (paged) |
 | `media` | Upload slots, completed media inventory, moderation state | `/media/uploads`, `/media/{mediaId}`, `/media/users/{ownerId}` |
 | `presence` | Live location, altitude, compass, and nearby user dots | `/presence/check-ins`, `/presence/nearby`, `/presence/ops/health`, `/presence/users/{userId}`, `/presence/users/{userId}/minimap` |
 | `safety` | Reports, moderation review, guardian safety zones | `/safety/reports`, `/safety/zones`, `/safety/zones/check` |

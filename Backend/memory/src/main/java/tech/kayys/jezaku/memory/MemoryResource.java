@@ -43,6 +43,8 @@ import java.util.List;
 @Produces(MediaType.APPLICATION_JSON)
 @Blocking
 public class MemoryResource {
+    static final String NEXT_CURSOR_HEADER = "X-Next-Cursor";
+
     @Inject
     MemoryService service;
 
@@ -172,12 +174,24 @@ public class MemoryResource {
                 caller());
     }
 
+    /**
+     * The global feed, newest first, one page at a time. The body stays a JSON array; when more candidates remain the
+     * opaque cursor for the next page is in the {@code X-Next-Cursor} response header.
+     */
     @GET
     @Path("/feed")
-    public Uni<List<MemoryResponse>> feed(
+    public Uni<Response> feed(
             @QueryParam("lat") Double lat,
-            @QueryParam("lng") Double lng) {
-        return service.feed(lat, lng, caller());
+            @QueryParam("lng") Double lng,
+            @QueryParam("limit") Integer limit,
+            @QueryParam("cursor") String cursor) {
+        return service.feedPage(lat, lng, caller(), limit, cursor).map(page -> {
+            Response.ResponseBuilder response = Response.ok(page.items());
+            if (page.nextCursor() != null) {
+                response.header(NEXT_CURSOR_HEADER, page.nextCursor());
+            }
+            return response.build();
+        });
     }
 
     @GET
