@@ -25,6 +25,7 @@ The **lib/ar_engine.dart** barrel exports these areas:
 | Session | **ARWidget**, **ARController**, **ARResolvedSession**, **ARSessionConfig**, **ARCapabilities**, **ARSessionConfigResolution**, **ARSessionFeature** |
 | Health/diagnostics | **ARSessionHealthSnapshot**, **ARSessionHealthAssessment**, **ARSessionHealthMonitor**, **ARRuntimeDiagnostics**, **ARDeviceSensorDiagnostics**, diagnostics timeline/report types |
 | Spatial quality | **ARSpatialConfidence** and **ARSpatialQuality**; uncertainty/provenance metadata and a caller-threshold, fail-closed placement gate |
+| Sensor input validation | **ARSensorObservation** and **ARSensorFusionInputAssessment**; timestamp, unit, freshness, synchronization and magnetometer-quality gate before downstream fusion |
 | Tracking lifecycle | **ARTrackingSnapshot**, **ARTrackingPhase**, **ARTrackingTransition**, **ARTrackingRecovery**; normalized provider-neutral state and explicit recovery gates |
 | Scene data | **ARNode**, **ARModelAsset**, **ARModelAssetValidationReport**, **ARAnchor**, **ARPlane**, **ARCamera**, **ARHitTestResult**, **ARLight** |
 | Scene orchestration | **ARSceneManager**, **ARSceneEntity** |
@@ -300,3 +301,10 @@ ARController.onSensorObservation exposes ephemeral accelerometer, gyroscope and 
 - Other backends inherit an empty stream until they implement the contract. Sensor stream presence does not imply a verified north reference or precision-grade evidence.
 
 The caller owns its stream subscription. Do not retain raw sensor history by default. ACC-08 remains a physical-device validation requirement before using magnetic observations for true-north correction.
+
+
+## Sensor fusion input validation
+
+`ARSensorFusionInputAssessment.assess` validates a single accelerometer, gyroscope and magnetometer sample window before downstream algorithms may consume it. It checks required sensor kinds, duplicate samples, explicit units, finite values, wall-clock freshness, wall-clock skew, native monotonic timestamp presence/skew, and magnetometer accuracy. Defaults fail closed when native timestamps are missing or magnetometer accuracy is unknown/low/unreliable. The accepted observation list is immutable.
+
+This is not an orientation or heading estimator. It does not infer north reference, calibration, sensor bias, gravity separation, magnetic interference, or spatial confidence. In particular, platforms that report unknown magnetometer accuracy remain ineligible for this strict input gate until device-specific validation or a separately justified policy exists.
