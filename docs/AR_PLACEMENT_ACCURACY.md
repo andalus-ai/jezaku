@@ -79,7 +79,7 @@ Target for a frame hung outdoors in open sky, once the slices below are in:
 | B | Persist and sync the new fields (`altitudeAccuracyMeters`, `headingSpreadDegrees`, heading reference) in `AnchorCaptureMetadata`, the sync payload, the memory backend and the AR diagnostics export | B1 (app: metadata, on-device store, local sync payload) done; B2 (memory service, frame upload) done; diagnostics export and heading reference remain |
 | C | True north: apply magnetic declination (World Magnetic Model) at capture and when the viewer reads its own compass; store which reference a heading uses so old frames are not corrected twice | C1 done: offline WMM2025 calculator in `ar_engine` (`ARMagneticDeclinationModel`), not wired in. C2 (capture records reference + declination; blocked on ACC-08), C3 (viewer) remain |
 | D | No demo coordinates in a published frame: block publish with a clear message when there is no device fix | done, see `AR_CAPTURE_LOCATION_GATE.md` |
-| E | Altitude policy: place relative to the viewer's or ground height instead of absolute GPS height unless vertical accuracy is good; show a hint when height is rough | planned |
+| E | Altitude policy: place relative to the viewer's height instead of absolute GPS height unless vertical accuracy is good; show a hint when height is rough | E1 done: `ARVerticalPlacementPolicy` in `ar_engine` and an opt-in `verticalPolicy` on `JejakuGeoProjector`, not used by the app yet. E2 (app: viewer and frame accuracies, other people's frames; frames move on screen) and E3 (hint) remain |
 | F | Viewer: on-site rule and frame confidence use the combined uncertainty; draw the uncertainty on the map and in the AR HUD | planned |
 | G | Measured error numbers from the device protocol below replace the guessed thresholds | after devices |
 
@@ -143,6 +143,32 @@ Device check **ACC-07**: with a weak fix (indoors), open the publish form, tap
 "Improve GPS" at the window, then again near open sky. Expect "No better fix
 yet" indoors and a real improvement outdoors; walk 30 m and expect "You have
 moved". Not yet run on a device.
+
+### What slice E1 adds (not wired into the app yet)
+
+Frames are drawn at `frame height - viewer height`, both GPS heights. Each is
+commonly off by 10 m or more, and two heights from different days or phones
+differ by their combined error even when the frame is at the viewer's level, so
+frames float or sink by metres. `ARVerticalPlacementPolicy` (`ar_engine`)
+removes the part of the difference that is within one combined error
+`sqrt(a² + b²)` and keeps the rest:
+
+| Frame vs viewer (measured) | Both accuracies | Drawn at |
+|---|---|---|
+| +4 m | 1 m and 1 m (combined 1.4 m) | +2.6 m |
+| +3 m | 5 m and 5 m (combined 7.1 m) | viewer's level |
+| +10 m | not reported (assumed 10 m each, combined 14.1 m) | viewer's level |
+| +40 m | not reported | +25.9 m (a real difference survives) |
+| no height (missing, or 0.0 with no accuracy) | any | viewer's level |
+
+The result also says how far to trust the height (`trusted` up to 3 m combined,
+`rough` up to 10 m, `unreliable` above, or height unknown) for the hint in E3.
+The assumed 10 m for an unreported accuracy, the 1-sigma dead zone and the 3 m
+and 10 m bands are guesses until ACC-04 gives measured numbers (slice G).
+`JejakuGeoProjector(verticalPolicy: ...)` applies it when projecting; without a
+policy nothing changes. Not covered: frames placed from a stored local or
+session pose (they do not use GPS height) and native geospatial (Earth) anchors,
+which keep the stored absolute altitude.
 
 ## Device checks
 

@@ -33,6 +33,19 @@ class JejakuGeoAnchor {
   final bool isPrivate;
   final Map<String, Object?> metadata;
 
+  /// Metadata key under which a caller states how far off [altitudeMeters]
+  /// may be, in metres (the vertical accuracy of the fix it came from).
+  static const String altitudeAccuracyMetadataKey = 'altitudeAccuracyMeters';
+
+  /// How far off [altitudeMeters] may be, or null when the caller did not say.
+  /// Only a finite, positive number counts.
+  double? get altitudeAccuracyMeters {
+    final value = metadata[altitudeAccuracyMetadataKey];
+    return value is num && value.isFinite && value > 0
+        ? value.toDouble()
+        : null;
+  }
+
   ARMaterialColor get accentColor => isPrivate
       ? const ARMaterialColor(r: 0.98, g: 0.62, b: 0.13)
       : const ARMaterialColor(r: 0.18, g: 0.75, b: 0.78);
@@ -102,6 +115,7 @@ class JejakuGeoOrigin {
     required this.latitude,
     required this.longitude,
     this.altitudeMeters = 0,
+    this.altitudeAccuracyMeters,
   });
 
   factory JejakuGeoOrigin.fromAnchor(JejakuGeoAnchor anchor) {
@@ -109,12 +123,18 @@ class JejakuGeoOrigin {
       latitude: anchor.latitude,
       longitude: anchor.longitude,
       altitudeMeters: anchor.altitudeMeters,
+      altitudeAccuracyMeters: anchor.altitudeAccuracyMeters,
     );
   }
 
   final double latitude;
   final double longitude;
   final double altitudeMeters;
+
+  /// How far off [altitudeMeters] may be, in metres, or null when the device
+  /// did not say. It is not part of the origin used for projection; a
+  /// vertical placement policy reads it.
+  final double? altitudeAccuracyMeters;
 
   ARGeoOrigin toARGeoOrigin() {
     return ARGeoOrigin(
