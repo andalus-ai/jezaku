@@ -26,6 +26,7 @@ export 'src/ar_capture_diagnostics.dart';
 export 'src/ar_device_sensor_diagnostics.dart';
 export 'src/ar_sensor_observation.dart';
 export 'src/ar_sensor_fusion_input.dart';
+export 'src/ar_magnetic_disturbance_assessment.dart';
 export 'src/ar_capture_capability.dart';
 export 'src/ar_diagnostics_timeline.dart';
 export 'src/ar_diagnostics_report.dart';
