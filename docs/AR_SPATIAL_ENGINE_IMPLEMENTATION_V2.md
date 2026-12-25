@@ -269,3 +269,10 @@ Diagnostics may include provider/version, capability flags, state transitions, t
 - Samples are ephemeral: no history buffer, persistence, location, camera frames or sensor identifiers. Unsupported backends inherit an empty stream.
 - Added parsing tests for round-trip, invalid units/kinds, non-finite values and unknown accuracy.
 - No sensor fusion, axis normalization, orientation/heading derivation, calibration inference, declination correction or capture/viewer integration is included. Physical device validation SEN-06 and ACC-08 remain outstanding. Dart tests/analyzer and native builds must run in CI before merge.
+
+
+## S9 — Sensor fusion input validation
+
+Added `ARSensorFusionInputAssessment` as a provider-neutral gate over one accelerometer, gyroscope and magnetometer sample window. It rejects missing/duplicate sensor kinds, unit mismatch, non-finite values, future/stale samples, excessive wall-clock skew, missing/negative/excessively skewed native monotonic timestamps, and low/unreliable/unknown magnetometer accuracy. The accepted observations are returned in immutable sensor-kind order.
+
+The gate does not estimate orientation or heading, infer true/magnetic/grid north, infer calibration, compensate magnetic interference, or produce spatial confidence. It intentionally blocks platforms whose magnetometer accuracy is unknown. Native orientation estimation and heading fusion remain gated on device validation of axes, timing, magnetic reference and calibration.
