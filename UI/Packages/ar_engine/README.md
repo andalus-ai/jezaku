@@ -288,3 +288,15 @@ provider and observation time. Missing fields remain `unknown`.
   vendor, serial, resolution and raw readings are not exported.
 - Other backends inherit an all-unknown result until they implement a native
   probe. Availability is not an AR capability or a precision-placement grant.
+
+## Live device sensor observations (S8)
+
+ARController.onSensorObservation exposes ephemeral accelerometer, gyroscope and magnetometer samples on Android and iOS.
+
+- Samples carry a UTC observation timestamp, the native monotonic timestamp when available, explicit vector units and provider-reported accuracy where meaningful.
+- Accelerometer values are expressed in m/s², gyroscope values in rad/s and magnetometer values in µT. No implicit axis remapping, orientation fusion, heading conversion or calibration inference is performed.
+- Native sampling is capped at approximately 30 Hz and starts only while the EventChannel has a listener. Cancel the subscription when finished; pausing the AR session also pauses native sampling and resume restarts it for active listeners.
+- Samples are streamed, not buffered or persisted. The API does not collect location, camera frames or sensor identifiers.
+- Other backends inherit an empty stream until they implement the contract. Sensor stream presence does not imply a verified north reference or precision-grade evidence.
+
+The caller owns its stream subscription. Do not retain raw sensor history by default. ACC-08 remains a physical-device validation requirement before using magnetic observations for true-north correction.

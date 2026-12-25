@@ -6,6 +6,7 @@ import '../ar_anchor.dart';
 import '../ar_camera.dart';
 import '../ar_capabilities.dart';
 import '../ar_device_sensor_diagnostics.dart';
+import '../ar_sensor_observation.dart';
 import '../ar_controller.dart';
 import '../ar_hit_test.dart';
 import '../ar_node.dart';
@@ -28,6 +29,7 @@ class ArEngineMethodChannel extends ArEnginePlatform {
   static const _planCh = EventChannel('com.arengine/plane_stream');
   static const _ancrCh = EventChannel('com.arengine/anchor_stream');
   static const _lgtCh = EventChannel('com.arengine/light_stream');
+  static const _sensorCh = EventChannel('com.arengine/sensor_observation_stream');
 
   // ── Broadcast streams (lazily initialised once, shared) ───────────────────
 
@@ -54,6 +56,14 @@ class ArEngineMethodChannel extends ArEnginePlatform {
       .handleError(_logError)
       .asBroadcastStream();
 
+  late final Stream<ARSensorObservation> _sensorObservationStream = _sensorCh
+      .receiveBroadcastStream()
+      .where((event) => event is Map)
+      .map((event) => ARSensorObservation.fromMap(event as Map<dynamic, dynamic>))
+      .where((sample) => sample != null && sample.hasFiniteValues)
+      .cast<ARSensorObservation>()
+      .handleError(_logError);
+
   late final Stream<double> _lightStream = _lgtCh
       .receiveBroadcastStream()
       .map((e) => (e as num).toDouble())
@@ -68,6 +78,9 @@ class ArEngineMethodChannel extends ArEnginePlatform {
   Stream<ARAnchor> get anchorStream => _anchorStream;
   @override
   Stream<double> get lightIntensityStream => _lightStream;
+  @override
+  Stream<ARSensorObservation> get sensorObservationStream =>
+      _sensorObservationStream;
 
   // ── Session lifecycle ─────────────────────────────────────────────────────
 

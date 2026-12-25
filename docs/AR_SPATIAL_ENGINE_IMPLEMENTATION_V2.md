@@ -260,3 +260,12 @@ Diagnostics may include provider/version, capability flags, state transitions, t
 - No raw samples, coordinates, sensor vendor/serial identifiers or sensor history are collected. Other platforms use the default unknown response until a native probe exists.
 - Added parser/round-trip/unknown-state tests and the physical-device checks SEN-01..05 to `docs/AR_DEVICE_VALIDATION_V1.md`.
 - Dart tests, analyzer, Android/iOS native builds and physical-device validation remain pending; no sensor accuracy or heading correction behavior is claimed.
+
+### S8 — Managed live device sensor observations
+
+- Added the provider-neutral ARSensorObservation contract for accelerometer, gyroscope and magnetometer samples, with explicit units, UTC observation time, optional native monotonic timestamp and accuracy state.
+- Exposed ARController.onSensorObservation and an EventChannel bridge. Android uses SensorManager; iOS uses Core Motion. Both stream only while subscribed and cap sampling at approximately 30 Hz.
+- Native sampling pauses with the AR session and resumes for active listeners. Canceling the EventChannel subscription unregisters/stops native updates.
+- Samples are ephemeral: no history buffer, persistence, location, camera frames or sensor identifiers. Unsupported backends inherit an empty stream.
+- Added parsing tests for round-trip, invalid units/kinds, non-finite values and unknown accuracy.
+- No sensor fusion, axis normalization, orientation/heading derivation, calibration inference, declination correction or capture/viewer integration is included. Physical device validation SEN-06 and ACC-08 remain outstanding. Dart tests/analyzer and native builds must run in CI before merge.

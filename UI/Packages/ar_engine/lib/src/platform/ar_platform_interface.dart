@@ -7,6 +7,7 @@ import '../ar_anchor.dart';
 import '../ar_camera.dart';
 import '../ar_capabilities.dart';
 import '../ar_device_sensor_diagnostics.dart';
+import '../ar_sensor_observation.dart';
 import '../ar_controller.dart';
 import '../ar_hit_test.dart';
 import '../ar_model_animation_info.dart';
@@ -109,6 +110,11 @@ abstract class ArEnginePlatform extends PlatformInterface {
         provider: 'unknown',
         observedAt: DateTime.now().toUtc(),
       );
+
+  /// Ephemeral device-motion samples. Older backends expose an empty stream.
+  /// Consumers own their subscriptions and must cancel them when finished.
+  Stream<ARSensorObservation> get sensorObservationStream =>
+      const Stream<ARSensorObservation>.empty();
 
   /// Returns backend-specific runtime diagnostics for debugging and app health.
   ///
