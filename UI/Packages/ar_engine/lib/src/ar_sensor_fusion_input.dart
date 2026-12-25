@@ -89,16 +89,16 @@ class ARSensorFusionInputAssessment {
     }
 
     final nativeTimes = ordered.map((s) => s.sourceTimestampNanos).toList();
+    if (nativeTimes.whereType<int>().any((timestamp) => timestamp < 0)) {
+      return _reject(ARSensorFusionInputReason.invalidNativeTimestamp);
+    }
     Duration? nativeSkew;
-    if (nativeTimes.any((t) => t == null)) {
+    if (nativeTimes.any((timestamp) => timestamp == null)) {
       if (requireNativeTimestamps) {
         return _reject(ARSensorFusionInputReason.missingNativeTimestamp);
       }
     } else {
       final timestamps = nativeTimes.cast<int>();
-      if (timestamps.any((t) => t < 0)) {
-        return _reject(ARSensorFusionInputReason.invalidNativeTimestamp);
-      }
       final sorted = timestamps.toList()..sort();
       nativeSkew = Duration(
         microseconds: ((sorted.last - sorted.first) / 1000).ceil(),
