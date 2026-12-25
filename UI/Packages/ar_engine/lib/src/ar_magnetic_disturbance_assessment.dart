@@ -138,7 +138,7 @@ class ARMagneticDisturbanceAssessment {
         : (sorted[middle - 1] + sorted[middle]) / 2;
     final deviation = magnitudes
         .map((value) => (value - median).abs())
-        .reduce(math.max);
+        .reduce((a, b) => a > b ? a : b);
     final relativeDeviation = deviation / median;
 
     if (median < minimumFieldMagnitudeMicrotesla ||
