@@ -213,3 +213,16 @@ Do not start loop closure or advanced map optimization solely because they appea
 - Cancel the subscription and verify native updates stop. Background/pause the AR session and verify samples stop; resume and verify an active subscription resumes.
 - Record device model, OS version, app SHA, sensor availability and observed rate. Do not record raw sample histories in issue reports unless a separately approved test purpose requires them.
 - This check does not establish compass north reference. Complete ACC-08 independently before enabling magnetic-to-true correction.
+
+
+## 9. Sensor fusion input gate (S9)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-11 | Sample completeness | Feed a window missing each required sensor in turn; then add duplicate sensor kinds. | Missing and duplicate samples are rejected with explicit reasons. |
+| SEN-12 | Unit integrity | Supply each sensor with a mismatched unit and with non-finite values. | Invalid samples are rejected; no implicit unit conversion occurs. |
+| SEN-13 | Freshness | Exercise future timestamps and samples older than the configured age bound. | Both are rejected; boundary behavior is deterministic. |
+| SEN-14 | Clock alignment | Vary wall-clock and native monotonic timestamp skew independently. | Windows outside either configured skew bound are rejected. |
+| SEN-15 | Magnetometer quality | Test unreliable, low, unknown, medium and high native accuracy states. | Only medium/high states pass the default gate. |
+
+Passing this gate establishes only that a raw sensor window meets the configured input contract. It does not validate sensor axes, bias, gravity separation, magnetic interference, north reference, calibration, heading accuracy, or AR placement accuracy.
