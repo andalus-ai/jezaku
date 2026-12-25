@@ -269,3 +269,14 @@ Diagnostics may include provider/version, capability flags, state transitions, t
 - Samples are ephemeral: no history buffer, persistence, location, camera frames or sensor identifiers. Unsupported backends inherit an empty stream.
 - Added parsing tests for round-trip, invalid units/kinds, non-finite values and unknown accuracy.
 - No sensor fusion, axis normalization, orientation/heading derivation, calibration inference, declination correction or capture/viewer integration is included. Physical device validation SEN-06 and ACC-08 remain outstanding. Dart tests/analyzer and native builds must run in CI before merge.
+
+
+## S8 — Live native sensor stream lifecycle
+
+Delivered in the S8 implementation branch:
+- Android and iOS expose ephemeral accelerometer, gyroscope and magnetometer samples through the existing `sensor_observation_stream` EventChannel contract.
+- Native sampling is bounded to approximately 30 Hz and begins only when a Dart listener attaches.
+- Pause/cancel paths stop native sampling; resume restarts only while a listener remains attached. Queued callbacks are dropped after pause. iOS registers the previously declared sensor EventChannel during plugin setup.
+- Samples retain explicit units and provider timestamps; absent iOS monotonic timestamps remain absent rather than being encoded as zero. No sample history, location data or disk persistence is added.
+
+This slice does not infer north reference or calibration, fuse samples into heading/pose, derive confidence, or enable magnetic-to-true correction. ACC-08 physical known-bearing checks remain a prerequisite for any such behavior. Android/iOS builds and physical-device tests must be run before production rollout.
