@@ -1,4 +1,4 @@
-import 'ar_sensor_fusion.dart';
+import 'geospatial/ar_sensor_fusion.dart';
 
 /// Hardware sensor families that can contribute to spatial orientation.
 enum ARDeviceSensorKind {
@@ -84,6 +84,9 @@ class ARDeviceSensorDiagnostics {
     final sensors = <ARDeviceSensorKind, ARDeviceSensorAvailability>{};
     if (rawSensors is Map) {
       for (final kind in ARDeviceSensorKind.values) {
+        // The map is sparse: a kind the platform did not report stays absent
+        // (availabilityOf() answers unknown for it).
+        if (!rawSensors.containsKey(kind.name)) continue;
         final raw = rawSensors[kind.name];
         sensors[kind] = ARDeviceSensorAvailability.values.firstWhere(
           (value) => value.name == raw,

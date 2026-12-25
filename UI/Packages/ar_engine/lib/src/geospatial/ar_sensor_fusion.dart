@@ -160,7 +160,7 @@ class ARSensorCalibration {
     required this.phase,
     required this.source,
     required DateTime observedAt,
-    this.expiresAt,
+    DateTime? expiresAt,
     this.detail,
   })  : observedAt = observedAt.toUtc(),
         expiresAt = expiresAt?.toUtc() {
