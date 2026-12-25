@@ -238,6 +238,17 @@ Consumers must not compare provider accuracy labels as if they were equivalent n
 
 
 
+## Vertical placement policy
+
+`ARVerticalPlacementPolicy.resolve(anchorAltitudeMeters:, anchorAccuracyMeters:, viewerAltitudeMeters:, viewerAccuracyMeters:)` decides how much of a GPS height difference to believe, as an `ARVerticalPlacement`.
+
+- GPS height is commonly several times worse than the horizontal fix, so two heights taken on different days or phones differ by their combined error even for an object at the viewer's level. The policy removes the part of the difference that is within `deadZoneSigmas` (default 1) times the combined error `sqrt(a² + b²)` and keeps the rest: `offsetMeters` is never larger than `rawOffsetMeters` and never of the opposite sign. A frame a floor up stays above; a frame at the same level sits at the viewer's level.
+- An accuracy that is missing, not finite or not positive counts as not reported and is replaced by `unknownAccuracyMeters` (default 10 m); reported values are floored at `minimumAccuracyMeters` (0.5 m). These defaults are guesses until the device checks (ACC-04) give measured numbers.
+- A height that is not finite, or exactly 0.0 with no reported accuracy (what platforms report when they have no height), is not known: `heightKnown` is false, the offset is 0 (object at the viewer's level) and the quality is `unreliable`.
+- `quality` follows the combined error: `trusted` up to 3 m, `rough` up to 10 m, `unreliable` above (thresholds are constructor parameters).
+- Heights are compared as given. The policy does not convert datums (ellipsoid vs sea level); both heights should come from the same kind of fix on the same platform.
+- It is pure maths. It does not read sensors and nothing in the engine applies it by itself; `jezaku_ar` can apply it in its projector (opt-in).
+
 ## Sensor fusion, heading reference and altitude datum (S6)
 
 `ARHeadingObservation` carries a normalized heading, explicit north reference

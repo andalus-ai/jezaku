@@ -89,6 +89,7 @@ export 'src/geospatial/ar_geospatial.dart';
 export 'src/geospatial/ar_geospatial_status.dart';
 export 'src/geospatial/ar_magnetic_declination.dart';
 export 'src/geospatial/ar_sensor_fusion.dart';
+export 'src/geospatial/ar_vertical_placement.dart';
 
 // ── Screen recording ─────────────────────────────────────────────────────────
 export 'src/recording/ar_screen_recorder.dart';
