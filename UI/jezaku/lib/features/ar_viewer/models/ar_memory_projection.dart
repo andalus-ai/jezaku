@@ -151,6 +151,7 @@ class ARMemoryProjectionCache {
     double latitude,
     double longitude,
     double altitudeMeters,
+    double? altitudeAccuracyMeters,
     double headingDegrees,
     double pitchDegrees,
     double horizontalFovDegrees,
