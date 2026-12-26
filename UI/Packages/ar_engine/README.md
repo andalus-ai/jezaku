@@ -25,7 +25,7 @@ The **lib/ar_engine.dart** barrel exports these areas:
 | Session | **ARWidget**, **ARController**, **ARResolvedSession**, **ARSessionConfig**, **ARCapabilities**, **ARSessionConfigResolution**, **ARSessionFeature** |
 | Health/diagnostics | **ARSessionHealthSnapshot**, **ARSessionHealthAssessment**, **ARSessionHealthMonitor**, **ARRuntimeDiagnostics**, **ARDeviceSensorDiagnostics**, diagnostics timeline/report types |
 | Spatial quality | **ARSpatialConfidence** and **ARSpatialQuality**; uncertainty/provenance metadata and a caller-threshold, fail-closed placement gate |
-| Sensor input validation | **ARSensorObservation**, **ARSensorFusionInputAssessment**, and **ARStationaryAssessment**; timestamp/unit/freshness gates, short-window stationarity screening and candidate gyro-bias evidence |
+| Sensor input validation | **ARSensorObservation** (including provider-scoped coordinate-frame identity), **ARSensorFusionInputAssessment**, and **ARStationaryAssessment**; timestamp/unit/freshness gates, short-window stationarity screening and candidate gyro-bias evidence |
 | Magnetic disturbance | **ARMagneticDisturbanceAssessment**; bounded magnitude-range and temporal-stability screening with explicit unknown/disturbed outcomes, not a compass or calibration solution |
 | Tracking lifecycle | **ARTrackingSnapshot**, **ARTrackingPhase**, **ARTrackingTransition**, **ARTrackingRecovery**; normalized provider-neutral state and explicit recovery gates |
 | Scene data | **ARNode**, **ARModelAsset**, **ARModelAssetValidationReport**, **ARAnchor**, **ARPlane**, **ARCamera**, **ARHitTestResult**, **ARLight** |
@@ -363,3 +363,10 @@ A stationary result exposes the mean gyro vector as a **candidate zero-rate bias
 Use `snapshotAt(now)` when checking whether calibration is still usable; it expires the calibration at its deadline. The plain `snapshot` getter is for diagnostics and does not advance time. Pause/session replacement/sensor loss should call `interrupt()`; explicit reset is also available. Rejected windows, inconsistent candidates and detected post-calibration drift invalidate the calibration.
 
 This is an in-memory lifecycle helper, not a complete hardware calibration system. It does not persist bias, infer temperature compensation, alter sensor observations, feed the S11 estimator, or claim calibrated orientation uncertainty. Thresholds and expiry defaults require per-device and temperature validation before production use.
+
+
+## Native sensor frame identity (S17)
+
+Android sensor events include the opaque frame ID `android.sensor-event.device`; iOS Core Motion samples include `ios.core-motion.device`. `ARSensorObservation.coordinateFrameId` carries this provider-scoped identity through the Dart event bridge and serialization. Older/custom providers may omit it, in which case the frame remains unknown.
+
+These identifiers are provenance labels, not axis-convention specifications. They do not encode handedness, positive-axis directions, display rotation, camera extrinsics, or a transform between Android and iOS. Consumers must not compare or fuse samples across frame IDs without an explicit, independently verified `ARSensorCoordinateTransform`. No screen orientation or camera alignment is inferred by this slice.
