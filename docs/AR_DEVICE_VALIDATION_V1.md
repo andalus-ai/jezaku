@@ -253,3 +253,17 @@ Passing SEN-16..20 does not establish compass north reference, heading accuracy,
 | SEN-26 | Axis and handedness verification | Compare each device's native sensor axes with a documented physical rotation fixture. Repeat on Android and iOS. | Record OS/device-specific mapping and sign conventions before production provider wiring; do not assume identical native axes. |
 
 SEN-21..26 are physical-device acceptance tests. A normalized quaternion or passing synthetic unit test does not establish calibrated orientation accuracy. This estimator has no yaw reference and must not be used for compass/geospatial heading or precision placement.
+
+
+## 12. Stationary window and gyroscope bias assessment (S12)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-27 | Stable stationary window | Place the device on a mechanically stable surface in multiple orientations; collect paired accelerometer/gyroscope windows. | Fresh, aligned windows may classify stationary; record device, OS, sample rate and reported statistics. |
+| SEN-28 | Constant rotation | Rotate at controlled low and high rates while keeping acceleration magnitude near gravity. | Mean gyro-rate threshold rejects rotation; no bias candidate is exposed. |
+| SEN-29 | Oscillatory motion | Apply controlled back-and-forth rotations with near-zero mean angular velocity. | Vector gyro residual detects motion even when mean gyro vector approaches zero. |
+| SEN-30 | Linear acceleration/vibration | Apply translation and vibration while monitoring acceleration magnitude mean and variation. | Non-gravity or unstable acceleration prevents stationary classification. |
+| SEN-31 | Window integrity | Exercise insufficient/mismatched samples, invalid units, non-finite values, stale/future data, timestamp regression and sensor-pair skew. | Each invalid window returns an explicit unknown reason and no bias candidate. |
+| SEN-32 | Bias repeatability | Repeat stationary windows across orientations, temperatures, device restarts and representative devices; compare with a controlled reference procedure. | Document repeatability and drift before considering any calibration persistence or correction. |
+
+SEN-27..32 validate only a short-window stationarity screen and candidate zero-rate gyro bias. A passing window is not proof of complete physical stillness, a persistent calibration, orientation uncertainty, or production accuracy. Do not apply the candidate to live samples or feed it into the orientation estimator until repeatability, temperature behavior, device-specific thresholds and recovery policy are validated.
