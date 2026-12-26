@@ -166,6 +166,30 @@ void main() {
       );
     });
 
+
+    test('rejects oscillating gyro vectors with near-zero mean', () {
+      final varying = gyroscopes().toList();
+      for (var i = 0; i < varying.length; i++) {
+        varying[i] = ARSensorObservation(
+          kind: ARSensorObservationKind.gyroscope,
+          observedAt: now,
+          x: i.isEven ? 0.1 : -0.1,
+          y: 0,
+          z: 0,
+          unit: ARSensorObservationUnit.radiansPerSecond,
+          sourceTimestampNanos: 1000000000 + i * 20000000,
+        );
+      }
+      final result = ARStationaryAssessment.assess(
+        accelerometerSamples: accelerometers(),
+        gyroscopeSamples: varying,
+        now: now,
+      );
+      expect(result.state, ARStationaryState.moving);
+      expect(result.reason, ARStationaryReason.gyroRateUnstable);
+      expect(result.gyroBiasRadiansPerSecond, isNull);
+    });
+
     test('rejects invalid units and non-finite values', () {
       final wrongUnit = gyroscopes().map((sample) => ARSensorObservation(
         kind: sample.kind, observedAt: sample.observedAt,
