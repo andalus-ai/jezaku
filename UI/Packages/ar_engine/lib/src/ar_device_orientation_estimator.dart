@@ -149,7 +149,11 @@ class ARDeviceOrientationEstimator {
       return reject(ARDeviceOrientationReason.accelerationNotGravityLike);
     }
 
+    final gravityLike = (accelMagnitude - gravity).abs() <= gravityTolerance;
     if (!_initialized) {
+      if (!gravityLike) {
+        return reject(ARDeviceOrientationReason.accelerationNotGravityLike);
+      }
       _orientation = ARQuaternion.fromToRotation(
         acceleration.normalized,
         ARVector3.up,
@@ -157,14 +161,7 @@ class ARDeviceOrientationEstimator {
       _initialized = true;
       _phase = ARDeviceOrientationPhase.gravityReferenced;
       _lastGyroTimestampNanos = gyroTime;
-      final gravityLike = (accelMagnitude - gravity).abs() <= gravityTolerance;
-      return _result(
-        gravityLike
-            ? ARDeviceOrientationReason.initialized
-            : ARDeviceOrientationReason.accelerationNotGravityLike,
-        now,
-        false,
-      );
+      return _result(ARDeviceOrientationReason.initialized, now, false);
     }
 
     final previous = _lastGyroTimestampNanos!;
@@ -200,7 +197,6 @@ class ARDeviceOrientationEstimator {
     }
     _lastGyroTimestampNanos = gyroTime;
 
-    final gravityLike = (accelMagnitude - gravity).abs() <= gravityTolerance;
     if (gravityLike && tiltCorrectionGain > 0) {
       // In the device frame, gravity-opposing specific force should align
       // with the world-up direction transformed back into device coordinates.
