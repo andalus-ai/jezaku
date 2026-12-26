@@ -27,6 +27,7 @@ export 'src/ar_device_sensor_diagnostics.dart';
 export 'src/ar_sensor_observation.dart';
 export 'src/ar_device_orientation_estimator.dart';
 export 'src/ar_stationary_assessment.dart';
+export 'src/ar_gyroscope_calibration_lifecycle.dart';
 export 'src/ar_sensor_fusion_input.dart';
 export 'src/ar_magnetic_disturbance_assessment.dart';
 export 'src/ar_capture_capability.dart';
