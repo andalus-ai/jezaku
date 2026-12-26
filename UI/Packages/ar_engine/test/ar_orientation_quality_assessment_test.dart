@@ -145,6 +145,24 @@ void main() {
     );
     expect(accepted.hasHeadingEvidence, isTrue);
 
+    final staleScreen = ARMagneticDisturbanceAssessment.assess(
+      List.generate(5, (i) => ARSensorObservation(
+        kind: ARSensorObservationKind.magnetometer,
+        observedAt: now.subtract(const Duration(seconds: 2)),
+        x: 30, y: 0, z: 0,
+        unit: ARSensorObservationUnit.microtesla,
+        accuracy: ARSensorObservationAccuracy.high,
+        sourceTimestampNanos: 1000000000 + i * 10000000,
+      )),
+      now: now.subtract(const Duration(seconds: 2)),
+    );
+    final staleResult = AROrientationQualityAssessment.assess(
+      estimate: estimate(), now: now, heading: magnetic,
+      magneticDisturbance: staleScreen,
+    );
+    expect(staleResult.hasHeadingEvidence, isFalse);
+    expect(staleResult.headingReason, AROrientationQualityReason.magneticDisturbanceStale);
+
     final rejected = AROrientationQualityAssessment.assess(
       estimate: estimate(), now: now, heading: magnetic,
       magneticDisturbance: disturbed,
