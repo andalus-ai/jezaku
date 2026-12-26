@@ -32,14 +32,14 @@ Generate secrets with a password manager or `openssl rand -base64 48`, store the
 |---|---:|---|
 | `identity` | 8101 | PostgreSQL: `JEZAKU_DB_URL` (default `jdbc:postgresql://localhost:5432/jezaku_identity`), `JEZAKU_DB_USERNAME`, `JEZAKU_DB_PASSWORD`. Flyway runs on start. Demo identity seeding is off in production. |
 | `memory` | 8104 | See section 3. Also `JEZAKU_MEDIA_BASE_URL` (media service, so media ids resolve), `JEZAKU_SAFETY_BASE_URL` (default `http://localhost:8110`; spatial policy is enforced and **fails closed** if safety is unreachable), `JEZAKU_MEMORY_SOCIAL_BASE_URL` (social service, for friends-only visibility), `JEZAKU_MEMORY_FRIENDS_VISIBILITY_ENFORCED=true`, `JEZAKU_MEMORY_ON_SITE_VIEW_ENFORCED=true` (other people's frames only on site), `JEZAKU_MEMORY_ON_SITE_VIEW_RADIUS_METERS` (default 20). |
-| `safety` | 8110 | PostgreSQL: `JEZAKU_DB_URL` (default `jdbc:postgresql://localhost:5432/jezaku`), `JEZAKU_DB_USERNAME`, `JEZAKU_DB_PASSWORD`. Flyway runs on start. This database holds the spatial policy (authorities, restrictions, audit, change outbox); reports, review queues and guardian safety zones are still in process memory. |
+| `safety` | 8110 | PostgreSQL: `JEZAKU_DB_URL` (default `jdbc:postgresql://localhost:5432/jezaku`), `JEZAKU_DB_USERNAME`, `JEZAKU_DB_PASSWORD`. Flyway runs on start. This database holds the spatial policy (authorities, restrictions, audit, change outbox) and, since migration `V5`, safety reports, their review history and guardian safety zones. Demo reports and zones (`report_seed_*`, `zone_seed_*`) are loaded only into the in-memory store used when the datasource is off; set `JEZAKU_SAFETY_SEED_DEMO_DATA=true` to load them into a database as well (demo environments only). |
 | `commerce` | 8117 | PostgreSQL: `JZ_COMMERCE_DB_URL` (default `jdbc:postgresql://localhost:5432/jezaku_commerce`), `JZ_COMMERCE_DB_USERNAME`, `JZ_COMMERCE_DB_PASSWORD`; `JZ_MEDIA_BASE_URL`, `JZ_SERVICE_SECRET`. |
 | `discovery`, `spatial-trails-places` | 8112, 8105 | `JEZAKU_SAFETY_BASE_URL`; `spatial-trails-places` also `JEZAKU_SPATIAL_SAFETY_ENFORCED` and `JEZAKU_SPATIAL_SAFETY_TIMEOUT_SECONDS`. |
 | other services | see ports | No service-specific variables; section 1 applies. They keep their data in process memory. |
 
 The default database user and password in several services are `jezaku` / `jezaku`. They are conveniences for local development; **always override them** in a deployment.
 
-Data that is not covered by a database above (including safety reports and zones) lives in process memory and is lost on restart; do not run more than one instance of them behind a load balancer, because each instance would hold different data.
+Data that is not covered by a database above lives in process memory and is lost on restart; do not run more than one instance of them behind a load balancer, because each instance would hold different data.
 
 ## 3. Memory service: turning persistence on
 
