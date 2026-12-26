@@ -59,9 +59,34 @@ private class DeviceSensorObservationStreamHandler(
     private val sensorManager =
         context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
     @Volatile private var sink: EventChannel.EventSink? = null
+    @Volatile private var paused = true
+    private var registered = false
 
     override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
         sink = events
+        paused = false
+        registerSensors()
+    }
+
+    override fun onCancel(arguments: Any?) {
+        pause()
+        sink = null
+    }
+
+    fun pause() {
+        paused = true
+        sensorManager?.unregisterListener(this)
+        registered = false
+    }
+
+    fun resume() {
+        if (sink == null) return
+        paused = false
+        registerSensors()
+    }
+
+    private fun registerSensors() {
+        if (paused || registered || sink == null) return
         val manager = sensorManager ?: return
         val delayMicros = 33_333 // bounded to approximately 30 Hz
         val types = listOf(
@@ -71,27 +96,15 @@ private class DeviceSensorObservationStreamHandler(
         )
         types.forEach { type ->
             manager.getDefaultSensor(type)?.let { sensor ->
-                manager.registerListener(this, sensor, delayMicros, handler)
+                if (manager.registerListener(this, sensor, delayMicros, handler)) {
+                    registered = true
+                }
             }
         }
     }
 
-    override fun onCancel(arguments: Any?) {
-        pause()
-        sink = null
-    }
-
-    fun pause() { sensorManager?.unregisterListener(this) }
-
-    fun resume() {
-        if (sink == null) return
-        val manager = sensorManager ?: return
-        listOf(Sensor.TYPE_ACCELEROMETER, Sensor.TYPE_GYROSCOPE, Sensor.TYPE_MAGNETIC_FIELD)
-            .forEach { type -> manager.getDefaultSensor(type)?.let { manager.registerListener(this, it, 33_333, handler) } }
-    }
-
     override fun onSensorChanged(event: android.hardware.SensorEvent?) {
-        if (event == null || event.values.size < 3) return
+        if (paused || sink == null || event == null || event.values.size < 3) return
         val kindAndUnit = when (event.sensor.type) {
             Sensor.TYPE_ACCELEROMETER ->
                 "accelerometer" to "metresPerSecondSquared"
@@ -124,7 +137,9 @@ private class DeviceSensorObservationStreamHandler(
             "observedAtEpochMillis" to System.currentTimeMillis(),
             "sourceTimestampNanos" to event.timestamp,
         )
-        handler.post { sink?.success(payload) }
+        handler.post {
+            if (!paused) sink?.success(payload)
+        }
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit

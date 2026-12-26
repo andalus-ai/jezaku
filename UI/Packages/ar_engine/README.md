@@ -315,6 +315,13 @@ ARController.onSensorObservation exposes ephemeral accelerometer, gyroscope and 
 The caller owns its stream subscription. Do not retain raw sensor history by default. ACC-08 remains a physical-device validation requirement before using magnetic observations for true-north correction.
 
 
+## Live device sensor observations (S8)
+
+The Android and iOS adapters expose ephemeral accelerometer, gyroscope, and magnetometer observations on the  `onSensorObservation` stream. Native sampling is bounded to approximately 30 Hz and starts only while a Dart listener is attached. The stream is paused with the AR session, resumed only when a listener remains attached, and stopped on subscription cancellation or plugin teardown. Queued Android callbacks and Core Motion callbacks are discarded after pause/cancel. The engine does not retain samples or write them to disk.
+
+Values carry explicit units, wall-clock observation time, optional native monotonic timestamp, and platform accuracy only where the provider exposes it. iOS accelerometer values are converted from g to m/s²; gyroscope values remain rad/s and magnetometer values remain µT. Unknown accuracy stays unknown. These raw observations are not fused into a heading, do not establish true-north reference, and must not be used as placement-confidence evidence by themselves.
+
+The iOS event channel is registered explicitly during plugin setup. Web, desktop and older/custom platform interfaces continue to return an empty stream unless they implement the contract. Physical-device validation is required for sampling behavior, lifecycle interruption and sensor axis/reference conventions.
 ## Sensor fusion input validation
 
 `ARSensorFusionInputAssessment.assess` validates a single accelerometer, gyroscope and magnetometer sample window before downstream algorithms may consume it. It checks required sensor kinds, duplicate samples, explicit units, finite values, wall-clock freshness, wall-clock skew, native monotonic timestamp presence/skew, and magnetometer accuracy. Defaults fail closed when native timestamps are missing or magnetometer accuracy is unknown/low/unreliable. The accepted observation list is immutable.

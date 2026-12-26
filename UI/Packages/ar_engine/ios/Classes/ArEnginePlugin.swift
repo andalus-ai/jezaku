@@ -51,6 +51,11 @@ import CoreMotion
         planeChannel  = FlutterEventChannel(name: "com.arengine/plane_stream",  binaryMessenger: registrar.messenger())
         anchorChannel = FlutterEventChannel(name: "com.arengine/anchor_stream", binaryMessenger: registrar.messenger())
         lightChannel  = FlutterEventChannel(name: "com.arengine/light_stream",  binaryMessenger: registrar.messenger())
+        sensorObservationChannel = FlutterEventChannel(
+            name: "com.arengine/sensor_observation_stream",
+            binaryMessenger: registrar.messenger()
+        )
+        sensorObservationChannel.setStreamHandler(sensorObservationStreamHandler)
     }
 
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -1623,10 +1628,12 @@ class ARMetalViewFactory: NSObject, FlutterPlatformViewFactory {
 private final class ARSensorObservationStreamHandler: NSObject, FlutterStreamHandler {
     private let motion = CMMotionManager()
     private var sink: FlutterEventSink?
+    private var isPaused = true
     private let interval: TimeInterval = 1.0 / 30.0
 
     func onListen(withArguments arguments: Any?, eventSink events: @escaping FlutterEventSink) -> FlutterError? {
         sink = events
+        isPaused = false
         motion.accelerometerUpdateInterval = interval
         motion.gyroUpdateInterval = interval
         motion.magnetometerUpdateInterval = interval
@@ -1636,7 +1643,7 @@ private final class ARSensorObservationStreamHandler: NSObject, FlutterStreamHan
     }
 
     private func startUpdates() {
-        guard sink != nil else { return }
+        guard sink != nil, !isPaused else { return }
         if motion.isAccelerometerAvailable {
             motion.startAccelerometerUpdates(to: .main) { [weak self] data, _ in
                 guard let self = self, let value = data?.acceleration else { return }
@@ -1664,14 +1671,22 @@ private final class ARSensorObservationStreamHandler: NSObject, FlutterStreamHan
     }
 
     func onCancel(withArguments arguments: Any?) -> FlutterError? {
+        isPaused = true
         sink = nil
         stopUpdates()
         return nil
     }
 
-    func pause() { stopUpdates() }
+    func pause() {
+        isPaused = true
+        stopUpdates()
+    }
 
-    func resume() { startUpdates() }
+    func resume() {
+        guard sink != nil else { return }
+        isPaused = false
+        startUpdates()
+    }
 
     private func stopUpdates() {
         motion.stopAccelerometerUpdates()
@@ -1681,16 +1696,19 @@ private final class ARSensorObservationStreamHandler: NSObject, FlutterStreamHan
 
     private func emit(kind: String, unit: String, x: Double, y: Double, z: Double,
                       accuracy: String, timestamp: TimeInterval?) {
-        guard x.isFinite, y.isFinite, z.isFinite else { return }
-        sink?([
+        guard !isPaused, sink != nil, x.isFinite, y.isFinite, z.isFinite else { return }
+        var payload: [String: Any] = [
             "kind": kind,
             "unit": unit,
             "x": x,
             "y": y,
             "z": z,
             "accuracy": accuracy,
-            "observedAtEpochMillis": Int64(Date().timeIntervalSince1970 * 1000),
-            "sourceTimestampNanos": timestamp.map { Int64($0 * 1_000_000_000) } ?? 0
-        ])
+            "observedAtEpochMillis": Int64(Date().timeIntervalSince1970 * 1000)
+        ]
+        if let timestamp = timestamp, timestamp.isFinite, timestamp >= 0 {
+            payload["sourceTimestampNanos"] = Int64(timestamp * 1_000_000_000)
+        }
+        sink?(payload)
     }
 }

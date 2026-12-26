@@ -215,6 +215,17 @@ Do not start loop closure or advanced map optimization solely because they appea
 - This check does not establish compass north reference. Complete ACC-08 independently before enabling magnetic-to-true correction.
 
 
+## 8. Live sensor stream lifecycle (S8)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-06 | Listener start/stop | Attach to `onSensorObservation`, collect for 10 seconds, cancel, then wait 10 seconds. | Samples arrive only while subscribed; no continuing callbacks after cancellation. |
+| SEN-07 | Background pause | Subscribe, background the app, wait 10 seconds, then foreground it. | Sensor callbacks stop while paused and resume only if the Dart subscription remains active. |
+| SEN-08 | Repeated subscriptions | Attach/cancel five times, including while AR is paused and resumed. | No duplicate streams, crashes, or callbacks after cancellation. |
+| SEN-09 | Units and timestamps | Compare accelerometer, gyroscope and magnetometer sample payloads on Android and iOS. | Units are explicit; timestamps are monotonic where supplied; missing timestamps/accuracy remain unknown. |
+| SEN-10 | Sampling budget | Observe sample rates for each sensor over 30 seconds. | Native stream is bounded near 30 Hz per sensor and does not create an unbounded queue. |
+
+Do not treat passing stream lifecycle tests as validation of compass north reference, heading accuracy, calibration, or spatial placement quality. ACC-08 remains a separate known-bearing device test.
 ## 9. Sensor fusion input gate (S9)
 
 | ID | Scenario | Procedure | Pass criteria |
