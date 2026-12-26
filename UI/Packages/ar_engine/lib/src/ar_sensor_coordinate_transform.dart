@@ -82,6 +82,7 @@ class ARSensorCoordinateTransform {
       unit: sample.unit,
       accuracy: sample.accuracy,
       sourceTimestampNanos: sample.sourceTimestampNanos,
+      coordinateFrameId: sample.coordinateFrameId,
     );
   }
 
