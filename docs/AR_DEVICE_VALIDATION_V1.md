@@ -278,3 +278,17 @@ SEN-21..26 are physical-device acceptance tests. A normalized quaternion or pass
 | SEN-32 | Bias repeatability | Repeat stationary windows across orientations, temperatures, device restarts and representative devices; compare with a controlled reference procedure. | Document repeatability and drift before considering any calibration persistence or correction. |
 
 SEN-27..32 validate only a short-window stationarity screen and candidate zero-rate gyro bias. A passing window is not proof of complete physical stillness, a persistent calibration, orientation uncertainty, or production accuracy. Do not apply the candidate to live samples or feed it into the orientation estimator until repeatability, temperature behavior, device-specific thresholds and recovery policy are validated.
+
+
+## 13. Gyroscope calibration lifecycle (S13)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-33 | Multi-window calibration | Provide independent stationary windows at controlled intervals. | Calibration remains in progress until both minimum window count and minimum elapsed span are satisfied. |
+| SEN-34 | Candidate repeatability | Vary candidate bias vectors within and beyond configured limits. | Consistent candidates calibrate; outlier candidates clear evidence and degrade lifecycle. |
+| SEN-35 | Timing integrity | Test stale/future evidence, duplicate/regressing times and gaps beyond maximum. | Invalid evidence never advances calibration. |
+| SEN-36 | Expiry | Query `snapshotAt(now)` before and after the expiry deadline. | Calibration is unusable at and after expiry; new calibration requires fresh windows. |
+| SEN-37 | Interruption and drift | Interrupt sensor delivery/session; then test post-calibration candidate drift. | Calibration is invalidated and cannot be reused without a fresh evidence sequence. |
+| SEN-38 | Temperature/device repeatability | Repeat calibration over representative device models and temperature ranges against a reference. | Record bias drift and repeatability before approving persistent storage or live correction. |
+
+SEN-33..38 validate the lifecycle state machine only. They do not establish a complete IMU calibration procedure or justify automatic bias subtraction.
