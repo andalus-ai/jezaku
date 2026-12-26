@@ -103,18 +103,29 @@ void main() {
         estimate: estimate(), now: now, heading: item.$1,
       );
       expect(result.hasHeadingEvidence, isFalse);
-      expect(result.reason, item.$2);
+      expect(result.headingReason, item.$2);
     }
   });
 
   test('magnetic heading requires nominal disturbance screening', () {
     final magnetic = heading(reference: ARHeadingReference.magneticNorth);
-    final disturbed = ARMagneticDisturbanceAssessment.assess([], now: now);
+    final disturbed = ARMagneticDisturbanceAssessment.assess(
+      List.generate(5, (i) => ARSensorObservation(
+        kind: ARSensorObservationKind.magnetometer,
+        observedAt: now,
+        x: 100, y: 0, z: 0,
+        unit: ARSensorObservationUnit.microtesla,
+        accuracy: ARSensorObservationAccuracy.high,
+        sourceTimestampNanos: 1000000000 + i * 10000000,
+      )),
+      now: now,
+    );
+    expect(disturbed.state, ARMagneticDisturbanceState.disturbed);
     final unknown = AROrientationQualityAssessment.assess(
       estimate: estimate(), now: now, heading: magnetic,
     );
     expect(unknown.hasHeadingEvidence, isFalse);
-    expect(unknown.reason, AROrientationQualityReason.magneticDisturbanceUnknown);
+    expect(unknown.headingReason, AROrientationQualityReason.magneticDisturbanceUnknown);
 
     final nominal = ARMagneticDisturbanceAssessment.assess(
       List.generate(5, (i) => ARSensorObservation(
@@ -139,7 +150,7 @@ void main() {
       magneticDisturbance: disturbed,
     );
     expect(rejected.hasHeadingEvidence, isFalse);
-    expect(rejected.reason, AROrientationQualityReason.magneticDisturbanceUnknown);
+    expect(rejected.headingReason, AROrientationQualityReason.magneticDisturbanceDetected);
   });
 
   test('calibration is reported diagnostically, not treated as fused correction', () {
