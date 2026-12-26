@@ -18,6 +18,7 @@ class ARSensorObservation {
     required this.unit,
     this.accuracy = ARSensorObservationAccuracy.unknown,
     this.sourceTimestampNanos,
+    this.coordinateFrameId,
   });
 
   final ARSensorObservationKind kind;
@@ -31,6 +32,14 @@ class ARSensorObservation {
   /// Native monotonic timestamp, when supplied. It is not a wall-clock value.
   final int? sourceTimestampNanos;
 
+  /// Opaque, provider-scoped frame identity supplied by the native adapter.
+  ///
+  /// This identifies the coordinate frame in which [x], [y], and [z] were
+  /// reported. It does not describe axis direction, handedness, display
+  /// rotation, or camera alignment. Values from different providers must not
+  /// be treated as equivalent without an explicit verified transform.
+  final String? coordinateFrameId;
+
   bool get hasFiniteValues => x.isFinite && y.isFinite && z.isFinite;
 
   Map<String, Object?> toMap() => <String, Object?>{
@@ -43,6 +52,7 @@ class ARSensorObservation {
         'accuracy': accuracy.name,
         if (sourceTimestampNanos != null)
           'sourceTimestampNanos': sourceTimestampNanos,
+        if (coordinateFrameId != null) 'coordinateFrameId': coordinateFrameId,
       };
 
   static ARSensorObservation? fromMap(Map<dynamic, dynamic>? map) {
@@ -72,6 +82,10 @@ class ARSensorObservation {
       orElse: () => ARSensorObservationAccuracy.unknown,
     );
     final rawNativeTime = map['sourceTimestampNanos'];
+    final rawFrameId = map['coordinateFrameId'];
+    final frameId = rawFrameId is String && rawFrameId.trim().isNotEmpty
+        ? rawFrameId
+        : null;
     return ARSensorObservation(
       kind: kind.first,
       observedAt: DateTime.fromMillisecondsSinceEpoch(
@@ -85,6 +99,7 @@ class ARSensorObservation {
       accuracy: accuracy,
       sourceTimestampNanos:
           rawNativeTime is num ? rawNativeTime.toInt() : null,
+      coordinateFrameId: frameId,
     );
   }
 }

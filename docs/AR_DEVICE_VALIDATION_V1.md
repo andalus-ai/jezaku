@@ -292,3 +292,14 @@ SEN-27..32 validate only a short-window stationarity screen and candidate zero-r
 | SEN-38 | Temperature/device repeatability | Repeat calibration over representative device models and temperature ranges against a reference. | Record bias drift and repeatability before approving persistent storage or live correction. |
 
 SEN-33..38 validate the lifecycle state machine only. They do not establish a complete IMU calibration procedure or justify automatic bias subtraction.
+
+
+## 16. Native sensor frame provenance (S17)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-55 | Android frame identity | Subscribe to Android accelerometer, gyroscope, and magnetometer observations. | Every sample carries `android.sensor-event.device`; values and timestamps are otherwise unchanged. |
+| SEN-56 | iOS frame identity | Subscribe to iOS accelerometer, gyroscope, and magnetometer observations. | Every sample carries `ios.core-motion.device`; values and timestamps are otherwise unchanged. |
+| SEN-57 | Backward compatibility and frame isolation | Decode legacy samples without frame IDs; compare observations from different provider IDs. | Missing identity remains unknown; cross-provider values are not treated as frame-equivalent without an explicit verified transform. |
+
+SEN-55..57 validate metadata transport only. They do not validate axis directions, display rotation, sensor-to-camera extrinsics, or physical calibration. Those require provider-specific reference fixtures and device testing.
