@@ -34,6 +34,7 @@ class AROrientationQualityAssessment {
     required this.yawState,
     required this.reason,
     required this.observedAt,
+    required this.headingReason,
     required this.tiltAvailable,
     required this.gyroCalibrationUsable,
     required this.headingReference,
@@ -44,6 +45,7 @@ class AROrientationQualityAssessment {
   final AROrientationYawState yawState;
   final AROrientationQualityReason reason;
   final DateTime observedAt;
+  final AROrientationQualityReason? headingReason;
   final bool tiltAvailable;
 
   /// Diagnostic only: S11 does not yet subtract this bias from gyro samples.
@@ -106,6 +108,7 @@ class AROrientationQualityAssessment {
     }
 
     var yawState = AROrientationYawState.unobservable;
+    AROrientationQualityReason? headingReason;
     ARHeadingReference? headingReference;
     double? headingUncertainty;
     if (heading != null) {
@@ -113,22 +116,24 @@ class AROrientationQualityAssessment {
       headingUncertainty = heading.uncertaintyDegrees;
       final headingAge = instant.difference(heading.observedAt.toUtc());
       if (headingAge.isNegative) {
-        reason = AROrientationQualityReason.headingFromFuture;
+        headingReason = AROrientationQualityReason.headingFromFuture;
       } else if (headingAge > maxHeadingAge) {
-        reason = AROrientationQualityReason.headingStale;
+        headingReason = AROrientationQualityReason.headingStale;
       } else if (heading.reference == ARHeadingReference.unknown) {
-        reason = AROrientationQualityReason.headingReferenceUnknown;
+        headingReason = AROrientationQualityReason.headingReferenceUnknown;
       } else if (heading.uncertaintyDegrees == null) {
-        reason = AROrientationQualityReason.headingUncertaintyMissing;
+        headingReason = AROrientationQualityReason.headingUncertaintyMissing;
       } else if (heading.reference == ARHeadingReference.magneticNorth &&
           magneticDisturbance?.state == ARMagneticDisturbanceState.disturbed) {
-        reason = AROrientationQualityReason.magneticDisturbanceDetected;
+        headingReason = AROrientationQualityReason.magneticDisturbanceDetected;
       } else if (heading.reference == ARHeadingReference.magneticNorth &&
           magneticDisturbance?.state != ARMagneticDisturbanceState.nominal) {
-        reason = AROrientationQualityReason.magneticDisturbanceUnknown;
+        headingReason = magneticDisturbance?.state == ARMagneticDisturbanceState.disturbed
+            ? AROrientationQualityReason.magneticDisturbanceDetected
+            : AROrientationQualityReason.magneticDisturbanceUnknown;
       } else {
         yawState = AROrientationYawState.headingEvidenceAvailable;
-        reason = heading.reference == ARHeadingReference.magneticNorth
+        headingReason = heading.reference == ARHeadingReference.magneticNorth
             ? AROrientationQualityReason.magneticHeadingEvidenceAvailable
             : AROrientationQualityReason.referencedHeadingEvidenceAvailable;
       }
@@ -139,6 +144,7 @@ class AROrientationQualityAssessment {
       yawState: yawState,
       reason: reason,
       observedAt: observedAt,
+      headingReason: headingReason,
       tiltAvailable: state == AROrientationQualityState.tiltOnly,
       gyroCalibrationUsable: calibrationUsable,
       headingReference: headingReference,
