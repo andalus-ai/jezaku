@@ -77,6 +77,9 @@ public class MemoryService {
     private static final double MAX_RADIUS_METERS = 1_000.0;
     private static final int DEFAULT_MINIMAP_RESULT_LIMIT = 50;
     private static final int MAX_MINIMAP_RESULT_LIMIT = 100;
+    private static final int DEFAULT_FEED_PAGE_SIZE = 50;
+    private static final int MAX_FEED_PAGE_SIZE = 100;
+    private static final int MAX_FEED_SAFETY_ROUNDS = 5;
     private static final double MINIMAP_PERIMETER_DISTANCE_RATIO = 0.85;
     private static final double MAX_GPS_ACCURACY_METERS = 10_000.0;
     private static final Set<String> ANCHOR_TYPES = Set.of("geo", "visual", "hybrid");
@@ -478,19 +481,51 @@ public class MemoryService {
         return feed(lat, lng, null);
     }
 
+    /** The first page of the global feed at the default page size. */
     public Uni<List<MemoryResponse>> feed(Double lat, Double lng, String viewerId) {
+        return feedPage(lat, lng, viewerId, null, null).map(MemoryFeedPage::items);
+    }
+
+    /**
+     * One page of the global feed, newest capture first. The audience, moderation and on-site rules apply to every
+     * candidate as before; only one page of candidates at a time is then sent to the spatial safety check, so the
+     * listing no longer fails closed just because many public memories exist.
+     *
+     * <p>Candidates the safety check refuses are skipped and the page is topped up from the next candidates, up to
+     * {@link #MAX_FEED_SAFETY_ROUNDS} checks per request; after that the page is returned as it stands, with a cursor
+     * if candidates remain. A malformed spatial safety answer still fails the whole request with 503.
+     */
+    public Uni<MemoryFeedPage> feedPage(Double lat, Double lng, String viewerId, Integer limit, String cursor) {
         return Uni.createFrom().item(() -> {
+            int pageSize = normalizeBoundedInt(limit, DEFAULT_FEED_PAGE_SIZE, 1, MAX_FEED_PAGE_SIZE, "limit");
+            MemoryFeedCursor after = MemoryFeedCursor.parse(cursor);
             GeoPoint viewer = lat == null || lng == null ? null : new GeoPoint(lat, lng, null);
-            List<MemoryRecord> candidates = readable(
-                    viewerId,
-                    memory -> true,
-                    memory -> onSite.withinReach(memory, viewerId, lat, lng, Double.MAX_VALUE),
-                    null);
-            return spatiallyPermitted(candidates, spatialSafety.evaluateDiscover(positionsOf(candidates)))
+            List<MemoryRecord> ordered = readable(
+                            viewerId,
+                            memory -> true,
+                            memory -> onSite.withinReach(memory, viewerId, lat, lng, Double.MAX_VALUE),
+                            null)
                     .stream()
-                    .sorted(Comparator.comparing(MemoryRecord::capturedAt).reversed())
+                    .filter(memory -> after == null || after.precedes(memory))
+                    .sorted(MemoryFeedCursor.ORDER)
+                    .toList();
+            List<MemoryRecord> page = new java.util.ArrayList<>();
+            int examined = 0;
+            int rounds = 0;
+            while (page.size() < pageSize && examined < ordered.size() && rounds < MAX_FEED_SAFETY_ROUNDS) {
+                int take = Math.min(pageSize - page.size(), ordered.size() - examined);
+                List<MemoryRecord> chunk = ordered.subList(examined, examined + take);
+                page.addAll(spatiallyPermitted(chunk, spatialSafety.evaluateDiscover(positionsOf(chunk))));
+                examined += take;
+                rounds++;
+            }
+            String next = examined < ordered.size()
+                    ? MemoryFeedCursor.of(ordered.get(examined - 1)).encode()
+                    : null;
+            List<MemoryResponse> items = page.stream()
                     .map(memory -> toResponse(memory, viewer == null ? memory.position() : viewer))
                     .toList();
+            return new MemoryFeedPage(items, next);
         });
     }
 
