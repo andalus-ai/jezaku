@@ -320,6 +320,6 @@ The lifecycle is in-memory only. It does not persist or automatically subtract b
 
 The provider-neutral `AROrientationQualityAssessment` keeps estimator quality and heading evidence separate. A fresh gravity-referenced estimator can report only `tiltOnly`; uninitialized, degraded, stale, future-dated, or sensor-input-rejected states fail closed. No numeric uncertainty or `good` orientation grade is inferred from quaternion normalization or sensor availability.
 
-Yaw remains `unobservable` unless a separate, fresh `ARHeadingObservation` has a known reference and explicit uncertainty. Magnetic-north evidence additionally requires a nominal magnetic disturbance screen. A heading observation is evidence, not a fused yaw estimate; grid north is not converted to true north. Gyroscope calibration is surfaced diagnostically only and is not subtracted from S11 samples.
+Yaw remains `unobservable` unless a separate, fresh `ARHeadingObservation` has a known reference and explicit uncertainty. Magnetic-north evidence additionally requires a fresh, timestamped nominal magnetic disturbance screen. A heading observation is evidence, not a fused yaw estimate; grid north is not converted to true north. Gyroscope calibration is surfaced diagnostically only and is not subtracted from S11 samples.
 
 S14 does not connect to `ARSpatialConfidence`, capture/viewer authorization, anchor placement, or precision-sensitive operations. Device-specific axis, north-reference, heading-error, and disturbance validation remain prerequisites for any downstream fusion.
