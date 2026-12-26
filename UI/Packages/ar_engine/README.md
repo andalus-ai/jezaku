@@ -25,7 +25,7 @@ The **lib/ar_engine.dart** barrel exports these areas:
 | Session | **ARWidget**, **ARController**, **ARResolvedSession**, **ARSessionConfig**, **ARCapabilities**, **ARSessionConfigResolution**, **ARSessionFeature** |
 | Health/diagnostics | **ARSessionHealthSnapshot**, **ARSessionHealthAssessment**, **ARSessionHealthMonitor**, **ARRuntimeDiagnostics**, **ARDeviceSensorDiagnostics**, diagnostics timeline/report types |
 | Spatial quality | **ARSpatialConfidence** and **ARSpatialQuality**; uncertainty/provenance metadata and a caller-threshold, fail-closed placement gate |
-| Sensor input validation | **ARSensorObservation**, **ARSensorFusionInputAssessment**, and **ARStationaryAssessment**; timestamp/unit/freshness gates, short-window stationarity screening and candidate gyro-bias evidence |
+| Sensor input validation | **ARSensorObservation**, **ARSensorCoordinateTransform**, **ARSensorFusionInputAssessment**, and **ARStationaryAssessment**; timestamp/unit/freshness gates, short-window stationarity screening and candidate gyro-bias evidence |
 | Magnetic disturbance | **ARMagneticDisturbanceAssessment**; bounded magnitude-range and temporal-stability screening with explicit unknown/disturbed outcomes, not a compass or calibration solution |
 | Tracking lifecycle | **ARTrackingSnapshot**, **ARTrackingPhase**, **ARTrackingTransition**, **ARTrackingRecovery**; normalized provider-neutral state and explicit recovery gates |
 | Scene data | **ARNode**, **ARModelAsset**, **ARModelAssetValidationReport**, **ARAnchor**, **ARPlane**, **ARCamera**, **ARHitTestResult**, **ARLight** |
@@ -363,3 +363,10 @@ A stationary result exposes the mean gyro vector as a **candidate zero-rate bias
 Use `snapshotAt(now)` when checking whether calibration is still usable; it expires the calibration at its deadline. The plain `snapshot` getter is for diagnostics and does not advance time. Pause/session replacement/sensor loss should call `interrupt()`; explicit reset is also available. Rejected windows, inconsistent candidates and detected post-calibration drift invalidate the calibration.
 
 This is an in-memory lifecycle helper, not a complete hardware calibration system. It does not persist bias, infer temperature compensation, alter sensor observations, feed the S11 estimator, or claim calibrated orientation uncertainty. Thresholds and expiry defaults require per-device and temperature validation before production use.
+
+
+## Explicit sensor coordinate transforms (S16)
+
+`ARSensorCoordinateTransform` maps a vector between caller-named sensor frames using a finite, orthonormal, right-handed 3×3 rotation matrix. It validates the matrix, supports inverse and frame-checked composition, and can map an `ARSensorObservation` while preserving its kind, unit, accuracy, wall-clock observation time, and native monotonic timestamp.
+
+The engine intentionally supplies no Android, iOS, camera, or display-orientation default. A host/provider adapter must establish and physically verify the exact source and target conventions before constructing a transform. This rotation-only primitive does not convert units, change timestamps, correct sensor bias, infer screen rotation, or claim sensor-to-camera alignment. Reflections and scale/shear matrices are rejected.
