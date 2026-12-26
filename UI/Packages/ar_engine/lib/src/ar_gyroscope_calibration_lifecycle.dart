@@ -71,6 +71,7 @@ class ARGyroscopeCalibrationLifecycle {
     this.maximumBiasDeviationRadiansPerSecond = 0.01,
     this.calibrationValidity = const Duration(minutes: 10),
     this.maximumCalibrationDriftRadiansPerSecond = 0.02,
+    this.maximumAssessmentAge = const Duration(milliseconds: 500),
   }) {
     if (minimumWindows < 2 ||
         minimumCalibrationSpan < Duration.zero ||
@@ -78,6 +79,7 @@ class ARGyroscopeCalibrationLifecycle {
         !maximumBiasDeviationRadiansPerSecond.isFinite ||
         maximumBiasDeviationRadiansPerSecond < 0 ||
         calibrationValidity <= Duration.zero ||
+        maximumAssessmentAge < Duration.zero ||
         !maximumCalibrationDriftRadiansPerSecond.isFinite ||
         maximumCalibrationDriftRadiansPerSecond < 0) {
       throw ArgumentError('Invalid gyroscope calibration lifecycle limits.');
@@ -90,6 +92,7 @@ class ARGyroscopeCalibrationLifecycle {
   final double maximumBiasDeviationRadiansPerSecond;
   final Duration calibrationValidity;
   final double maximumCalibrationDriftRadiansPerSecond;
+  final Duration maximumAssessmentAge;
 
   final List<ARVector3> _candidates = <ARVector3>[];
   ARGyroscopeCalibrationPhase _phase = ARGyroscopeCalibrationPhase.uncalibrated;
@@ -101,7 +104,16 @@ class ARGyroscopeCalibrationLifecycle {
   DateTime? _expiresAt;
   ARVector3? _calibratedBias;
 
-  ARGyroscopeCalibrationSnapshot get snapshot => ARGyroscopeCalibrationSnapshot(
+  /// Current snapshot for diagnostics. Use [snapshotAt] before authorizing use.
+  ARGyroscopeCalibrationSnapshot get snapshot => _buildSnapshot();
+
+  /// Returns a time-checked snapshot, expiring calibration at its deadline.
+  ARGyroscopeCalibrationSnapshot snapshotAt(DateTime now) {
+    _expireIfNeeded(now.toUtc());
+    return _buildSnapshot();
+  }
+
+  ARGyroscopeCalibrationSnapshot _buildSnapshot() => ARGyroscopeCalibrationSnapshot(
         phase: _phase,
         reason: _reason,
         windowCount: _candidates.length,
@@ -134,6 +146,13 @@ class ARGyroscopeCalibrationLifecycle {
       _clearEvidence(
         ARGyroscopeCalibrationPhase.degraded,
         ARGyroscopeCalibrationReason.windowTimeRegression,
+      );
+      return snapshot;
+    }
+    if (instant.difference(observedAt) > maximumAssessmentAge) {
+      _clearEvidence(
+        ARGyroscopeCalibrationPhase.degraded,
+        ARGyroscopeCalibrationReason.stationaryWindowRejected,
       );
       return snapshot;
     }
