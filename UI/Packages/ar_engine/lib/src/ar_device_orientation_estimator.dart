@@ -144,12 +144,18 @@ class ARDeviceOrientationEstimator {
       return reject(ARDeviceOrientationReason.excessiveSensorSkew);
     }
 
+    final calibrationBiasCandidate =
+        gyroCalibration?.calibratedBiasRadiansPerSecond;
+    final calibrationExpiry = gyroCalibration?.expiresAt;
     final calibrationUsable = gyroCalibration?.isUsable == true &&
-        gyroCalibration!.expiresAt != null &&
-        !instant.isAfter(gyroCalibration.expiresAt!) &&
-        gyroCalibration.calibratedBiasRadiansPerSecond != null;
+        calibrationBiasCandidate != null &&
+        calibrationBiasCandidate.x.isFinite &&
+        calibrationBiasCandidate.y.isFinite &&
+        calibrationBiasCandidate.z.isFinite &&
+        calibrationExpiry != null &&
+        instant.isBefore(calibrationExpiry);
     final calibrationBias = calibrationUsable
-        ? gyroCalibration!.calibratedBiasRadiansPerSecond!
+        ? calibrationBiasCandidate
         : const ARVector3.zero();
 
     final acceleration = ARVector3(
@@ -176,7 +182,13 @@ class ARDeviceOrientationEstimator {
       _initialized = true;
       _phase = ARDeviceOrientationPhase.gravityReferenced;
       _lastGyroTimestampNanos = gyroTime;
-      return _result(ARDeviceOrientationReason.initialized, now, false, gyroCalibration, false);
+      return _result(
+        ARDeviceOrientationReason.initialized,
+        now,
+        false,
+        gyroCalibration,
+        false,
+      );
     }
 
     final previous = _lastGyroTimestampNanos!;
@@ -243,7 +255,13 @@ class ARDeviceOrientationEstimator {
       // With a zero gain the estimate is gyroscope-only but still a valid
       // update; only a non-gravity-like accelerometer degrades it.
       _phase = ARDeviceOrientationPhase.gyroPropagated;
-      return _result(ARDeviceOrientationReason.updated, now, tiltCorrected, gyroCalibration, calibrationUsable);
+      return _result(
+        ARDeviceOrientationReason.updated,
+        now,
+        tiltCorrected,
+        gyroCalibration,
+        calibrationUsable,
+      );
     }
 
     _phase = ARDeviceOrientationPhase.degraded;
