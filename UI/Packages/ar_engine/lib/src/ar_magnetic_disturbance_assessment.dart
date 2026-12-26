@@ -102,12 +102,14 @@ class ARMagneticDisturbanceAssessment {
         return _unknown(
           ARMagneticDisturbanceReason.futureObservation,
           samples.length,
+          instant,
         );
       }
       if (age > maxAge) {
         return _unknown(
           ARMagneticDisturbanceReason.staleObservation,
           samples.length,
+          instant,
         );
       }
       switch (sample.accuracy) {
@@ -115,16 +117,19 @@ class ARMagneticDisturbanceAssessment {
           return _unknown(
             ARMagneticDisturbanceReason.unreliableAccuracy,
             samples.length,
+            instant,
           );
         case ARSensorObservationAccuracy.low:
           return _unknown(
             ARMagneticDisturbanceReason.lowAccuracy,
             samples.length,
+            instant,
           );
         case ARSensorObservationAccuracy.unknown:
           return _unknown(
             ARMagneticDisturbanceReason.unknownAccuracy,
             samples.length,
+            instant,
           );
         case ARSensorObservationAccuracy.medium:
         case ARSensorObservationAccuracy.high:
@@ -164,6 +169,7 @@ class ARMagneticDisturbanceAssessment {
         magnitudes.length,
         median,
         deviation,
+        instant,
       );
     }
     return _measured(
