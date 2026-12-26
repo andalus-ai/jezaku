@@ -276,3 +276,10 @@ Diagnostics may include provider/version, capability flags, state transitions, t
 Added `ARSensorFusionInputAssessment` as a provider-neutral gate over one accelerometer, gyroscope and magnetometer sample window. It rejects missing/duplicate sensor kinds, unit mismatch, non-finite values, future/stale samples, excessive wall-clock skew, missing/negative/excessively skewed native monotonic timestamps, and low/unreliable/unknown magnetometer accuracy. The accepted observations are returned in immutable sensor-kind order.
 
 The gate does not estimate orientation or heading, infer true/magnetic/grid north, infer calibration, compensate magnetic interference, or produce spatial confidence. It intentionally blocks platforms whose magnetometer accuracy is unknown. Native orientation estimation and heading fusion remain gated on device validation of axes, timing, magnetic reference and calibration.
+
+
+## S10 — Magnetic disturbance screening
+
+The provider-neutral `ARMagneticDisturbanceAssessment` evaluates a short magnetometer window using vector-magnitude range and temporal deviation from its median. It reports nominal, disturbed or unknown, and fails closed for insufficient samples, invalid units/non-finite vectors, future/stale samples, or low/unreliable/unknown magnetometer accuracy. Broad defaults are configurable and require device/environment validation.
+
+This is a magnitude-only screening gate. It does not estimate orientation, heading, inclination, north reference, calibration, hard/soft-iron correction, or spatial confidence. It is not connected to capture, viewer, `ARHeadingFusion`, or placement authorization. A nominal result is not a guarantee of an undisturbed magnetic environment.

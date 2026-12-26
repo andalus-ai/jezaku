@@ -26,6 +26,7 @@ The **lib/ar_engine.dart** barrel exports these areas:
 | Health/diagnostics | **ARSessionHealthSnapshot**, **ARSessionHealthAssessment**, **ARSessionHealthMonitor**, **ARRuntimeDiagnostics**, **ARDeviceSensorDiagnostics**, diagnostics timeline/report types |
 | Spatial quality | **ARSpatialConfidence** and **ARSpatialQuality**; uncertainty/provenance metadata and a caller-threshold, fail-closed placement gate |
 | Sensor input validation | **ARSensorObservation** and **ARSensorFusionInputAssessment**; timestamp, unit, freshness, synchronization and magnetometer-quality gate before downstream fusion |
+| Magnetic disturbance | **ARMagneticDisturbanceAssessment**; bounded magnitude-range and temporal-stability screening with explicit unknown/disturbed outcomes, not a compass or calibration solution |
 | Tracking lifecycle | **ARTrackingSnapshot**, **ARTrackingPhase**, **ARTrackingTransition**, **ARTrackingRecovery**; normalized provider-neutral state and explicit recovery gates |
 | Scene data | **ARNode**, **ARModelAsset**, **ARModelAssetValidationReport**, **ARAnchor**, **ARPlane**, **ARCamera**, **ARHitTestResult**, **ARLight** |
 | Scene orchestration | **ARSceneManager**, **ARSceneEntity** |
@@ -319,3 +320,12 @@ The caller owns its stream subscription. Do not retain raw sensor history by def
 `ARSensorFusionInputAssessment.assess` validates a single accelerometer, gyroscope and magnetometer sample window before downstream algorithms may consume it. It checks required sensor kinds, duplicate samples, explicit units, finite values, wall-clock freshness, wall-clock skew, native monotonic timestamp presence/skew, and magnetometer accuracy. Defaults fail closed when native timestamps are missing or magnetometer accuracy is unknown/low/unreliable. The accepted observation list is immutable.
 
 This is not an orientation or heading estimator. It does not infer north reference, calibration, sensor bias, gravity separation, magnetic interference, or spatial confidence. In particular, platforms that report unknown magnetometer accuracy remain ineligible for this strict input gate until device-specific validation or a separately justified policy exists.
+
+
+## Magnetic disturbance screening (S10)
+
+`ARMagneticDisturbanceAssessment.assess` screens a short window of magnetometer samples using vector-magnitude range and deviation from the window median. It requires fresh, finite µT samples and medium/high reported magnetometer accuracy. It returns **nominal**, **disturbed**, or **unknown**, with a reason and measured median/deviation where available.
+
+The default 15–90 µT field-magnitude interval and 8 µT / 25% deviation limits are broad screening defaults, not a calibrated geomagnetic model or universal device threshold. Consumers must tune and validate limits against the target device and environment. A nominal result means only that this limited magnitude screen passed; it does not prove the environment is magnetically clean.
+
+The assessment deliberately ignores vector direction because device rotation changes sensor-frame components. It does not estimate heading or inclination, identify north reference, infer calibration, estimate hard/soft-iron bias, fuse gyroscope/accelerometer data, or produce orientation/pose/spatial confidence. Do not enable magnetic-to-true correction or precision placement from this result alone.
