@@ -292,3 +292,16 @@ SEN-27..32 validate only a short-window stationarity screen and candidate zero-r
 | SEN-38 | Temperature/device repeatability | Repeat calibration over representative device models and temperature ranges against a reference. | Record bias drift and repeatability before approving persistent storage or live correction. |
 
 SEN-33..38 validate the lifecycle state machine only. They do not establish a complete IMU calibration procedure or justify automatic bias subtraction.
+
+
+## 15. Calibrated gyro integration and recovery (S15)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-45 | Bias subtraction | Calibrate on a stationary device, then integrate a known gyro rate with injected bias. | Only the calibrated vector bias is subtracted; integrated angular change matches the bias-adjusted rate within a device-specific acceptance bound. |
+| SEN-46 | No calibration | Run estimator without stationary calibration evidence. | Raw gyro integration remains explicit and compensation flag stays false. |
+| SEN-47 | Expiry | Continue updates across the calibration expiry deadline. | Bias compensation stops at and after expiry; stale snapshots are not reused by the pipeline. |
+| SEN-48 | Interruption recovery | Pause/lose sensor stream, call pipeline `interrupt()`, then resume. | Estimator restarts uninitialized and calibration is invalidated; fresh stationary evidence is required before compensation resumes. |
+| SEN-49 | Calibration stability | Compare repeated stationary windows across device models and temperature ranges. | Record bias repeatability and drift before production thresholds or automatic enablement are approved. |
+
+SEN-45..49 are physical acceptance tests. The deterministic unit tests verify lifecycle wiring and fail-closed behavior, not real-world gyro calibration accuracy.
