@@ -179,7 +179,10 @@ void main() {
       expect(gap.phase, ARDeviceOrientationPhase.degraded);
       estimator.reset();
       expect(estimator.phase, ARDeviceOrientationPhase.uninitialized);
-      expect(estimator.deviceToWorld, const ARQuaternion.identity());
+      expect(estimator.deviceToWorld.x, 0);
+      expect(estimator.deviceToWorld.y, 0);
+      expect(estimator.deviceToWorld.z, 0);
+      expect(estimator.deviceToWorld.w, 1);
     });
 
     test('rejects invalid units and non-finite values', () {
