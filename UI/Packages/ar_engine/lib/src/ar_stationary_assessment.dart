@@ -112,7 +112,6 @@ class ARStationaryAssessment {
 
     final accelerationMagnitudes = <double>[];
     final gyroVectors = <ARVector3>[];
-    final gyroMagnitudes = <double>[];
     final instant = now.toUtc();
     int? previousAccelTimestamp;
     int? previousGyroTimestamp;
@@ -165,7 +164,6 @@ class ARStationaryAssessment {
       ));
       final vector = ARVector3(gyro.x, gyro.y, gyro.z);
       gyroVectors.add(vector);
-      gyroMagnitudes.add(vector.length);
     }
 
     double mean(List<double> values) =>
@@ -187,7 +185,10 @@ class ARStationaryAssessment {
       mean(gyroVectors.map((v) => v.z).toList()),
     );
     final meanGyroRate = bias.length;
-    final gyroStdDev = stdDev(gyroMagnitudes);
+    final gyroStdDev = math.sqrt(gyroVectors
+            .map((value) => (value - bias).lengthSquared)
+            .reduce((a, b) => a + b) /
+        gyroVectors.length);
 
     ARStationaryReason? failure;
     if ((accelMean - gravity).abs() > gravityMagnitudeTolerance) {
