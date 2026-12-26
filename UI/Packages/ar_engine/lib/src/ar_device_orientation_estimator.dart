@@ -199,25 +199,32 @@ class ARDeviceOrientationEstimator {
     }
     _lastGyroTimestampNanos = gyroTime;
 
-    if (gravityLike && tiltCorrectionGain > 0) {
-      // In the device frame, gravity-opposing specific force should align
-      // with the world-up direction transformed back into device coordinates.
-      final expectedDeviceUp =
-          _orientation.inverse.rotateVector(ARVector3.up).normalized;
-      final measuredDeviceUp = acceleration.normalized;
-      final correction = ARQuaternion.fromToRotation(
-        measuredDeviceUp,
-        expectedDeviceUp,
-      );
-      _orientation = (_orientation *
-              ARQuaternion.slerp(
-                const ARQuaternion.identity(),
-                correction,
-                tiltCorrectionGain,
-              ))
-          .normalized;
+    if (gravityLike) {
+      var tiltCorrected = false;
+      if (tiltCorrectionGain > 0) {
+        // In the device frame, gravity-opposing specific force should align
+        // with the world-up direction transformed back into device
+        // coordinates.
+        final expectedDeviceUp =
+            _orientation.inverse.rotateVector(ARVector3.up).normalized;
+        final measuredDeviceUp = acceleration.normalized;
+        final correction = ARQuaternion.fromToRotation(
+          measuredDeviceUp,
+          expectedDeviceUp,
+        );
+        _orientation = (_orientation *
+                ARQuaternion.slerp(
+                  const ARQuaternion.identity(),
+                  correction,
+                  tiltCorrectionGain,
+                ))
+            .normalized;
+        tiltCorrected = true;
+      }
+      // With a zero gain the estimate is gyroscope-only but still a valid
+      // update; only a non-gravity-like accelerometer degrades it.
       _phase = ARDeviceOrientationPhase.gyroPropagated;
-      return _result(ARDeviceOrientationReason.updated, now, true);
+      return _result(ARDeviceOrientationReason.updated, now, tiltCorrected);
     }
 
     _phase = ARDeviceOrientationPhase.degraded;
