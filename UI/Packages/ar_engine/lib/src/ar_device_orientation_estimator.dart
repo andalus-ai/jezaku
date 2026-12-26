@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'ar_sensor_observation.dart';
 import 'models/ar_quaternion.dart';
 import 'models/ar_vector3.dart';
@@ -171,16 +169,20 @@ class ARDeviceOrientationEstimator {
     final deltaNanos = gyroTime - previous;
     final maxNanos = maxIntegrationInterval.inMicroseconds * 1000;
     if (deltaNanos > maxNanos) {
-      // Do not integrate across a gap. Re-reference tilt, but keep yaw
-      // arbitrary and report degraded until the next valid update.
-      _orientation = ARQuaternion.fromToRotation(
-        acceleration.normalized,
-        ARVector3.up,
-      ).normalized;
+      // Never integrate across a gap. Re-reference tilt only if the
+      // accelerometer is gravity-like; otherwise preserve the last estimate.
+      if (gravityLike) {
+        _orientation = ARQuaternion.fromToRotation(
+          acceleration.normalized,
+          ARVector3.up,
+        ).normalized;
+      }
       _lastGyroTimestampNanos = gyroTime;
       _phase = ARDeviceOrientationPhase.degraded;
       return _result(
-        ARDeviceOrientationReason.excessiveIntegrationInterval,
+        gravityLike
+            ? ARDeviceOrientationReason.excessiveIntegrationInterval
+            : ARDeviceOrientationReason.accelerationNotGravityLike,
         now,
         false,
       );
