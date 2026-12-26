@@ -176,7 +176,7 @@ class ARDeviceOrientationEstimator {
       _initialized = true;
       _phase = ARDeviceOrientationPhase.gravityReferenced;
       _lastGyroTimestampNanos = gyroTime;
-      return _result(ARDeviceOrientationReason.initialized, now, false, gyroCalibration, calibrationUsable);
+      return _result(ARDeviceOrientationReason.initialized, now, false, gyroCalibration, false);
     }
 
     final previous = _lastGyroTimestampNanos!;
