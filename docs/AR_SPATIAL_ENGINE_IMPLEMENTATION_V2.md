@@ -307,3 +307,10 @@ Invalid/stale/future samples, unit mismatches, non-finite values, missing/invali
 Added the provider-neutral `ARStationaryAssessment` as a stateless gate over paired accelerometer and gyroscope windows. It validates sample count and pairing, sensor kinds/units, finite values, wall-clock freshness/skew, native monotonic timestamp presence/order/pair skew, gravity-like acceleration magnitude and stability, mean gyro rate, and vector gyro variation around its mean.
 
 Only a window passing every check is classified stationary and exposes its mean gyroscope vector as a candidate zero-rate bias. Moving/unknown windows never expose a candidate. The component does not retain history, persist calibration, correct sensor samples, integrate into S11, report orientation uncertainty, or authorize placement. The candidate is intentionally not automatically applied: device/temperature repeatability and physical acceptance tests SEN-27..32 must precede any calibration lifecycle or correction integration.
+
+
+## S13 — Gyroscope calibration lifecycle
+
+Added `ARGyroscopeCalibrationLifecycle` and immutable snapshots. Calibration requires multiple fresh stationary-window candidates across a minimum time span, strictly increasing times, bounded gaps, and bounded vector disagreement. The calibrated estimate expires, and is invalidated by explicit interruption, rejected evidence, or detected drift. Consumers must use `snapshotAt(now)` for time-checked usability; `snapshot` is diagnostic only.
+
+The lifecycle is in-memory only. It does not persist or automatically subtract bias, integrate with S11, infer temperature compensation, report orientation uncertainty, or authorize placement. Physical repeatability and temperature/device validation remain prerequisites for any downstream correction.
