@@ -290,3 +290,11 @@ This is a magnitude-only screening gate. It does not estimate orientation, headi
 Added `ARDeviceOrientationEstimator`, a provider-neutral accelerometer/gyroscope complementary estimator. It establishes tilt only from gravity-like acceleration, integrates gyroscope angular velocity over bounded native monotonic timestamp intervals, and applies low-gain gravity correction only when acceleration magnitude is within a configurable gravity tolerance. The quaternion maps device-local vectors to an arbitrary gravity-aligned world frame; yaw is explicitly unobservable.
 
 Invalid/stale/future samples, unit mismatches, non-finite values, missing/invalid timestamps, excessive sensor skew, timestamp regression, and long integration gaps are rejected or degrade the estimator. It does not integrate across gaps; a gap triggers tilt re-reference and degraded status. No magnetometer, heading, north reference, calibrated uncertainty, pose, or placement authorization is included.
+
+
+
+## S12 — Stationary window and gyroscope bias assessment
+
+Added the provider-neutral `ARStationaryAssessment` as a stateless gate over paired accelerometer and gyroscope windows. It validates sample count and pairing, sensor kinds/units, finite values, wall-clock freshness/skew, native monotonic timestamp presence/order/pair skew, gravity-like acceleration magnitude and stability, mean gyro rate, and vector gyro variation around its mean.
+
+Only a window passing every check is classified stationary and exposes its mean gyroscope vector as a candidate zero-rate bias. Moving/unknown windows never expose a candidate. The component does not retain history, persist calibration, correct sensor samples, integrate into S11, report orientation uncertainty, or authorize placement. The candidate is intentionally not automatically applied: device/temperature repeatability and physical acceptance tests SEN-27..32 must precede any calibration lifecycle or correction integration.
