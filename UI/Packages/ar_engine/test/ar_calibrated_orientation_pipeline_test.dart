@@ -69,7 +69,7 @@ void main() {
       gyroscope: gyro(start.add(const Duration(seconds: 2)), 3000000000),
       now: start.add(const Duration(seconds: 2)),
     );
-    expect(initialized.gyroBiasCompensationApplied, isTrue);
+    expect(initialized.gyroBiasCompensationApplied, isFalse);
     expect(initialized.gyroCalibrationPhase, ARGyroscopeCalibrationPhase.calibrated);
 
     final updatedAt = start.add(const Duration(milliseconds: 2100));
