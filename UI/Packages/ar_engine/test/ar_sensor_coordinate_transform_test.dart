@@ -60,6 +60,7 @@ void main() {
       unit: ARSensorObservationUnit.radiansPerSecond,
       accuracy: ARSensorObservationAccuracy.high,
       sourceTimestampNanos: 123456789,
+      coordinateFrameId: 'android.sensor-event.device',
     );
     final mapped = quarterTurn.transformObservation(sample);
     expect(mapped.kind, sample.kind);
@@ -67,6 +68,7 @@ void main() {
     expect(mapped.accuracy, sample.accuracy);
     expect(mapped.observedAt, observedAt);
     expect(mapped.sourceTimestampNanos, 123456789);
+    expect(mapped.coordinateFrameId, 'android.sensor-event.device');
     expect(ARVector3(mapped.x, mapped.y, mapped.z), const ARVector3(0, 1, 0));
   });
 
