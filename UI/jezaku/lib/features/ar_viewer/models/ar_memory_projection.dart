@@ -1,8 +1,21 @@
 import 'dart:typed_data';
 
+import 'package:ar_engine/ar_engine.dart';
 import 'package:jejaku/features/frame_styles/services/frame_style_resolver.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jezaku_ar/jezaku_ar.dart';
+
+/// How the viewer turns GPS heights into vertical placement: the part of a
+/// height difference within the combined GPS height error is not believed
+/// (see [ARVerticalPlacementPolicy]). Every viewer projection uses this one
+/// projector so the 3D scene and the 2D overlay agree.
+const JejakuGeoProjector viewerGeoProjector = JejakuGeoProjector(
+  verticalPolicy: ARVerticalPlacementPolicy(),
+);
+
+const JejakuViewProjector viewerProjector = JejakuViewProjector(
+  geoProjector: viewerGeoProjector,
+);
 
 extension AnchorMemoryGeoAnchor on AnchorMemory {
   JejakuGeoAnchor toJejakuGeoAnchor({
@@ -40,6 +53,8 @@ extension AnchorMemoryGeoAnchor on AnchorMemory {
         'capturedAt': capturedAt?.toIso8601String(),
         'locationLabel': locationLabel,
         'gpsAccuracyMeters': captureMetadata.gpsAccuracyMeters,
+        JejakuGeoAnchor.altitudeAccuracyMetadataKey:
+            captureMetadata.altitudeAccuracyMeters,
         'hasManualCorrection': captureMetadata.hasManualCorrection,
         'correctionEastMeters': captureMetadata.correctionEastMeters,
         'correctionNorthMeters': captureMetadata.correctionNorthMeters,
@@ -189,6 +204,7 @@ class ARMemoryProjectionCache {
       latitude: origin.latitude,
       longitude: origin.longitude,
       altitudeMeters: origin.altitudeMeters,
+      altitudeAccuracyMeters: origin.altitudeAccuracyMeters,
       headingDegrees: viewerPose.headingDegrees,
       pitchDegrees: viewerPose.pitchDegrees,
       horizontalFovDegrees: viewerPose.horizontalFovDegrees,
@@ -247,7 +263,7 @@ class ARMemoryProjectionCache {
 List<ARMemoryProjection> projectAnchorMemories({
   required Iterable<AnchorMemory> memories,
   required JejakuViewerPose viewerPose,
-  JejakuViewProjector projector = const JejakuViewProjector(),
+  JejakuViewProjector projector = viewerProjector,
   bool onlyInRange = true,
   ARMemoryProjectionCache? cache,
 }) {
