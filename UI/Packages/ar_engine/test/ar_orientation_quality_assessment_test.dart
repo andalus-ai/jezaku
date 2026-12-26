@@ -171,11 +171,30 @@ void main() {
     expect(rejected.headingReason, AROrientationQualityReason.magneticDisturbanceDetected);
   });
 
-  test('calibration is reported diagnostically, not treated as fused correction', () {
-    final result = AROrientationQualityAssessment.assess(
+  test('calibration is diagnostic only and expiry is checked at assessment time', () {
+    final calibrated = ARGyroscopeCalibrationSnapshot(
+      phase: ARGyroscopeCalibrationPhase.calibrated,
+      reason: ARGyroscopeCalibrationReason.calibrated,
+      windowCount: 5,
+      calibratedBiasRadiansPerSecond: const ARVector3.zero(),
+      expiresAt: now.add(const Duration(minutes: 1)),
+    );
+    final usable = AROrientationQualityAssessment.assess(
+      estimate: estimate(), now: now, gyroCalibration: calibrated,
+    );
+    expect(usable.gyroCalibrationUsable, isTrue);
+    expect(usable.state, AROrientationQualityState.tiltOnly);
+
+    final expired = AROrientationQualityAssessment.assess(
+      estimate: estimate(), now: now.add(const Duration(minutes: 2)),
+      gyroCalibration: calibrated,
+    );
+    expect(expired.gyroCalibrationUsable, isFalse);
+    expect(expired.state, AROrientationQualityState.tiltOnly);
+
+    final absent = AROrientationQualityAssessment.assess(
       estimate: estimate(), now: now,
     );
-    expect(result.gyroCalibrationUsable, isFalse);
-    expect(result.state, AROrientationQualityState.tiltOnly);
+    expect(absent.gyroCalibrationUsable, isFalse);
   });
 }
