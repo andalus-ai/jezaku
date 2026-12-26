@@ -25,6 +25,7 @@ export 'src/ar_session_health_monitor.dart';
 export 'src/ar_capture_diagnostics.dart';
 export 'src/ar_device_sensor_diagnostics.dart';
 export 'src/ar_sensor_observation.dart';
+export 'src/ar_sensor_coordinate_transform.dart';
 export 'src/ar_device_orientation_estimator.dart';
 export 'src/ar_stationary_assessment.dart';
 export 'src/ar_gyroscope_calibration_lifecycle.dart';
