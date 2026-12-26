@@ -314,3 +314,12 @@ Only a window passing every check is classified stationary and exposes its mean 
 Added `ARGyroscopeCalibrationLifecycle` and immutable snapshots. Calibration requires multiple fresh stationary-window candidates across a minimum time span, strictly increasing times, bounded gaps, and bounded vector disagreement. The calibrated estimate expires, and is invalidated by explicit interruption, rejected evidence, or detected drift. Consumers must use `snapshotAt(now)` for time-checked usability; `snapshot` is diagnostic only.
 
 The lifecycle is in-memory only. It does not persist or automatically subtract bias, integrate with S11, infer temperature compensation, report orientation uncertainty, or authorize placement. Physical repeatability and temperature/device validation remain prerequisites for any downstream correction.
+
+
+## S14 — Orientation quality and heading evidence
+
+The provider-neutral `AROrientationQualityAssessment` keeps estimator quality and heading evidence separate. A fresh gravity-referenced estimator can report only `tiltOnly`; uninitialized, degraded, stale, future-dated, or sensor-input-rejected states fail closed. No numeric uncertainty or `good` orientation grade is inferred from quaternion normalization or sensor availability.
+
+Yaw remains `unobservable` unless a separate, fresh `ARHeadingObservation` has a known reference and explicit uncertainty. Magnetic-north evidence additionally requires a fresh, timestamped nominal magnetic disturbance screen. A heading observation is evidence, not a fused yaw estimate; grid north is not converted to true north. Gyroscope calibration is surfaced diagnostically only and is not subtracted from S11 samples.
+
+S14 does not connect to `ARSpatialConfidence`, capture/viewer authorization, anchor placement, or precision-sensitive operations. Device-specific axis, north-reference, heading-error, and disturbance validation remain prerequisites for any downstream fusion.

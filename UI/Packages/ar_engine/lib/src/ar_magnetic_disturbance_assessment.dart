@@ -30,6 +30,7 @@ class ARMagneticDisturbanceAssessment {
     required this.state,
     required this.reason,
     required this.sampleCount,
+    required this.assessedAt,
     this.medianMagnitudeMicrotesla,
     this.maximumDeviationMicrotesla,
   });
@@ -37,6 +38,7 @@ class ARMagneticDisturbanceAssessment {
   final ARMagneticDisturbanceState state;
   final ARMagneticDisturbanceReason reason;
   final int sampleCount;
+  final DateTime assessedAt;
 
   /// Median vector magnitude in µT, when a complete window was measurable.
   final double? medianMagnitudeMicrotesla;
@@ -73,24 +75,26 @@ class ARMagneticDisturbanceAssessment {
         maximumRelativeDeviation < 0) {
       throw ArgumentError('Invalid magnetic disturbance assessment limits.');
     }
+    final instant = now.toUtc();
     if (samples.length < minimumSamples) {
       return _unknown(
         ARMagneticDisturbanceReason.insufficientSamples,
         samples.length,
+        instant,
       );
     }
 
-    final instant = now.toUtc();
     final magnitudes = <double>[];
     for (final sample in samples) {
       if (sample.kind != ARSensorObservationKind.magnetometer ||
           sample.unit != ARSensorObservationUnit.microtesla) {
-        return _unknown(ARMagneticDisturbanceReason.invalidUnit, samples.length);
+        return _unknown(ARMagneticDisturbanceReason.invalidUnit, samples.length, instant);
       }
       if (!sample.hasFiniteValues) {
         return _unknown(
           ARMagneticDisturbanceReason.nonFiniteValues,
           samples.length,
+          instant,
         );
       }
       final age = instant.difference(sample.observedAt.toUtc());
@@ -98,12 +102,14 @@ class ARMagneticDisturbanceAssessment {
         return _unknown(
           ARMagneticDisturbanceReason.futureObservation,
           samples.length,
+          instant,
         );
       }
       if (age > maxAge) {
         return _unknown(
           ARMagneticDisturbanceReason.staleObservation,
           samples.length,
+          instant,
         );
       }
       switch (sample.accuracy) {
@@ -111,16 +117,19 @@ class ARMagneticDisturbanceAssessment {
           return _unknown(
             ARMagneticDisturbanceReason.unreliableAccuracy,
             samples.length,
+            instant,
           );
         case ARSensorObservationAccuracy.low:
           return _unknown(
             ARMagneticDisturbanceReason.lowAccuracy,
             samples.length,
+            instant,
           );
         case ARSensorObservationAccuracy.unknown:
           return _unknown(
             ARMagneticDisturbanceReason.unknownAccuracy,
             samples.length,
+            instant,
           );
         case ARSensorObservationAccuracy.medium:
         case ARSensorObservationAccuracy.high:
@@ -149,6 +158,7 @@ class ARMagneticDisturbanceAssessment {
         magnitudes.length,
         median,
         deviation,
+        instant,
       );
     }
     if (deviation > maximumDeviationMicrotesla ||
@@ -159,6 +169,7 @@ class ARMagneticDisturbanceAssessment {
         magnitudes.length,
         median,
         deviation,
+        instant,
       );
     }
     return _measured(
@@ -167,17 +178,20 @@ class ARMagneticDisturbanceAssessment {
       magnitudes.length,
       median,
       deviation,
+      instant,
     );
   }
 
   static ARMagneticDisturbanceAssessment _unknown(
     ARMagneticDisturbanceReason reason,
     int count,
+    DateTime assessedAt,
   ) =>
       ARMagneticDisturbanceAssessment._(
         state: ARMagneticDisturbanceState.unknown,
         reason: reason,
         sampleCount: count,
+        assessedAt: assessedAt,
       );
 
   static ARMagneticDisturbanceAssessment _measured(
@@ -186,11 +200,13 @@ class ARMagneticDisturbanceAssessment {
     int count,
     double median,
     double deviation,
+    DateTime assessedAt,
   ) =>
       ARMagneticDisturbanceAssessment._(
         state: state,
         reason: reason,
         sampleCount: count,
+        assessedAt: assessedAt,
         medianMagnitudeMicrotesla: median,
         maximumDeviationMicrotesla: deviation,
       );

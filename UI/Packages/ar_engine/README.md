@@ -363,3 +363,12 @@ A stationary result exposes the mean gyro vector as a **candidate zero-rate bias
 Use `snapshotAt(now)` when checking whether calibration is still usable; it expires the calibration at its deadline. The plain `snapshot` getter is for diagnostics and does not advance time. Pause/session replacement/sensor loss should call `interrupt()`; explicit reset is also available. Rejected windows, inconsistent candidates and detected post-calibration drift invalidate the calibration.
 
 This is an in-memory lifecycle helper, not a complete hardware calibration system. It does not persist bias, infer temperature compensation, alter sensor observations, feed the S11 estimator, or claim calibrated orientation uncertainty. Thresholds and expiry defaults require per-device and temperature validation before production use.
+
+
+## Orientation quality assessment (S14)
+
+`AROrientationQualityAssessment.assess` summarizes a fresh `ARDeviceOrientationEstimate` as **unavailable**, **degraded**, or **tiltOnly**. It deliberately has no numeric confidence score and never labels the gravity/gyro-only quaternion as a full orientation or true-north solution. Stale/future estimates, degraded estimator state, or a rejected optional sensor-fusion input keep the result degraded.
+
+Yaw is reported separately as **unobservable** unless a distinct `ARHeadingObservation` has a known north reference, fresh timestamp and explicit uncertainty. This is heading evidence only; it is not fused into the estimator quaternion. Magnetic-north evidence additionally requires a nominal magnetic magnitude screen. Unknown, stale, future-dated, or disturbed magnetic assessments fail closed; each disturbance result carries its assessment timestamp. Grid north remains grid north; no implicit grid convergence or magnetic declination is applied.
+
+The optional gyro calibration snapshot is diagnostic only. S14 does not imply that its bias has been applied to S11. No S14 result is wired to `ARSpatialConfidence`, viewer visibility, placement authorization, or precision-sensitive operations. All thresholds and evidence sources still require physical-device validation.
