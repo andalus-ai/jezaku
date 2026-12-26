@@ -79,7 +79,7 @@ Target for a frame hung outdoors in open sky, once the slices below are in:
 | B | Persist and sync the new fields (`altitudeAccuracyMeters`, `headingSpreadDegrees`, heading reference) in `AnchorCaptureMetadata`, the sync payload, the memory backend and the AR diagnostics export | B1 (app: metadata, on-device store, local sync payload) done; B2 (memory service, frame upload) done; diagnostics export and heading reference remain |
 | C | True north: apply magnetic declination (World Magnetic Model) at capture and when the viewer reads its own compass; store which reference a heading uses so old frames are not corrected twice | C1 done: offline WMM2025 calculator in `ar_engine` (`ARMagneticDeclinationModel`), not wired in. C2 (capture records reference + declination; blocked on ACC-08), C3 (viewer) remain |
 | D | No demo coordinates in a published frame: block publish with a clear message when there is no device fix | done, see `AR_CAPTURE_LOCATION_GATE.md` |
-| E | Altitude policy: place relative to the viewer's height instead of absolute GPS height unless vertical accuracy is good; show a hint when height is rough | E1 done: `ARVerticalPlacementPolicy` in `ar_engine` and an opt-in `verticalPolicy` on `JejakuGeoProjector`, not used by the app yet. E2 (app: viewer and frame accuracies, other people's frames; frames move on screen) and E3 (hint) remain |
+| E | Altitude policy: place relative to the viewer's height instead of absolute GPS height unless vertical accuracy is good; show a hint when height is rough | E1 done (#378): `ARVerticalPlacementPolicy` in `ar_engine` and an opt-in `verticalPolicy` on `JejakuGeoProjector`. E2 done: the app uses it (see below). E3 ("height is rough" hint) remains |
 | F | Viewer: on-site rule and frame confidence use the combined uncertainty; draw the uncertainty on the map and in the AR HUD | planned |
 | G | Measured error numbers from the device protocol below replace the guessed thresholds | after devices |
 
@@ -144,7 +144,7 @@ Device check **ACC-07**: with a weak fix (indoors), open the publish form, tap
 yet" indoors and a real improvement outdoors; walk 30 m and expect "You have
 moved". Not yet run on a device.
 
-### What slice E1 adds (not wired into the app yet)
+### What slice E1 adds
 
 Frames are drawn at `frame height - viewer height`, both GPS heights. Each is
 commonly off by 10 m or more, and two heights from different days or phones
@@ -169,6 +169,33 @@ and 10 m bands are guesses until ACC-04 gives measured numbers (slice G).
 policy nothing changes. Not covered: frames placed from a stored local or
 session pose (they do not use GPS height) and native geospatial (Earth) anchors,
 which keep the stored absolute altitude.
+
+### What slice E2 changes on screen
+
+The viewer now places every frame that is positioned from GPS (not from a stored
+local/session pose) with the policy above, in both the native 3D scene
+(`ARMemorySceneSyncService`) and the 2D overlay (`projectAnchorMemories`, both
+through `viewerGeoProjector` in `ar_memory_projection.dart`).
+
+- The viewer's height accuracy comes from the live location fix
+  (`Position.altitudeAccuracy`; 0 or not finite counts as not reported) and is
+  kept on the capture preview snapshot. If a later fix reports no accuracy, the
+  accuracy of the previous fix is kept (the snapshot does not clear values), so
+  it can be slightly optimistic.
+- Your own frames carry the accuracy recorded at capture (slice A). Other
+  people's frames carry `anchor.altitudeAccuracyMeters` from the memory service
+  (new field `RemoteFrame.altitudeAccuracyMeters`).
+- Bug fixed: another person's frame without an altitude used to be mapped to
+  0 m, so with a viewer at 700 m it was drawn 700 m below. A frame with no height
+  (0.0 and no accuracy) is now treated as unknown and drawn at the viewer's level.
+- Frames older than slice A have no accuracy: they are assumed 10 m, so a frame
+  within about 14 m of height difference is drawn at the viewer's level, and
+  one further off keeps the difference less about 14 m.
+- Unchanged: frames placed from a stored local/session pose, native geospatial
+  (Earth) anchors (only used when the viewer prefers them; the viewer currently
+  does not), manual up corrections, the on-site distance rule (horizontal).
+
+Device check ACC-09 (below) covers this slice.
 
 ## Device checks
 
@@ -197,3 +224,8 @@ edge whose compass bearing you can read off a map).
   Repeat with location permission denied on iOS: a platform that switches
   between magnetic and true readings depending on location state is a hazard
   for slice C2. Nothing about heading correction is wired until this is known.
+- **ACC-09 Vertical placement.** At a place with known floors or a slope, view
+  a frame from the floor above, the same floor and the floor below, indoors and
+  outdoors, on two phones. Record whether the drawn height is sensible and the
+  `altitudeAccuracyMeters` each phone reports. This also feeds ACC-04 and the
+  thresholds in slice G.

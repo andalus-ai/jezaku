@@ -63,6 +63,7 @@ List<ARMemoryProjection> captureProjectedObjects(
         latitude: snapshot.latitude,
         longitude: snapshot.longitude,
         altitudeMeters: snapshot.altitudeMeters,
+        altitudeAccuracyMeters: snapshot.altitudeAccuracyMeters,
       ),
       headingDegrees: snapshot.headingDegrees,
       pitchDegrees: snapshot.pitchDegrees,

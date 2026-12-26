@@ -79,7 +79,12 @@ class ARMemorySessionPlacement {
 }
 
 class ARMemorySceneSyncService {
-  const ARMemorySceneSyncService();
+  const ARMemorySceneSyncService({
+    this.geoProjector = viewerGeoProjector,
+  });
+
+  /// Decides the vertical placement of frames placed from their GPS position.
+  final JejakuGeoProjector geoProjector;
 
   Future<ARMemorySceneSyncOutcome> sync({
     required JejakuMemoryARScene scene,
@@ -97,14 +102,22 @@ class ARMemorySceneSyncService {
     DateTime? now,
   }) async {
     final memoryList = List<AnchorMemory>.unmodifiable(memories);
+    // Native geospatial (Earth) anchors take the stored absolute altitude, so
+    // the vertical policy only applies when frames are placed from the GPS
+    // position relative to the viewer.
+    final relativeToViewer = !scene.preferNativeGeospatialAnchors;
     final sceneAnchors = [
       for (final memory in memoryList)
-        _toSceneAnchor(
-          memory: memory,
-          mediaPreviewBytes: mediaPreviewBytesByMemoryId[memory.id],
-          resolvedMediaId: mediaIdsByMemoryId[memory.id],
-          sessionPlacement: sessionPlacementsByMemoryId[memory.id],
-          nativeSessionStartedAt: nativeSessionStartedAt,
+        _forViewer(
+          _toSceneAnchor(
+            memory: memory,
+            mediaPreviewBytes: mediaPreviewBytesByMemoryId[memory.id],
+            resolvedMediaId: mediaIdsByMemoryId[memory.id],
+            sessionPlacement: sessionPlacementsByMemoryId[memory.id],
+            nativeSessionStartedAt: nativeSessionStartedAt,
+          ),
+          origin,
+          relativeToViewer,
         ),
     ];
     final modelPreflightOutput = await _preflightModelAnchors(
@@ -142,6 +155,16 @@ class ARMemorySceneSyncService {
       cloudAnchors: cloudAnchorResolution.report,
       modelPreflight: modelPreflightOutput.report,
     );
+  }
+
+  JejakuGeoAnchor _forViewer(
+    JejakuGeoAnchor anchor,
+    JejakuGeoOrigin origin,
+    bool relativeToViewer,
+  ) {
+    return relativeToViewer
+        ? geoProjector.anchorForViewer(origin: origin, anchor: anchor)
+        : anchor;
   }
 
   Future<_ModelAnchorPreflightOutput> _preflightModelAnchors(
