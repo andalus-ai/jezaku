@@ -313,7 +313,7 @@ Only a window passing every check is classified stationary and exposes its mean 
 
 Added `ARGyroscopeCalibrationLifecycle` and immutable snapshots. Calibration requires multiple fresh stationary-window candidates across a minimum time span, strictly increasing times, bounded gaps, and bounded vector disagreement. The calibrated estimate expires, and is invalidated by explicit interruption, rejected evidence, or detected drift. Consumers must use `snapshotAt(now)` for time-checked usability; `snapshot` is diagnostic only.
 
-The lifecycle is in-memory only. It does not persist or automatically subtract bias, integrate with S11, infer temperature compensation, report orientation uncertainty, or authorize placement. Physical repeatability and temperature/device validation remain prerequisites for any downstream correction.
+The lifecycle is in-memory only. It does not persist or automatically subtract bias, infer temperature compensation, report orientation uncertainty, or authorize placement. S15 adds a separate opt-in pipeline for applying only a fresh, unexpired lifecycle bias during gyro integration. Physical repeatability and temperature/device validation remain prerequisites for any downstream correction.
 
 
 ## S15 — Calibrated orientation pipeline and recovery
