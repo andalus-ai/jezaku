@@ -185,6 +185,24 @@ void main() {
       expect(estimator.deviceToWorld.w, 1);
     });
 
+    test('does not re-reference after a gap during linear acceleration', () {
+      final estimator = ARDeviceOrientationEstimator();
+      estimator.update(accelerometer: accel(), gyroscope: gyro(), now: now);
+      final result = estimator.update(
+        accelerometer: accel(y: 20, timestamp: 1200000000),
+        gyroscope: gyro(timestamp: 1200000000),
+        now: now,
+      );
+      expect(
+        result.reason,
+        ARDeviceOrientationReason.accelerationNotGravityLike,
+      );
+      expect(result.deviceToWorld.x, 0);
+      expect(result.deviceToWorld.y, 0);
+      expect(result.deviceToWorld.z, 0);
+      expect(result.deviceToWorld.w, 1);
+    });
+
     test('rejects invalid units and non-finite values', () {
       final wrongUnit = ARSensorObservation(
         kind: ARSensorObservationKind.gyroscope,
