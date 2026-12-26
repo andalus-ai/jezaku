@@ -155,7 +155,7 @@ class ARDeviceOrientationEstimator {
         calibrationExpiry != null &&
         instant.isBefore(calibrationExpiry);
     final calibrationBias = calibrationUsable
-        ? calibrationBiasCandidate
+        ? calibrationBiasCandidate!
         : const ARVector3.zero();
 
     final acceleration = ARVector3(
