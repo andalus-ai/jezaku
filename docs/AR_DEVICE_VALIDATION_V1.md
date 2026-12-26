@@ -239,3 +239,17 @@ Passing this gate establishes only that a raw sensor window meets the configured
 | SEN-20 | Threshold calibration | Repeat across representative devices, locations and environments; compare with a trusted reference instrument where available. | Set production thresholds from documented evidence; defaults are not promoted as universal limits. |
 
 Passing SEN-16..20 does not establish compass north reference, heading accuracy, sensor calibration or placement accuracy. ACC-08 known-bearing validation remains independently required.
+
+
+## 11. Gravity-referenced orientation estimator (S11)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-21 | Gravity initialization | Hold the device still in several known orientations and collect accelerometer/gyro pairs. | Estimator initializes only when acceleration magnitude is gravity-like; quaternion remains normalized. |
+| SEN-22 | Gyroscope integration | Rotate the device around each device axis at controlled rates and durations. | Integrated rotation direction/magnitude agrees with independently measured motion within device-specific tolerance; record axis convention. |
+| SEN-23 | Gravity correction | Hold still after controlled tilt, then introduce linear acceleration/shaking. | Gravity correction is applied only near gravity magnitude; dynamic acceleration degrades correction rather than being treated as gravity. |
+| SEN-24 | Timestamp integrity | Exercise missing, negative, regressing, skewed and stale timestamps. | Explicit rejection reason; no integration across invalid intervals. |
+| SEN-25 | Integration gap and reset | Pause sensor delivery beyond the configured integration interval, resume, then explicitly reset. | Gap does not produce a large integrated jump; estimator reports degraded/re-reference behavior and reset returns to uninitialized. |
+| SEN-26 | Axis and handedness verification | Compare each device's native sensor axes with a documented physical rotation fixture. Repeat on Android and iOS. | Record OS/device-specific mapping and sign conventions before production provider wiring; do not assume identical native axes. |
+
+SEN-21..26 are physical-device acceptance tests. A normalized quaternion or passing synthetic unit test does not establish calibrated orientation accuracy. This estimator has no yaw reference and must not be used for compass/geospatial heading or precision placement.
