@@ -244,6 +244,33 @@ void main() {
       expect(shown, closeTo(4 - math.sqrt(2), 1e-9));
     });
 
+    test('each projection carries how far its height can be trusted', () {
+      final cache = ARMemoryProjectionCache();
+      final memory = _memory(altitude: 704, altitudeAccuracy: 1);
+
+      final plain = projectAnchorMemories(
+        memories: [memory],
+        viewerPose: _pose(),
+      ).single.verticalPlacement!;
+      final cached = projectAnchorMemories(
+        memories: [memory],
+        viewerPose: _pose(accuracy: 1),
+        cache: cache,
+      ).single.verticalPlacement!;
+      final withoutPolicy = projectAnchorMemories(
+        memories: [memory],
+        viewerPose: _pose(),
+        projector: const JejakuViewProjector(),
+      ).single.verticalPlacement;
+
+      // One side reports 1 m, the other nothing (assumed 10 m).
+      expect(plain.accuracyKnown, isFalse);
+      expect(plain.quality, ARVerticalPlacementQuality.unreliable);
+      expect(cached.accuracyKnown, isTrue);
+      expect(cached.quality, ARVerticalPlacementQuality.trusted);
+      expect(withoutPolicy, isNull);
+    });
+
     test('the cache notices a change of the viewer accuracy', () {
       final cache = ARMemoryProjectionCache();
       final memory = _memory(altitude: 704, altitudeAccuracy: 1);
