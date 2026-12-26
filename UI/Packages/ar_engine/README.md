@@ -329,3 +329,14 @@ This is not an orientation or heading estimator. It does not infer north referen
 The default 15–90 µT field-magnitude interval and 8 µT / 25% deviation limits are broad screening defaults, not a calibrated geomagnetic model or universal device threshold. Consumers must tune and validate limits against the target device and environment. A nominal result means only that this limited magnitude screen passed; it does not prove the environment is magnetically clean.
 
 The assessment deliberately ignores vector direction because device rotation changes sensor-frame components. It does not estimate heading or inclination, identify north reference, infer calibration, estimate hard/soft-iron bias, fuse gyroscope/accelerometer data, or produce orientation/pose/spatial confidence. Do not enable magnetic-to-true correction or precision placement from this result alone.
+
+
+## Gravity-referenced device orientation (S11)
+
+`ARDeviceOrientationEstimator` provides a small, stateful complementary estimator using accelerometer and gyroscope observations only. It initializes tilt from a gravity-like accelerometer sample, integrates gyroscope angular velocity using native monotonic timestamps, and applies a configurable gravity correction only while acceleration magnitude is close to standard gravity.
+
+The returned quaternion maps device-local vectors into an arbitrary gravity-aligned world frame. **Yaw is unobservable**: this API does not provide compass heading, true north, geospatial orientation, or a complete AHRS solution. It does not use magnetometer input, infer calibration, or produce a statistically calibrated uncertainty value.
+
+The estimator rejects invalid units, non-finite/stale/future samples, missing or invalid native timestamps, excessive sensor skew, timestamp regression, and long integration gaps. A long gap re-references tilt and reports degraded state rather than integrating across missing data. Call `reset()` after a sensor/session lifecycle discontinuity when the caller cannot guarantee timestamp continuity.
+
+This is a provider-neutral algorithm layer only. Native stream acquisition, coordinate-axis verification, device calibration, uncertainty calibration, heading fusion, capture/viewer wiring, and placement authorization remain separate work and require physical-device validation.
