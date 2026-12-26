@@ -16,9 +16,9 @@ class ARSensorCoordinateTransform {
   }) : rotationRowMajor = List<double>.unmodifiable(rotationRowMajor) {
     if (sourceFrameId.trim().isEmpty ||
         targetFrameId.trim().isEmpty ||
-        sourceFrameId == targetFrameId ||
         !validationTolerance.isFinite ||
         validationTolerance <= 0 ||
+        validationTolerance > 1e-3 ||
         this.rotationRowMajor.length != 9 ||
         this.rotationRowMajor.any((value) => !value.isFinite)) {
       throw ArgumentError('Invalid sensor coordinate transform metadata.');
@@ -59,6 +59,9 @@ class ARSensorCoordinateTransform {
   }
 
   ARVector3 transformVector(ARVector3 vector) {
+    if (!vector.x.isFinite || !vector.y.isFinite || !vector.z.isFinite) {
+      throw ArgumentError('Sensor vectors must contain finite values.');
+    }
     final m = rotationRowMajor;
     return ARVector3(
       m[0] * vector.x + m[1] * vector.y + m[2] * vector.z,
