@@ -22,6 +22,8 @@ enum AROrientationQualityReason {
   headingFromFuture,
   headingUncertaintyMissing,
   magneticDisturbanceUnknown,
+  magneticDisturbanceStale,
+  magneticDisturbanceFromFuture,
   magneticDisturbanceDetected,
   magneticHeadingEvidenceAvailable,
   referencedHeadingEvidenceAvailable,
@@ -124,13 +126,20 @@ class AROrientationQualityAssessment {
       } else if (heading.uncertaintyDegrees == null) {
         headingReason = AROrientationQualityReason.headingUncertaintyMissing;
       } else if (heading.reference == ARHeadingReference.magneticNorth &&
-          magneticDisturbance?.state == ARMagneticDisturbanceState.disturbed) {
+          magneticDisturbance == null) {
+        headingReason = AROrientationQualityReason.magneticDisturbanceUnknown;
+      } else if (heading.reference == ARHeadingReference.magneticNorth &&
+          instant.difference(magneticDisturbance!.assessedAt).isNegative) {
+        headingReason = AROrientationQualityReason.magneticDisturbanceFromFuture;
+      } else if (heading.reference == ARHeadingReference.magneticNorth &&
+          instant.difference(magneticDisturbance!.assessedAt) > maxHeadingAge) {
+        headingReason = AROrientationQualityReason.magneticDisturbanceStale;
+      } else if (heading.reference == ARHeadingReference.magneticNorth &&
+          magneticDisturbance!.state == ARMagneticDisturbanceState.disturbed) {
         headingReason = AROrientationQualityReason.magneticDisturbanceDetected;
       } else if (heading.reference == ARHeadingReference.magneticNorth &&
-          magneticDisturbance?.state != ARMagneticDisturbanceState.nominal) {
-        headingReason = magneticDisturbance?.state == ARMagneticDisturbanceState.disturbed
-            ? AROrientationQualityReason.magneticDisturbanceDetected
-            : AROrientationQualityReason.magneticDisturbanceUnknown;
+          magneticDisturbance!.state != ARMagneticDisturbanceState.nominal) {
+        headingReason = AROrientationQualityReason.magneticDisturbanceUnknown;
       } else {
         yawState = AROrientationYawState.headingEvidenceAvailable;
         headingReason = heading.reference == ARHeadingReference.magneticNorth
