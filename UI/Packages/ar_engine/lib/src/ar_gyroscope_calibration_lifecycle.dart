@@ -72,6 +72,7 @@ class ARGyroscopeCalibrationLifecycle {
     this.calibrationValidity = const Duration(minutes: 10),
     this.maximumCalibrationDriftRadiansPerSecond = 0.02,
     this.maximumAssessmentAge = const Duration(milliseconds: 500),
+    this.maximumAssessmentAge = const Duration(milliseconds: 500),
   }) {
     if (minimumWindows < 2 ||
         minimumCalibrationSpan < Duration.zero ||
@@ -79,6 +80,7 @@ class ARGyroscopeCalibrationLifecycle {
         !maximumBiasDeviationRadiansPerSecond.isFinite ||
         maximumBiasDeviationRadiansPerSecond < 0 ||
         calibrationValidity <= Duration.zero ||
+        maximumAssessmentAge < Duration.zero ||
         maximumAssessmentAge < Duration.zero ||
         !maximumCalibrationDriftRadiansPerSecond.isFinite ||
         maximumCalibrationDriftRadiansPerSecond < 0) {
@@ -92,6 +94,7 @@ class ARGyroscopeCalibrationLifecycle {
   final double maximumBiasDeviationRadiansPerSecond;
   final Duration calibrationValidity;
   final double maximumCalibrationDriftRadiansPerSecond;
+  final Duration maximumAssessmentAge;
   final Duration maximumAssessmentAge;
 
   final List<ARVector3> _candidates = <ARVector3>[];
@@ -146,6 +149,13 @@ class ARGyroscopeCalibrationLifecycle {
       _clearEvidence(
         ARGyroscopeCalibrationPhase.degraded,
         ARGyroscopeCalibrationReason.windowTimeRegression,
+      );
+      return snapshot;
+    }
+    if (instant.difference(observedAt) > maximumAssessmentAge) {
+      _clearEvidence(
+        ARGyroscopeCalibrationPhase.degraded,
+        ARGyroscopeCalibrationReason.stationaryWindowRejected,
       );
       return snapshot;
     }
