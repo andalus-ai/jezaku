@@ -132,10 +132,15 @@ class ARMemoryProjection {
   const ARMemoryProjection({
     required this.memory,
     required this.projection,
+    this.verticalPlacement,
   });
 
   final AnchorMemory memory;
   final JejakuAnchorProjection projection;
+
+  /// How far the drawn height can be trusted (see [ARVerticalPlacementPolicy]).
+  /// Null when the projector applies no vertical policy.
+  final ARVerticalPlacement? verticalPlacement;
 }
 
 
@@ -230,6 +235,10 @@ class ARMemoryProjectionCache {
         ARMemoryProjection(
           memory: _memoryById[projection.anchor.id]!,
           projection: projection,
+          verticalPlacement: projector.geoProjector.verticalPlacement(
+            origin: viewerPose.origin,
+            anchor: projection.anchor,
+          ),
         ),
     ];
     _lastProjection = result;
@@ -288,6 +297,10 @@ List<ARMemoryProjection> projectAnchorMemories({
       ARMemoryProjection(
         memory: inputs.memoryById[projection.anchor.id]!,
         projection: projection,
+        verticalPlacement: projector.geoProjector.verticalPlacement(
+          origin: viewerPose.origin,
+          anchor: projection.anchor,
+        ),
       ),
   ];
 }

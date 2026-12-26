@@ -12,6 +12,7 @@ ARMemoryProjection _anchor({
   double gpsAccuracyMeters = 3,
   double correctionEastMeters = 0,
   JejakuPlacementQuality quality = JejakuPlacementQuality.stable,
+  ARVerticalPlacement? verticalPlacement,
 }) {
   final memory = AnchorMemory(
     id: 'a',
@@ -51,6 +52,7 @@ ARMemoryProjection _anchor({
       isWithinRange: true,
       assessment: JejakuPlacementAssessment(quality: quality, score: 0.8),
     ),
+    verticalPlacement: verticalPlacement,
   );
 }
 
@@ -328,6 +330,72 @@ void main() {
         find.byKey(const ValueKey('focused_anchor_calibration_line')),
         findsNothing,
       );
+    });
+  });
+
+  group('height hint', () {
+    const policy = ARVerticalPlacementPolicy();
+    const hint = ValueKey('ar_focused_height_hint');
+
+    ARVerticalPlacement placement({
+      double anchor = 710,
+      double? anchorAccuracy,
+      double? viewerAccuracy,
+    }) {
+      return policy.resolve(
+        anchorAltitudeMeters: anchor,
+        anchorAccuracyMeters: anchorAccuracy,
+        viewerAltitudeMeters: 700,
+        viewerAccuracyMeters: viewerAccuracy,
+      );
+    }
+
+    testWidgets('a rough height says how far off it may be', (tester) async {
+      await tester.pumpWidget(
+        _panel(anchor: _anchor(verticalPlacement: placement())),
+      );
+
+      // Neither accuracy reported: assumed 10 m each, combined about 14 m.
+      expect(find.byKey(hint), findsOneWidget);
+      expect(
+        find.text('Height is approximate (about ±14 m).'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a frame with no height says it is shown at your level', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _panel(anchor: _anchor(verticalPlacement: placement(anchor: 0))),
+      );
+
+      expect(
+        find.text('This frame has no recorded height, so it is shown at '
+            'your level.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('a trusted height shows no hint', (tester) async {
+      await tester.pumpWidget(
+        _panel(
+          anchor: _anchor(
+            verticalPlacement: placement(
+              anchorAccuracy: 1,
+              viewerAccuracy: 1,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.byKey(hint), findsNothing);
+    });
+
+    testWidgets('no vertical policy shows no hint', (tester) async {
+      await tester.pumpWidget(_panel(anchor: _anchor()));
+
+      expect(find.byKey(hint), findsNothing);
     });
   });
 }
