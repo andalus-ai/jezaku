@@ -108,6 +108,9 @@ void main() {
         manager.observe(assessmentAt(time), now: time);
       }
       final expiredAt = base.add(const Duration(seconds: 13));
+      final expired = manager.snapshotAt(expiredAt);
+      expect(expired.phase, ARGyroscopeCalibrationPhase.expired);
+      expect(expired.isUsable, isFalse);
       final result = manager.observe(
         assessmentAt(expiredAt),
         now: expiredAt,
@@ -116,6 +119,15 @@ void main() {
       expect(result.reason, ARGyroscopeCalibrationReason.collectingStableWindows);
       expect(result.windowCount, 1);
       expect(result.calibratedBiasRadiansPerSecond, isNull);
+    });
+
+    test('rejects stale stationary evidence before accumulation', () {
+      final manager = lifecycle();
+      final old = base.subtract(const Duration(seconds: 1));
+      final result = manager.observe(assessmentAt(old), now: base);
+      expect(result.phase, ARGyroscopeCalibrationPhase.degraded);
+      expect(result.reason, ARGyroscopeCalibrationReason.stationaryWindowRejected);
+      expect(result.windowCount, 0);
     });
 
     test('invalidates calibration on drift, rejected window and interruption', () {
