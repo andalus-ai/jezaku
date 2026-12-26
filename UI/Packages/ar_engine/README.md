@@ -25,7 +25,7 @@ The **lib/ar_engine.dart** barrel exports these areas:
 | Session | **ARWidget**, **ARController**, **ARResolvedSession**, **ARSessionConfig**, **ARCapabilities**, **ARSessionConfigResolution**, **ARSessionFeature** |
 | Health/diagnostics | **ARSessionHealthSnapshot**, **ARSessionHealthAssessment**, **ARSessionHealthMonitor**, **ARRuntimeDiagnostics**, **ARDeviceSensorDiagnostics**, diagnostics timeline/report types |
 | Spatial quality | **ARSpatialConfidence** and **ARSpatialQuality**; uncertainty/provenance metadata and a caller-threshold, fail-closed placement gate |
-| Sensor input validation | **ARSensorObservation** and **ARSensorFusionInputAssessment**; timestamp, unit, freshness, synchronization and magnetometer-quality gate before downstream fusion |
+| Sensor input validation | **ARSensorObservation**, **ARSensorFusionInputAssessment**, and **ARStationaryAssessment**; timestamp/unit/freshness gates, short-window stationarity screening and candidate gyro-bias evidence |
 | Magnetic disturbance | **ARMagneticDisturbanceAssessment**; bounded magnitude-range and temporal-stability screening with explicit unknown/disturbed outcomes, not a compass or calibration solution |
 | Tracking lifecycle | **ARTrackingSnapshot**, **ARTrackingPhase**, **ARTrackingTransition**, **ARTrackingRecovery**; normalized provider-neutral state and explicit recovery gates |
 | Scene data | **ARNode**, **ARModelAsset**, **ARModelAssetValidationReport**, **ARAnchor**, **ARPlane**, **ARCamera**, **ARHitTestResult**, **ARLight** |
