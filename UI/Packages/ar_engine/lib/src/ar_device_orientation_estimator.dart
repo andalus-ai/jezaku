@@ -1,4 +1,5 @@
 import 'ar_sensor_observation.dart';
+import 'ar_gyroscope_calibration_lifecycle.dart';
 import 'models/ar_quaternion.dart';
 import 'models/ar_vector3.dart';
 
@@ -32,6 +33,9 @@ class ARDeviceOrientationEstimate {
     required this.deviceToWorld,
     required this.observedAt,
     required this.tiltCorrectionApplied,
+    this.gyroBiasCompensationApplied = false,
+    this.gyroCalibrationPhase,
+    this.gyroCalibrationReason,
   });
 
   final ARDeviceOrientationPhase phase;
@@ -39,6 +43,9 @@ class ARDeviceOrientationEstimate {
   final ARQuaternion deviceToWorld;
   final DateTime observedAt;
   final bool tiltCorrectionApplied;
+  final bool gyroBiasCompensationApplied;
+  final ARGyroscopeCalibrationPhase? gyroCalibrationPhase;
+  final ARGyroscopeCalibrationReason? gyroCalibrationReason;
 
   bool get isInitialized => phase != ARDeviceOrientationPhase.uninitialized;
 }
@@ -98,10 +105,11 @@ class ARDeviceOrientationEstimator {
     required ARSensorObservation accelerometer,
     required ARSensorObservation gyroscope,
     required DateTime now,
+    ARGyroscopeCalibrationSnapshot? gyroCalibration,
   }) {
     ARDeviceOrientationEstimate reject(ARDeviceOrientationReason reason) {
       _phase = ARDeviceOrientationPhase.degraded;
-      return _result(reason, now, false);
+      return _result(reason, now, false, gyroCalibration, false);
     }
 
     if (accelerometer.kind != ARSensorObservationKind.accelerometer ||
@@ -136,12 +144,21 @@ class ARDeviceOrientationEstimator {
       return reject(ARDeviceOrientationReason.excessiveSensorSkew);
     }
 
+    final calibrationUsable = gyroCalibration?.isUsable == true &&
+        gyroCalibration!.expiresAt != null &&
+        !instant.isAfter(gyroCalibration.expiresAt!) &&
+        gyroCalibration.calibratedBiasRadiansPerSecond != null;
+    final calibrationBias = calibrationUsable
+        ? gyroCalibration!.calibratedBiasRadiansPerSecond!
+        : const ARVector3.zero();
+
     final acceleration = ARVector3(
       accelerometer.x,
       accelerometer.y,
       accelerometer.z,
     );
-    final angularVelocity = ARVector3(gyroscope.x, gyroscope.y, gyroscope.z);
+    final rawAngularVelocity = ARVector3(gyroscope.x, gyroscope.y, gyroscope.z);
+    final angularVelocity = rawAngularVelocity - calibrationBias;
     final accelMagnitude = acceleration.length;
     if (accelMagnitude < 1e-6) {
       return reject(ARDeviceOrientationReason.accelerationNotGravityLike);
@@ -159,7 +176,7 @@ class ARDeviceOrientationEstimator {
       _initialized = true;
       _phase = ARDeviceOrientationPhase.gravityReferenced;
       _lastGyroTimestampNanos = gyroTime;
-      return _result(ARDeviceOrientationReason.initialized, now, false);
+      return _result(ARDeviceOrientationReason.initialized, now, false, gyroCalibration, calibrationUsable);
     }
 
     final previous = _lastGyroTimestampNanos!;
@@ -185,6 +202,8 @@ class ARDeviceOrientationEstimator {
             : ARDeviceOrientationReason.accelerationNotGravityLike,
         now,
         false,
+        gyroCalibration,
+        calibrationUsable,
       );
     }
 
@@ -224,7 +243,7 @@ class ARDeviceOrientationEstimator {
       // With a zero gain the estimate is gyroscope-only but still a valid
       // update; only a non-gravity-like accelerometer degrades it.
       _phase = ARDeviceOrientationPhase.gyroPropagated;
-      return _result(ARDeviceOrientationReason.updated, now, tiltCorrected);
+      return _result(ARDeviceOrientationReason.updated, now, tiltCorrected, gyroCalibration, calibrationUsable);
     }
 
     _phase = ARDeviceOrientationPhase.degraded;
@@ -232,6 +251,8 @@ class ARDeviceOrientationEstimator {
       ARDeviceOrientationReason.accelerationNotGravityLike,
       now,
       false,
+      gyroCalibration,
+      calibrationUsable,
     );
   }
 
@@ -239,6 +260,8 @@ class ARDeviceOrientationEstimator {
     ARDeviceOrientationReason reason,
     DateTime now,
     bool corrected,
+    ARGyroscopeCalibrationSnapshot? calibration,
+    bool compensationApplied,
   ) =>
       ARDeviceOrientationEstimate(
         phase: _phase,
@@ -246,5 +269,8 @@ class ARDeviceOrientationEstimator {
         deviceToWorld: _orientation,
         observedAt: now.toUtc(),
         tiltCorrectionApplied: corrected,
+        gyroBiasCompensationApplied: compensationApplied,
+        gyroCalibrationPhase: calibration?.phase,
+        gyroCalibrationReason: calibration?.reason,
       );
 }
