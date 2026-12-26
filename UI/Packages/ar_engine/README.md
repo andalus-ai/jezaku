@@ -363,3 +363,12 @@ A stationary result exposes the mean gyro vector as a **candidate zero-rate bias
 Use `snapshotAt(now)` when checking whether calibration is still usable; it expires the calibration at its deadline. The plain `snapshot` getter is for diagnostics and does not advance time. Pause/session replacement/sensor loss should call `interrupt()`; explicit reset is also available. Rejected windows, inconsistent candidates and detected post-calibration drift invalidate the calibration.
 
 This is an in-memory lifecycle helper, not a complete hardware calibration system. It does not persist bias, infer temperature compensation, alter sensor observations, feed the S11 estimator, or claim calibrated orientation uncertainty. Thresholds and expiry defaults require per-device and temperature validation before production use.
+
+
+## Calibrated orientation pipeline (S15)
+
+`ARCalibratedOrientationPipeline` coordinates stationary-window calibration with the S11 tilt estimator. Feed accepted `ARStationaryAssessment` windows through `observeStationaryWindow`; each `update` obtains a time-checked `snapshotAt(now)` and applies the calibrated three-axis gyro bias only while the lifecycle reports a non-expired calibrated snapshot with a finite bias. Estimate results expose whether compensation was actually applied and the calibration phase/reason used. Initialization does not count as bias-compensated integration.
+
+Without usable calibration the estimator continues with raw gyro samples and reports compensation as false. Expiry disables compensation at the deadline. Call `interrupt()` on pause, sensor loss, session replacement or clock reset; it resets both estimator integration state and calibration evidence. `reset()` explicitly clears both.
+
+This is still a short-term zero-rate bias correction, not full IMU calibration: no scale/misalignment correction, temperature model, accelerometer calibration, magnetometer fusion, yaw solution, uncertainty estimate, or placement authorization is added. Physical device and temperature validation is required before production enablement.
