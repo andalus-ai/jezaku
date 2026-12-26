@@ -24,7 +24,7 @@ Core endpoints:
 - `PUT /memories/media/snapshots`
 - `GET /memories/nearby`
 - `GET /memories/minimap`
-- `GET /memories/feed`
+- `GET /memories/feed` (`limit`, `cursor`)
 - `GET /memories/users/{userId}`
 - `DELETE /memories/{id}`
 
@@ -71,7 +71,7 @@ Configure `JEZAKU_SAFETY_BASE_URL` (or `jezaku.memory.spatial-safety.base-url`) 
 
 The policy is evaluated at the requested destination anchor. The coordinate is still device-submitted capture/placement data, not hardware-attested proof of the publisher's physical location. This check enforces rules against the stored placement but does not prevent GPS spoofing.
 
-Before returning listing candidates, Memory first applies its existing audience, moderation, blocked-user, and on-site filters, then sends the remaining stored anchors to the Safety batch endpoint in one request (maximum 500 candidates). General feeds, nearby dots, and minimap dots use activity `DISCOVER`; another user's profile feed and individual non-owner detail use `RENDER`. The owner retains their own gallery and direct-read behavior. `ALLOWED` and `CAUTION` candidates remain visible; restricted, prohibited, and emergency-lockdown candidates are omitted. Missing, incomplete, malformed, or unavailable batch decisions fail the entire listing with 503 rather than returning partially evaluated results. Oversized candidate sets also fail closed and should be handled through bounded listing/pagination.
+Before returning listing candidates, Memory first applies its existing audience, moderation, blocked-user, and on-site filters, then sends the remaining stored anchors to the Safety batch endpoint in one request (maximum 500 candidates). General feeds, nearby dots, and minimap dots use activity `DISCOVER`; another user's profile feed and individual non-owner detail use `RENDER`. The owner retains their own gallery and direct-read behavior. `ALLOWED` and `CAUTION` candidates remain visible; restricted, prohibited, and emergency-lockdown candidates are omitted. Missing, incomplete, malformed, or unavailable batch decisions fail the entire listing with 503 rather than returning partially evaluated results. Oversized candidate sets also fail closed; the global feed is paged so that it never sends more than one page of candidates (see "Global feed paging").
 
 The Safety adapter uses the service-authenticated `POST /safety/spatial/evaluate/batch` endpoint and the `spatial:policy-evaluate` scope. The single-point `RENDER` check remains for individual detail reads. This is distinct from on-site visibility: on-site checks govern who may browse another person's content, while spatial `DISCOVER` and `RENDER` rules govern whether a stored anchor may be surfaced.
 
@@ -167,7 +167,18 @@ Schema: `memory`, `memory_anchor_history` (JSONB anchor snapshot per revision, r
 
 Reads are narrowed in the store: a user's memories (`findByOwner`, owner index), the memories of one media item (`findByMediaId`, media index) and the area around a caller (`findWithin`, position index). `nearby` and `minimap` read only the bounding box of their radius (`GeoBounds.around`, in `common`; it contains every point within the radius, including across the antimeridian and at the poles, and the exact distance check still decides), so a request costs the memories near the caller, and only those positions are sent to the Safety service. Before this, every request sent every public memory to Safety, which accepts at most 500 positions per batch, so the listings would have failed closed (503) once more than 500 public memories existed anywhere.
 
-Known limits of this first persistent store, to be improved next: the global `feed` (no area, no paging) still reads and returns every public memory and also sends them all to Safety, so it fails closed above 500; it needs a cursor and a limit, which is an API change. The next anchor-history revision is computed from the current count, so two simultaneous refinements of one frame can record the same revision number. Existing in-memory data is not migrated (there is none to keep: the previous store was never persistent).
+### Global feed paging
+
+`GET /memories/feed` returns memories newest capture first (ties: larger id first), one page at a time.
+
+- `limit`: 1-100, default 50; anything else is a 400. Before paging the endpoint returned every public memory, so a caller that relied on that now gets the first 50 and must follow the cursor.
+- `cursor`: the value of the previous response's `X-Next-Cursor` header. Opaque; a value this service did not issue is a 400. A cursor is a keyset position (capture time and memory id of the last candidate examined), not an offset, so memories added or removed between requests do not shift pages. It carries nothing about the viewer and never grants access: each page is filtered again for the caller.
+- The body is unchanged, a JSON array. `X-Next-Cursor` is present only when candidates remain. Page on the header, not on the page size: a page can hold fewer entries than `limit`, even none, because candidates the Safety service refuses are skipped.
+- Only one page of candidates at a time goes to the Safety batch check (never more than `limit` positions per check). If candidates are refused, the page is topped up from the next ones, with at most 5 checks per request; after that the page is returned as it is, with a cursor. A malformed or missing Safety answer still fails the request with 503.
+
+The audience, moderation and on-site filters still run over every stored public memory on each request (the store is read in full and sorted), so paging bounds the Safety traffic and the response size, not yet the store read. Moving the page into the store (a keyset query on `captured_at, id`) is the next step if the feed grows large. The mobile app does not call this endpoint today (it uses `nearby` and `minimap`).
+
+Known limits of this first persistent store, to be improved next: the next anchor-history revision is computed from the current count, so two simultaneous refinements of one frame can record the same revision number. Existing in-memory data is not migrated (there is none to keep: the previous store was never persistent).
 
 `JdbcMemoryRepositoryPostgresTest` runs against a real PostgreSQL container (Testcontainers, so Docker is needed for `mvn verify`).
 

@@ -226,3 +226,41 @@ Do not start loop closure or advanced map optimization solely because they appea
 | SEN-10 | Sampling budget | Observe sample rates for each sensor over 30 seconds. | Native stream is bounded near 30 Hz per sensor and does not create an unbounded queue. |
 
 Do not treat passing stream lifecycle tests as validation of compass north reference, heading accuracy, calibration, or spatial placement quality. ACC-08 remains a separate known-bearing device test.
+## 9. Sensor fusion input gate (S9)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-11 | Sample completeness | Feed a window missing each required sensor in turn; then add duplicate sensor kinds. | Missing and duplicate samples are rejected with explicit reasons. |
+| SEN-12 | Unit integrity | Supply each sensor with a mismatched unit and with non-finite values. | Invalid samples are rejected; no implicit unit conversion occurs. |
+| SEN-13 | Freshness | Exercise future timestamps and samples older than the configured age bound. | Both are rejected; boundary behavior is deterministic. |
+| SEN-14 | Clock alignment | Vary wall-clock and native monotonic timestamp skew independently. | Windows outside either configured skew bound are rejected. |
+| SEN-15 | Magnetometer quality | Test unreliable, low, unknown, medium and high native accuracy states. | Only medium/high states pass the default gate. |
+
+Passing this gate establishes only that a raw sensor window meets the configured input contract. It does not validate sensor axes, bias, gravity separation, magnetic interference, north reference, calibration, heading accuracy, or AR placement accuracy.
+
+
+## 10. Magnetic disturbance screening (S10)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-16 | Stable magnetic field | Collect at least five fresh magnetometer samples while the phone is stationary in a known low-interference environment. | Record device/OS, sample rate, magnitude median and maximum deviation; nominal is only a screening outcome. |
+| SEN-17 | Nearby ferromagnetic material | Repeat near and away from steel structures/vehicles, keeping device orientation and position controlled. | Record whether magnitude range/deviation changes; do not assume every disturbance changes magnitude detectably. |
+| SEN-18 | Device rotation | Rotate the phone slowly through multiple orientations in a stable environment. | Magnitude remains within device-validated tolerance despite changing sensor-frame vector direction. |
+| SEN-19 | Invalid/stale input | Exercise insufficient, future, stale, non-finite, wrong-unit and low/unknown-accuracy windows. | Each case returns an explicit unknown/rejection reason and never nominal. |
+| SEN-20 | Threshold calibration | Repeat across representative devices, locations and environments; compare with a trusted reference instrument where available. | Set production thresholds from documented evidence; defaults are not promoted as universal limits. |
+
+Passing SEN-16..20 does not establish compass north reference, heading accuracy, sensor calibration or placement accuracy. ACC-08 known-bearing validation remains independently required.
+
+
+## 11. Gravity-referenced orientation estimator (S11)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-21 | Gravity initialization | Hold the device still in several known orientations and collect accelerometer/gyro pairs. | Estimator initializes only when acceleration magnitude is gravity-like; quaternion remains normalized. |
+| SEN-22 | Gyroscope integration | Rotate the device around each device axis at controlled rates and durations. | Integrated rotation direction/magnitude agrees with independently measured motion within device-specific tolerance; record axis convention. |
+| SEN-23 | Gravity correction | Hold still after controlled tilt, then introduce linear acceleration/shaking. | Gravity correction is applied only near gravity magnitude; dynamic acceleration degrades correction rather than being treated as gravity. |
+| SEN-24 | Timestamp integrity | Exercise missing, negative, regressing, skewed and stale timestamps. | Explicit rejection reason; no integration across invalid intervals. |
+| SEN-25 | Integration gap and reset | Pause sensor delivery beyond the configured integration interval, resume, then explicitly reset. | Gap does not produce a large integrated jump; estimator reports degraded/re-reference behavior and reset returns to uninitialized. |
+| SEN-26 | Axis and handedness verification | Compare each device's native sensor axes with a documented physical rotation fixture. Repeat on Android and iOS. | Record OS/device-specific mapping and sign conventions before production provider wiring; do not assume identical native axes. |
+
+SEN-21..26 are physical-device acceptance tests. A normalized quaternion or passing synthetic unit test does not establish calibrated orientation accuracy. This estimator has no yaw reference and must not be used for compass/geospatial heading or precision placement.

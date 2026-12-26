@@ -31,7 +31,12 @@ class RemoteFrameMapper {
       reactions: 0,
       capturedAt: frame.capturedAt,
       captureMetadata: AnchorCaptureMetadata(
+        // A frame without a height is stored as 0 with no accuracy, which the
+        // vertical placement policy reads as "height unknown" (placed at the
+        // viewer's level), not as sea level.
         altitudeMeters: frame.altitudeMeters ?? 0,
+        altitudeAccuracyMeters:
+            frame.altitudeMeters == null ? null : frame.altitudeAccuracyMeters,
         headingDegrees: frame.headingDegrees ?? 0,
         pitchDegrees: 0,
         rollDegrees: 0,

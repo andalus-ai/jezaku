@@ -85,6 +85,18 @@ abstract final class ViewerGeo {
       latitude: snapshot.latitude,
       longitude: snapshot.longitude,
       altitudeMeters: snapshot.altitudeMeters,
+      altitudeAccuracyMeters: snapshot.altitudeAccuracyMeters,
     );
+  }
+
+  /// [value] when it is a finite, positive accuracy; null otherwise (platforms
+  /// report 0 for "no accuracy").
+  static double? reported(double value) {
+    return value.isFinite && value > 0 ? value : null;
+  }
+
+  /// [altitude] when finite, else the height of [fallback].
+  static double heightOr(double altitude, JejakuGeoOrigin fallback) {
+    return altitude.isFinite ? altitude : fallback.altitudeMeters;
   }
 }

@@ -569,9 +569,8 @@ class _ARViewerScreenState extends ConsumerState<ARViewerScreen>
     ref.read(captureSessionProvider.notifier).updatePreviewPose(
           latitude: position.latitude,
           longitude: position.longitude,
-          altitudeMeters: position.altitude.isFinite
-              ? position.altitude
-              : beforeOrigin.altitudeMeters,
+          altitudeMeters: ViewerGeo.heightOr(position.altitude, beforeOrigin),
+          altitudeAccuracyMeters: ViewerGeo.reported(position.altitudeAccuracy),
           gpsAccuracyMeters:
               position.accuracy.isFinite ? position.accuracy : null,
           captureSource: 'Live AR compass/location',

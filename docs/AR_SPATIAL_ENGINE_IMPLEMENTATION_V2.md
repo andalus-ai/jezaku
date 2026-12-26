@@ -280,3 +280,22 @@ Delivered in the S8 implementation branch:
 - Samples retain explicit units and provider timestamps; absent iOS monotonic timestamps remain absent rather than being encoded as zero. No sample history, location data or disk persistence is added.
 
 This slice does not infer north reference or calibration, fuse samples into heading/pose, derive confidence, or enable magnetic-to-true correction. ACC-08 physical known-bearing checks remain a prerequisite for any such behavior. Android/iOS builds and physical-device tests must be run before production rollout.
+## S9 — Sensor fusion input validation
+
+Added `ARSensorFusionInputAssessment` as a provider-neutral gate over one accelerometer, gyroscope and magnetometer sample window. It rejects missing/duplicate sensor kinds, unit mismatch, non-finite values, future/stale samples, excessive wall-clock skew, missing/negative/excessively skewed native monotonic timestamps, and low/unreliable/unknown magnetometer accuracy. The accepted observations are returned in immutable sensor-kind order.
+
+The gate does not estimate orientation or heading, infer true/magnetic/grid north, infer calibration, compensate magnetic interference, or produce spatial confidence. It intentionally blocks platforms whose magnetometer accuracy is unknown. Native orientation estimation and heading fusion remain gated on device validation of axes, timing, magnetic reference and calibration.
+
+
+## S10 — Magnetic disturbance screening
+
+The provider-neutral `ARMagneticDisturbanceAssessment` evaluates a short magnetometer window using vector-magnitude range and temporal deviation from its median. It reports nominal, disturbed or unknown, and fails closed for insufficient samples, invalid units/non-finite vectors, future/stale samples, or low/unreliable/unknown magnetometer accuracy. Broad defaults are configurable and require device/environment validation.
+
+This is a magnitude-only screening gate. It does not estimate orientation, heading, inclination, north reference, calibration, hard/soft-iron correction, or spatial confidence. It is not connected to capture, viewer, `ARHeadingFusion`, or placement authorization. A nominal result is not a guarantee of an undisturbed magnetic environment.
+
+
+## S11 — Gravity-referenced device orientation
+
+Added `ARDeviceOrientationEstimator`, a provider-neutral accelerometer/gyroscope complementary estimator. It establishes tilt only from gravity-like acceleration, integrates gyroscope angular velocity over bounded native monotonic timestamp intervals, and applies low-gain gravity correction only when acceleration magnitude is within a configurable gravity tolerance. The quaternion maps device-local vectors to an arbitrary gravity-aligned world frame; yaw is explicitly unobservable.
+
+Invalid/stale/future samples, unit mismatches, non-finite values, missing/invalid timestamps, excessive sensor skew, timestamp regression, and long integration gaps are rejected or degrade the estimator. It does not integrate across gaps; a gap triggers tilt re-reference and degraded status. No magnetometer, heading, north reference, calibrated uncertainty, pose, or placement authorization is included.

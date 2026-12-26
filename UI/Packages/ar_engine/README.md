@@ -25,6 +25,8 @@ The **lib/ar_engine.dart** barrel exports these areas:
 | Session | **ARWidget**, **ARController**, **ARResolvedSession**, **ARSessionConfig**, **ARCapabilities**, **ARSessionConfigResolution**, **ARSessionFeature** |
 | Health/diagnostics | **ARSessionHealthSnapshot**, **ARSessionHealthAssessment**, **ARSessionHealthMonitor**, **ARRuntimeDiagnostics**, **ARDeviceSensorDiagnostics**, diagnostics timeline/report types |
 | Spatial quality | **ARSpatialConfidence** and **ARSpatialQuality**; uncertainty/provenance metadata and a caller-threshold, fail-closed placement gate |
+| Sensor input validation | **ARSensorObservation** and **ARSensorFusionInputAssessment**; timestamp, unit, freshness, synchronization and magnetometer-quality gate before downstream fusion |
+| Magnetic disturbance | **ARMagneticDisturbanceAssessment**; bounded magnitude-range and temporal-stability screening with explicit unknown/disturbed outcomes, not a compass or calibration solution |
 | Tracking lifecycle | **ARTrackingSnapshot**, **ARTrackingPhase**, **ARTrackingTransition**, **ARTrackingRecovery**; normalized provider-neutral state and explicit recovery gates |
 | Scene data | **ARNode**, **ARModelAsset**, **ARModelAssetValidationReport**, **ARAnchor**, **ARPlane**, **ARCamera**, **ARHitTestResult**, **ARLight** |
 | Scene orchestration | **ARSceneManager**, **ARSceneEntity** |
@@ -238,6 +240,17 @@ Consumers must not compare provider accuracy labels as if they were equivalent n
 
 
 
+## Vertical placement policy
+
+`ARVerticalPlacementPolicy.resolve(anchorAltitudeMeters:, anchorAccuracyMeters:, viewerAltitudeMeters:, viewerAccuracyMeters:)` decides how much of a GPS height difference to believe, as an `ARVerticalPlacement`.
+
+- GPS height is commonly several times worse than the horizontal fix, so two heights taken on different days or phones differ by their combined error even for an object at the viewer's level. The policy removes the part of the difference that is within `deadZoneSigmas` (default 1) times the combined error `sqrt(a² + b²)` and keeps the rest: `offsetMeters` is never larger than `rawOffsetMeters` and never of the opposite sign. A frame a floor up stays above; a frame at the same level sits at the viewer's level.
+- An accuracy that is missing, not finite or not positive counts as not reported and is replaced by `unknownAccuracyMeters` (default 10 m); reported values are floored at `minimumAccuracyMeters` (0.5 m). These defaults are guesses until the device checks (ACC-04) give measured numbers.
+- A height that is not finite, or exactly 0.0 with no reported accuracy (what platforms report when they have no height), is not known: `heightKnown` is false, the offset is 0 (object at the viewer's level) and the quality is `unreliable`.
+- `quality` follows the combined error: `trusted` up to 3 m, `rough` up to 10 m, `unreliable` above (thresholds are constructor parameters).
+- Heights are compared as given. The policy does not convert datums (ellipsoid vs sea level); both heights should come from the same kind of fix on the same platform.
+- It is pure maths. It does not read sensors and nothing in the engine applies it by itself; `jezaku_ar` can apply it in its projector (opt-in).
+
 ## Sensor fusion, heading reference and altitude datum (S6)
 
 `ARHeadingObservation` carries a normalized heading, explicit north reference
@@ -309,3 +322,28 @@ The Android and iOS adapters expose ephemeral accelerometer, gyroscope, and magn
 Values carry explicit units, wall-clock observation time, optional native monotonic timestamp, and platform accuracy only where the provider exposes it. iOS accelerometer values are converted from g to m/s²; gyroscope values remain rad/s and magnetometer values remain µT. Unknown accuracy stays unknown. These raw observations are not fused into a heading, do not establish true-north reference, and must not be used as placement-confidence evidence by themselves.
 
 The iOS event channel is registered explicitly during plugin setup. Web, desktop and older/custom platform interfaces continue to return an empty stream unless they implement the contract. Physical-device validation is required for sampling behavior, lifecycle interruption and sensor axis/reference conventions.
+## Sensor fusion input validation
+
+`ARSensorFusionInputAssessment.assess` validates a single accelerometer, gyroscope and magnetometer sample window before downstream algorithms may consume it. It checks required sensor kinds, duplicate samples, explicit units, finite values, wall-clock freshness, wall-clock skew, native monotonic timestamp presence/skew, and magnetometer accuracy. Defaults fail closed when native timestamps are missing or magnetometer accuracy is unknown/low/unreliable. The accepted observation list is immutable.
+
+This is not an orientation or heading estimator. It does not infer north reference, calibration, sensor bias, gravity separation, magnetic interference, or spatial confidence. In particular, platforms that report unknown magnetometer accuracy remain ineligible for this strict input gate until device-specific validation or a separately justified policy exists.
+
+
+## Magnetic disturbance screening (S10)
+
+`ARMagneticDisturbanceAssessment.assess` screens a short window of magnetometer samples using vector-magnitude range and deviation from the window median. It requires fresh, finite µT samples and medium/high reported magnetometer accuracy. It returns **nominal**, **disturbed**, or **unknown**, with a reason and measured median/deviation where available.
+
+The default 15–90 µT field-magnitude interval and 8 µT / 25% deviation limits are broad screening defaults, not a calibrated geomagnetic model or universal device threshold. Consumers must tune and validate limits against the target device and environment. A nominal result means only that this limited magnitude screen passed; it does not prove the environment is magnetically clean.
+
+The assessment deliberately ignores vector direction because device rotation changes sensor-frame components. It does not estimate heading or inclination, identify north reference, infer calibration, estimate hard/soft-iron bias, fuse gyroscope/accelerometer data, or produce orientation/pose/spatial confidence. Do not enable magnetic-to-true correction or precision placement from this result alone.
+
+
+## Gravity-referenced device orientation (S11)
+
+`ARDeviceOrientationEstimator` provides a small, stateful complementary estimator using accelerometer and gyroscope observations only. It initializes tilt from a gravity-like accelerometer sample, integrates gyroscope angular velocity using native monotonic timestamps, and applies a configurable gravity correction only while acceleration magnitude is close to standard gravity.
+
+The returned quaternion maps device-local vectors into an arbitrary gravity-aligned world frame. **Yaw is unobservable**: this API does not provide compass heading, true north, geospatial orientation, or a complete AHRS solution. It does not use magnetometer input, infer calibration, or produce a statistically calibrated uncertainty value.
+
+The estimator rejects invalid units, non-finite/stale/future samples, missing or invalid native timestamps, excessive sensor skew, timestamp regression, and long integration gaps. A long gap re-references tilt and reports degraded state rather than integrating across missing data. Call `reset()` after a sensor/session lifecycle discontinuity when the caller cannot guarantee timestamp continuity.
+
+This is a provider-neutral algorithm layer only. Native stream acquisition, coordinate-axis verification, device calibration, uncertainty calibration, heading fusion, capture/viewer wiring, and placement authorization remain separate work and require physical-device validation.

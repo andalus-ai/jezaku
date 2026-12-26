@@ -16,6 +16,7 @@ class RemoteFrame {
     this.thumbnailUrl,
     this.mediaUrl,
     this.altitudeMeters,
+    this.altitudeAccuracyMeters,
     this.headingDegrees,
     this.mediaStatus,
     this.moderationStatus,
@@ -43,6 +44,11 @@ class RemoteFrame {
   final String? thumbnailUrl;
   final String? mediaUrl;
   final double? altitudeMeters;
+
+  /// How far off [altitudeMeters] may be, in metres, from the frame's
+  /// `anchor.altitudeAccuracyMeters`. Null when the service did not say, and
+  /// never guessed. Only a finite, positive number counts.
+  final double? altitudeAccuracyMeters;
   final double? headingDegrees;
   final String? mediaStatus;
   final String? moderationStatus;
@@ -96,6 +102,9 @@ class RemoteFrame {
       latitude: latitude,
       longitude: longitude,
       altitudeMeters: _number(position['altitudeMeters']),
+      altitudeAccuracyMeters: json['anchor'] is Map
+          ? _positive((json['anchor'] as Map)['altitudeAccuracyMeters'])
+          : null,
       headingDegrees: _number(json['headingDegrees']) ??
           (json['anchor'] is Map
               ? _number((json['anchor'] as Map)['headingDegrees'])
@@ -133,6 +142,11 @@ class RemoteFrame {
 
   static String? _text(Object? value) {
     return value is String && value.trim().isNotEmpty ? value : null;
+  }
+
+  static double? _positive(Object? value) {
+    final number = _number(value);
+    return number != null && number > 0 ? number : null;
   }
 
   static double? _number(Object? value) {

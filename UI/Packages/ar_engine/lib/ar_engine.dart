@@ -25,6 +25,9 @@ export 'src/ar_session_health_monitor.dart';
 export 'src/ar_capture_diagnostics.dart';
 export 'src/ar_device_sensor_diagnostics.dart';
 export 'src/ar_sensor_observation.dart';
+export 'src/ar_device_orientation_estimator.dart';
+export 'src/ar_sensor_fusion_input.dart';
+export 'src/ar_magnetic_disturbance_assessment.dart';
 export 'src/ar_capture_capability.dart';
 export 'src/ar_diagnostics_timeline.dart';
 export 'src/ar_diagnostics_report.dart';
@@ -89,6 +92,7 @@ export 'src/geospatial/ar_geospatial.dart';
 export 'src/geospatial/ar_geospatial_status.dart';
 export 'src/geospatial/ar_magnetic_declination.dart';
 export 'src/geospatial/ar_sensor_fusion.dart';
+export 'src/geospatial/ar_vertical_placement.dart';
 
 // ── Screen recording ─────────────────────────────────────────────────────────
 export 'src/recording/ar_screen_recorder.dart';
