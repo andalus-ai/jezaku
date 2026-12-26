@@ -178,6 +178,7 @@ class ARMagneticDisturbanceAssessment {
       magnitudes.length,
       median,
       deviation,
+      instant,
     );
   }
 
