@@ -3,7 +3,7 @@ import 'package:ar_engine/src/ar_sensor_observation.dart';
 
 void main() {
   group('ARSensorObservation', () {
-    test('round trips typed values and native monotonic timestamp', () {
+    test('round trips typed values, timestamps and coordinate frame identity', () {
       final original = ARSensorObservation(
         kind: ARSensorObservationKind.gyroscope,
         observedAt: DateTime.utc(2026, 12, 24, 10),
@@ -13,6 +13,7 @@ void main() {
         unit: ARSensorObservationUnit.radiansPerSecond,
         accuracy: ARSensorObservationAccuracy.medium,
         sourceTimestampNanos: 123456789,
+        coordinateFrameId: 'android.sensor-event.device',
       );
 
       final decoded = ARSensorObservation.fromMap(original.toMap());
@@ -23,6 +24,7 @@ void main() {
       expect(decoded.accuracy, ARSensorObservationAccuracy.medium);
       expect(decoded.observedAt, original.observedAt);
       expect(decoded.sourceTimestampNanos, 123456789);
+      expect(decoded.coordinateFrameId, 'android.sensor-event.device');
       expect(decoded.x, closeTo(0.1, 1e-9));
       expect(decoded.y, closeTo(-0.2, 1e-9));
       expect(decoded.z, closeTo(0.3, 1e-9));
@@ -56,8 +58,8 @@ void main() {
       );
     });
 
-    test('unknown accuracy and absent monotonic time remain unknown', () {
-      final sample = ARSensorObservation.fromMap(<String, Object?>{
+    test('missing or invalid frame identity remains unknown', () {
+      final missing = ARSensorObservation.fromMap(<String, Object?>{
         'kind': 'magnetometer',
         'unit': 'microtesla',
         'observedAtEpochMillis': 42,
@@ -65,10 +67,21 @@ void main() {
         'y': 2,
         'z': 3,
       });
+      final blank = ARSensorObservation.fromMap(<String, Object?>{
+        'kind': 'magnetometer',
+        'unit': 'microtesla',
+        'observedAtEpochMillis': 42,
+        'x': 1,
+        'y': 2,
+        'z': 3,
+        'coordinateFrameId': '  ',
+      });
 
-      expect(sample, isNotNull);
-      expect(sample!.accuracy, ARSensorObservationAccuracy.unknown);
-      expect(sample.sourceTimestampNanos, isNull);
+      expect(missing, isNotNull);
+      expect(missing!.accuracy, ARSensorObservationAccuracy.unknown);
+      expect(missing.sourceTimestampNanos, isNull);
+      expect(missing.coordinateFrameId, isNull);
+      expect(blank!.coordinateFrameId, isNull);
     });
   });
 }
