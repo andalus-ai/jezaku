@@ -354,3 +354,12 @@ This is a provider-neutral algorithm layer only. Native stream acquisition, coor
 `ARStationaryAssessment.assess` evaluates paired, time-aligned accelerometer and gyroscope windows. It requires fresh finite samples, explicit units, strictly increasing native monotonic timestamps, bounded pair/wall-clock skew, gravity-like and stable acceleration magnitude, low mean gyro rate and low gyro-rate variation.
 
 A stationary result exposes the mean gyro vector as a **candidate zero-rate bias** for that window. Moving or unknown windows never expose a bias candidate. The assessment is stateless: it does not retain samples, persist calibration, modify sensor readings, feed the orientation estimator, or claim a calibrated uncertainty. Thresholds are configurable screening defaults and require device-specific validation. A stationary classification is evidence for a short window only; it is not proof that the device is physically motionless under every possible motion profile.
+
+
+## Gyroscope calibration lifecycle (S13)
+
+`ARGyroscopeCalibrationLifecycle` accumulates independent `ARStationaryAssessment` windows in memory. Calibration requires a configurable minimum number of windows over a minimum elapsed span, strictly increasing observation times, bounded inter-window gaps, fresh assessment evidence, and consistent candidate bias vectors. A successful calibration exposes an immutable bias estimate with a finite validity period.
+
+Use `snapshotAt(now)` when checking whether calibration is still usable; it expires the calibration at its deadline. The plain `snapshot` getter is for diagnostics and does not advance time. Pause/session replacement/sensor loss should call `interrupt()`; explicit reset is also available. Rejected windows, inconsistent candidates and detected post-calibration drift invalidate the calibration.
+
+This is an in-memory lifecycle helper, not a complete hardware calibration system. It does not persist bias, infer temperature compensation, alter sensor observations, feed the S11 estimator, or claim calibrated orientation uncertainty. Thresholds and expiry defaults require per-device and temperature validation before production use.
