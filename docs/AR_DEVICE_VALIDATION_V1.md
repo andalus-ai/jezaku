@@ -292,3 +292,16 @@ SEN-27..32 validate only a short-window stationarity screen and candidate zero-r
 | SEN-38 | Temperature/device repeatability | Repeat calibration over representative device models and temperature ranges against a reference. | Record bias drift and repeatability before approving persistent storage or live correction. |
 
 SEN-33..38 validate the lifecycle state machine only. They do not establish a complete IMU calibration procedure or justify automatic bias subtraction.
+
+
+## 15. Sensor coordinate convention validation (S16)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-50 | Explicit axis mapping | Apply known positive and negative basis-vector inputs through each approved device/provider mapping. | Output axes and signs match the documented physical convention; no implicit mapping is used. |
+| SEN-51 | Proper rotation validation | Supply orthonormal right-handed, reflected, scaled, and non-orthogonal matrices. | Only finite orthonormal matrices with determinant +1 are accepted. |
+| SEN-52 | Inverse and composition | Compare sequential transforms with composed transforms, then apply the inverse. | Results agree within the documented numeric tolerance and frame IDs remain continuous. |
+| SEN-53 | Observation metadata | Transform accelerometer and gyro samples with native timestamps and accuracy metadata. | Vector components change as expected; kind, unit, accuracy, wall-clock time, and native timestamp are unchanged. |
+| SEN-54 | Display and camera alignment | Rotate the physical device through supported display orientations and compare sensor axes to a camera-frame reference fixture. | Provider-specific mappings remain correct for every tested orientation; no physical alignment claim is made from unit tests alone. |
+
+SEN-50..54 validate the transform primitive and the provider mapping fixture. They do not establish native camera extrinsics or universal Android/iOS conventions; record device model, OS, provider version, display rotation, fixture, and app SHA for every hardware run.
