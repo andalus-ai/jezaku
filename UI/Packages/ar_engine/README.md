@@ -340,3 +340,10 @@ The returned quaternion maps device-local vectors into an arbitrary gravity-alig
 The estimator rejects invalid units, non-finite/stale/future samples, missing or invalid native timestamps, excessive sensor skew, timestamp regression, and long integration gaps. A long gap re-references tilt and reports degraded state rather than integrating across missing data. Call `reset()` after a sensor/session lifecycle discontinuity when the caller cannot guarantee timestamp continuity.
 
 This is a provider-neutral algorithm layer only. Native stream acquisition, coordinate-axis verification, device calibration, uncertainty calibration, heading fusion, capture/viewer wiring, and placement authorization remain separate work and require physical-device validation.
+
+
+## Stationary window and gyro bias assessment (S12)
+
+`ARStationaryAssessment.assess` evaluates paired, time-aligned accelerometer and gyroscope windows. It requires fresh finite samples, explicit units, strictly increasing native monotonic timestamps, bounded pair/wall-clock skew, gravity-like and stable acceleration magnitude, low mean gyro rate and low gyro-rate variation.
+
+A stationary result exposes the mean gyro vector as a **candidate zero-rate bias** for that window. Moving or unknown windows never expose a bias candidate. The assessment is stateless: it does not retain samples, persist calibration, modify sensor readings, feed the orientation estimator, or claim a calibrated uncertainty. Thresholds are configurable screening defaults and require device-specific validation. A stationary classification is evidence for a short window only; it is not proof that the device is physically motionless under every possible motion profile.
