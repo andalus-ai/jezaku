@@ -372,3 +372,13 @@ This is an in-memory lifecycle helper, not a complete hardware calibration syste
 Yaw is reported separately as **unobservable** unless a distinct `ARHeadingObservation` has a known north reference, fresh timestamp and explicit uncertainty. This is heading evidence only; it is not fused into the estimator quaternion. Magnetic-north evidence additionally requires a nominal magnetic magnitude screen. Unknown, stale, future-dated, or disturbed magnetic assessments fail closed; each disturbance result carries its assessment timestamp. Grid north remains grid north; no implicit grid convergence or magnetic declination is applied.
 
 The optional gyro calibration snapshot is diagnostic only. S14 does not imply that its bias has been applied to S11. No S14 result is wired to `ARSpatialConfidence`, viewer visibility, placement authorization, or precision-sensitive operations. All thresholds and evidence sources still require physical-device validation.
+This is an in-memory lifecycle helper, not a complete hardware calibration system. The lifecycle alone does not persist bias, infer temperature compensation, alter sensor observations, feed the S11 estimator, or claim calibrated orientation uncertainty. S15 adds a separate opt-in pipeline that applies the bias only from a fresh, unexpired snapshot. Thresholds and expiry defaults require per-device and temperature validation before production use.
+
+
+## Calibrated orientation pipeline (S15)
+
+`ARCalibratedOrientationPipeline` coordinates stationary-window calibration with the S11 tilt estimator. Feed accepted `ARStationaryAssessment` windows through `observeStationaryWindow`; each `update` obtains a time-checked `snapshotAt(now)` and applies the calibrated three-axis gyro bias only while the lifecycle reports a non-expired calibrated snapshot with a finite bias. Estimate results expose whether compensation was actually applied and the calibration phase/reason used. Initialization does not count as bias-compensated integration.
+
+Without usable calibration the estimator continues with raw gyro samples and reports compensation as false. Expiry disables compensation at the deadline. Call `interrupt()` on pause, sensor loss, session replacement or clock reset; it resets both estimator integration state and calibration evidence. `reset()` explicitly clears both.
+
+This is still a short-term zero-rate bias correction, not full IMU calibration: no scale/misalignment correction, temperature model, accelerometer calibration, magnetometer fusion, yaw solution, uncertainty estimate, or placement authorization is added. Physical device and temperature validation is required before production enablement.

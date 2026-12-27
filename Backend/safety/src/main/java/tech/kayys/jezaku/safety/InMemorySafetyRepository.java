@@ -1,6 +1,7 @@
 package tech.kayys.jezaku.safety;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Typed;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -8,6 +9,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 @ApplicationScoped
+@Typed(InMemorySafetyRepository.class)
 public class InMemorySafetyRepository implements SafetyRepository {
     private final Map<String, ReportRecord> reports = new ConcurrentHashMap<>();
     private final Map<String, List<SafetyReviewEvent>> reviewEvents = new ConcurrentHashMap<>();
