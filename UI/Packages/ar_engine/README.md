@@ -406,3 +406,12 @@ This is metadata only. It is not part of the sensor's native coordinate-frame id
 Native Android and iOS sensor callbacks now attach a display-orientation snapshot to each emitted sensor sample. Android records the active Activity's resource orientation (portrait/landscape/unknown), raw `Display.rotation` value, display ID and source. iOS records the sole foreground-active `UIWindowScene.interfaceOrientation`; when scene selection is ambiguous or unavailable, orientation remains unknown. The Dart sensor model preserves this nested metadata and raw platform value.
 
 The snapshot is taken in the native sensor callback before event delivery is posted, and it never rotates or changes sensor vectors. Android reports generic landscape because resource configuration does not establish left/right semantics; raw rotation is retained instead of guessed. iOS maps the platform's explicit interface-orientation enum. Multi-window/display ambiguity fails closed. Physical lifecycle and axis-mapping validation remain required.
+
+
+## Verified sensor-to-display transforms (S20)
+
+`ARVerifiedSensorDisplayTransformProfile` holds explicit per-device mappings from one native sensor frame to one named display frame. Each mapping reuses the rotation primitive's finite, orthonormal, right-handed matrix validation. A profile requires exact platform, device-model, sensor-frame, orientation-source and display identity, plus an evidence reference and verification timestamp.
+
+Resolve/apply is fail-closed: missing or mismatched identity, unknown/unmapped orientation, stale/future orientation metadata, or a frame mismatch returns no transform. The resulting observation is labelled with the target display frame while preserving sensor kind, units, accuracy, sample time and native monotonic timestamp.
+
+The profile is an explicit record of caller-supplied verification, not an engine-certified or automatically selected device database. Do not use a profile until its basis-vector fixture has been physically checked on that exact device/OS/provider/display configuration. Android generic landscape and raw rotation values are not enough to infer left/right. No camera extrinsics, screen-to-camera alignment, cross-device equivalence or production profile is supplied by this slice.
