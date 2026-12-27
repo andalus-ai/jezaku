@@ -350,3 +350,10 @@ This applies only a short-term zero-rate bias candidate. It is not full IMU cali
 Added `ARDisplayOrientationObservation` as an independent, timestamped description of platform display orientation with explicit source and optional display identity. Unknown values remain unknown; freshness checks reject future and stale observations. The contract is provider-neutral and does not modify sensor samples.
 
 No Android/iOS display API is wired into the sensor stream in this slice. In particular, display orientation is not substituted for native sensor-frame identity and no sensor-to-display/camera rotation is inferred. Platform adapters, event-time association, multi-display lifecycle handling, and verified physical axis mappings remain deferred to a device-validated follow-up.
+
+
+## S19 — Native display orientation adapters
+
+Android SensorEvent callbacks now snapshot the current Activity resource orientation and default display rotation before posting the sensor event. Portrait/landscape classification, raw rotation, display ID and source are retained; unknown Activity/configuration states remain unknown. Generic landscape is used because resource configuration alone does not prove left/right semantics.
+
+iOS Core Motion callbacks snapshot the foreground-active UIWindowScene interface orientation. The adapter reports a concrete orientation only when exactly one foreground-active scene is available; otherwise it emits unknown. The Dart sensor observation carries the nested orientation metadata without modifying sensor vectors or redefining the sensor coordinate frame. No sensor-to-display or sensor-to-camera transform is inferred.
