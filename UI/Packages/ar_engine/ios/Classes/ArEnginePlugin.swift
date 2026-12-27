@@ -1694,6 +1694,33 @@ private final class ARSensorObservationStreamHandler: NSObject, FlutterStreamHan
         motion.stopMagnetometerUpdates()
     }
 
+    private func displayOrientationSnapshot() -> [String: Any] {
+        let activeScenes = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .filter { $0.activationState == .foregroundActive }
+        guard activeScenes.count == 1, let scene = activeScenes.first else {
+            return [
+                "orientation": "unknown",
+                "observedAtEpochMillis": Int64(Date().timeIntervalSince1970 * 1000),
+                "source": "ios.ui-window-scene.interface-orientation"
+            ]
+        }
+        let orientation: String
+        switch scene.interfaceOrientation {
+        case .portrait: orientation = "portrait"
+        case .portraitUpsideDown: orientation = "portraitUpsideDown"
+        case .landscapeLeft: orientation = "landscapeLeft"
+        case .landscapeRight: orientation = "landscapeRight"
+        default: orientation = "unknown"
+        }
+        return [
+            "orientation": orientation,
+            "observedAtEpochMillis": Int64(Date().timeIntervalSince1970 * 1000),
+            "source": "ios.ui-window-scene.interface-orientation",
+            "displayId": scene.session.persistentIdentifier
+        ]
+    }
+
     private func emit(kind: String, unit: String, x: Double, y: Double, z: Double,
                       accuracy: String, timestamp: TimeInterval?) {
         guard !isPaused, sink != nil, x.isFinite, y.isFinite, z.isFinite else { return }
@@ -1706,7 +1733,8 @@ private final class ARSensorObservationStreamHandler: NSObject, FlutterStreamHan
             "accuracy": accuracy,
             "observedAtEpochMillis": Int64(Date().timeIntervalSince1970 * 1000),
             // Provider-scoped identity only; axis mapping is deliberately not inferred.
-            "coordinateFrameId": "ios.core-motion.device"
+            "coordinateFrameId": "ios.core-motion.device",
+            "displayOrientation": displayOrientation
         ]
         if let timestamp = timestamp, timestamp.isFinite, timestamp >= 0 {
             payload["sourceTimestampNanos"] = Int64(timestamp * 1_000_000_000)
