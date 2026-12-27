@@ -96,7 +96,7 @@ class MemoryFeedPagingTest {
         }
         @Override public List<MemoryRecord> findByOwner(String ownerId) { return delegate.findByOwner(ownerId); }
         @Override public List<MemoryRecord> findByMediaId(String mediaId) { return delegate.findByMediaId(mediaId); }
-        @Override public void saveAnchorHistory(MemoryAnchorHistoryRecord event) { delegate.saveAnchorHistory(event); }
+        @Override public boolean saveAnchorHistory(MemoryAnchorHistoryRecord event) { return delegate.saveAnchorHistory(event); }
         @Override public List<MemoryAnchorHistoryRecord> anchorHistory(String memoryId) { return delegate.anchorHistory(memoryId); }
         @Override public MemoryMediaSnapshotProgressRecord saveMediaSnapshotProgress(MemoryMediaSnapshotProgressRecord progress) {
             return delegate.saveMediaSnapshotProgress(progress);

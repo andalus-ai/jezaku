@@ -15,6 +15,24 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InMemoryMemoryRepositoryTest {
     @Test
+    void aRevisionOrEventIdThatIsTakenIsRefused() {
+        InMemoryMemoryRepository repository = new InMemoryMemoryRepository();
+        MemoryAnchorHistoryRecord first = new MemoryAnchorHistoryRecord(
+                "event_a", "memory_rev", 1, "user", "capture", anchor(1.0), Instant.parse("2026-05-30T00:00:01Z"));
+
+        assertTrue(repository.saveAnchorHistory(first));
+        assertFalse(repository.saveAnchorHistory(new MemoryAnchorHistoryRecord(
+                "event_b", "memory_rev", 1, "user", "refinement", anchor(2.0), Instant.parse("2026-05-30T00:00:02Z"))));
+        assertFalse(repository.saveAnchorHistory(first));
+        assertTrue(repository.saveAnchorHistory(new MemoryAnchorHistoryRecord(
+                "event_c", "memory_rev", 2, "user", "refinement", anchor(3.0), Instant.parse("2026-05-30T00:00:03Z"))));
+        assertEquals(2, repository.anchorHistory("memory_rev").size());
+        // Another memory has its own revision 1.
+        assertTrue(repository.saveAnchorHistory(new MemoryAnchorHistoryRecord(
+                "event_d", "memory_other", 1, "user", "capture", anchor(4.0), Instant.parse("2026-05-30T00:00:04Z"))));
+    }
+
+    @Test
     void savesFindsListsAndDeletesMemoryRecords() {
         InMemoryMemoryRepository repository = new InMemoryMemoryRepository();
         MemoryRecord memory = new MemoryRecord(

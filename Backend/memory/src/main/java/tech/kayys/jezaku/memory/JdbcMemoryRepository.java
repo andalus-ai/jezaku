@@ -209,11 +209,12 @@ public class JdbcMemoryRepository implements MemoryRepository {
     }
 
     @Override
-    public void saveAnchorHistory(MemoryAnchorHistoryRecord event) {
+    public boolean saveAnchorHistory(MemoryAnchorHistoryRecord event) {
         String sql = "INSERT INTO memory_anchor_history "
                 + "(event_id, memory_id, revision, actor_user_id, source, anchor, recorded_at) "
                 + "VALUES (?, ?, ?, ?, ?, CAST(? AS jsonb), ?) "
-                + "ON CONFLICT (event_id) DO NOTHING";
+                // Either unique key (event id, or memory id plus revision) being taken means nothing is stored.
+                + "ON CONFLICT DO NOTHING";
         try (Connection connection = dataSource.get().getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, event.eventId());
@@ -223,7 +224,7 @@ public class JdbcMemoryRepository implements MemoryRepository {
             statement.setString(5, event.source());
             statement.setString(6, objectMapper.writeValueAsString(event.anchor()));
             statement.setTimestamp(7, timestamp(event.recordedAt()));
-            statement.executeUpdate();
+            return statement.executeUpdate() > 0;
         } catch (SQLException exception) {
             throw failure("save anchor history", exception);
         } catch (JsonProcessingException exception) {

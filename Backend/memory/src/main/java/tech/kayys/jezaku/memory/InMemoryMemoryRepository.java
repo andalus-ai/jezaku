@@ -57,9 +57,18 @@ public class InMemoryMemoryRepository implements MemoryRepository {
     }
 
     @Override
-    public void saveAnchorHistory(MemoryAnchorHistoryRecord event) {
-        anchorHistory.computeIfAbsent(event.memoryId(), ignored -> new CopyOnWriteArrayList<>())
-                .add(event);
+    public boolean saveAnchorHistory(MemoryAnchorHistoryRecord event) {
+        CopyOnWriteArrayList<MemoryAnchorHistoryRecord> events =
+                anchorHistory.computeIfAbsent(event.memoryId(), ignored -> new CopyOnWriteArrayList<>());
+        synchronized (events) {
+            boolean taken = events.stream().anyMatch(existing ->
+                    existing.revision() == event.revision() || existing.eventId().equals(event.eventId()));
+            if (taken) {
+                return false;
+            }
+            events.add(event);
+            return true;
+        }
     }
 
     @Override
