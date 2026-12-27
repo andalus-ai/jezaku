@@ -55,6 +55,7 @@ import javax.microedition.khronos.opengles.GL10
 private class DeviceSensorObservationStreamHandler(
     context: Context,
     private val handler: Handler,
+    private val activityProvider: () -> Activity?,
 ) : EventChannel.StreamHandler, android.hardware.SensorEventListener {
     private val sensorManager =
         context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
@@ -127,6 +128,8 @@ private class DeviceSensorObservationStreamHandler(
         } else {
             "unknown"
         }
+        // Snapshot display metadata in the same SensorEvent callback, before posting.
+        val displayOrientation = displayOrientationSnapshot()
         val payload = mapOf(
             "kind" to kindAndUnit.first,
             "unit" to kindAndUnit.second,
@@ -138,10 +141,37 @@ private class DeviceSensorObservationStreamHandler(
             "sourceTimestampNanos" to event.timestamp,
             // Provider-scoped identity only; axis mapping is deliberately not inferred.
             "coordinateFrameId" to "android.sensor-event.device",
+            "displayOrientation" to displayOrientation,
         )
         handler.post {
             if (!paused) sink?.success(payload)
         }
+    }
+
+    private fun displayOrientationSnapshot(): Map<String, Any> {
+        val currentActivity = activityProvider()
+            ?: return mapOf(
+                "orientation" to "unknown",
+                "observedAtEpochMillis" to System.currentTimeMillis(),
+                "source" to "android.resources.configuration",
+            )
+        val configurationOrientation = currentActivity.resources.configuration.orientation
+        val orientation = when (configurationOrientation) {
+            android.content.res.Configuration.ORIENTATION_PORTRAIT -> "portrait"
+            android.content.res.Configuration.ORIENTATION_LANDSCAPE -> "landscape"
+            else -> "unknown"
+        }
+        @Suppress("DEPRECATION")
+        val display = currentActivity.windowManager.defaultDisplay
+        @Suppress("DEPRECATION")
+        val rotation = display.rotation
+        return mapOf(
+            "orientation" to orientation,
+            "observedAtEpochMillis" to System.currentTimeMillis(),
+            "source" to "android.resources.configuration+display.rotation",
+            "displayId" to display.displayId.toString(),
+            "platformValue" to rotation.toString(),
+        )
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -188,7 +218,7 @@ class ArEnginePlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
             flutterBinding.binaryMessenger,
             "com.arengine/sensor_observation_stream",
         )
-        sensorObservationStreamHandler = DeviceSensorObservationStreamHandler(context, mainHandler)
+        sensorObservationStreamHandler = DeviceSensorObservationStreamHandler(context, mainHandler) { activity }
         sensorObservationEventChannel.setStreamHandler(sensorObservationStreamHandler)
 
         // Register the platform view factory

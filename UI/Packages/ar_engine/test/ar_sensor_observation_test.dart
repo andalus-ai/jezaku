@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ar_engine/src/ar_sensor_observation.dart';
+import 'package:ar_engine/src/ar_display_orientation.dart';
 
 void main() {
   group('ARSensorObservation', () {
@@ -28,6 +29,28 @@ void main() {
       expect(decoded.x, closeTo(0.1, 1e-9));
       expect(decoded.y, closeTo(-0.2, 1e-9));
       expect(decoded.z, closeTo(0.3, 1e-9));
+    });
+
+    test('round trips nested display orientation metadata', () {
+      final original = ARSensorObservation(
+        kind: ARSensorObservationKind.accelerometer,
+        observedAt: DateTime.utc(2026, 12, 27, 10),
+        x: 0,
+        y: 0,
+        z: 9.8,
+        unit: ARSensorObservationUnit.metresPerSecondSquared,
+        displayOrientation: ARDisplayOrientationObservation(
+          orientation: ARDisplayOrientation.landscape,
+          observedAt: DateTime.utc(2026, 12, 27, 10),
+          source: 'android.resources.configuration+display.rotation',
+          displayId: '0',
+          platformValue: '1',
+        ),
+      );
+      final decoded = ARSensorObservation.fromMap(original.toMap());
+      expect(decoded?.displayOrientation?.orientation, ARDisplayOrientation.landscape);
+      expect(decoded?.displayOrientation?.platformValue, '1');
+      expect(decoded?.displayOrientation?.displayId, '0');
     });
 
     test('rejects unknown kind or unit rather than guessing', () {
