@@ -357,3 +357,12 @@ No Android/iOS display API is wired into the sensor stream in this slice. In par
 Android SensorEvent callbacks now snapshot the current Activity resource orientation and default display rotation before posting the sensor event. Portrait/landscape classification, raw rotation, display ID and source are retained; unknown Activity/configuration states remain unknown. Generic landscape is used because resource configuration alone does not prove left/right semantics.
 
 iOS Core Motion callbacks snapshot the foreground-active UIWindowScene interface orientation. The adapter reports a concrete orientation only when exactly one foreground-active scene is available; otherwise it emits unknown. The Dart sensor observation carries the nested orientation metadata without modifying sensor vectors or redefining the sensor coordinate frame. No sensor-to-display or sensor-to-camera transform is inferred.
+
+
+## S20 — Verified sensor-to-display transform profiles
+
+Added `ARVerifiedSensorDisplayTransformProfile` and per-orientation mapping records. A profile binds an explicit platform ID, exact device-model ID, native sensor-frame ID, display-frame ID, orientation adapter source, exact optional display ID, verification timestamp and external evidence reference. Every supplied transform must map the declared sensor frame to the declared display frame; the underlying transform validates a finite, orthonormal, right-handed rotation. Duplicate and unknown orientation entries are rejected.
+
+Resolution requires exact identity matches and a fresh, known, mapped display-orientation observation. No fallback from generic OS family, device family, raw display rotation, or similar model is performed. Applying a resolved transform labels the output with the target display-frame ID and preserves units, accuracy and timestamps. A missing or invalid match returns null rather than using an approximate transform.
+
+The profile records a caller's evidence reference; it is not a centrally audited device database and no production device mapping is included. Camera extrinsics and sensor-to-camera alignment remain separate. SEN-66..69 define the physical basis-vector and lifecycle validation needed before a profile can be enabled for a particular device configuration.
