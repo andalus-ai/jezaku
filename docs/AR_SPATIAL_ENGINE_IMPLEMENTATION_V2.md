@@ -316,6 +316,11 @@ Added `ARGyroscopeCalibrationLifecycle` and immutable snapshots. Calibration req
 The lifecycle is in-memory only. It does not persist or automatically subtract bias, integrate with S11, infer temperature compensation, report orientation uncertainty, or authorize placement. Physical repeatability and temperature/device validation remain prerequisites for any downstream correction.
 
 
+## S16 — Explicit sensor coordinate normalization
+
+Added `ARSensorCoordinateTransform` as a provider-neutral, rotation-only mapping between explicitly named sensor frames. It validates finite orthonormal right-handed matrices, supports inverse and frame-checked composition, and transforms observations without changing their metadata or units. Reflections, scale/shear, malformed matrices, and mismatched frame composition fail closed.
+
+No native axis convention, display rotation, camera extrinsic, or ARCore/ARKit mapping is assumed or hard-coded. Those mappings must be established from provider documentation and verified on physical devices before adapters supply them. The primitive is not evidence of calibrated sensor-to-camera alignment.
 ## S17 — Native sensor frame identity and provenance
 
 Extended `ARSensorObservation` with optional `coordinateFrameId`. Android's native SensorEvent stream reports `android.sensor-event.device`; iOS Core Motion reports `ios.core-motion.device`. The Dart model preserves the value in map serialization and treats missing/blank identities as unknown, retaining backward compatibility with older/custom providers.
