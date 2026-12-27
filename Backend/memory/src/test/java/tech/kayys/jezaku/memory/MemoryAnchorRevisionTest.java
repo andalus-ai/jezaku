@@ -8,8 +8,8 @@ import org.junit.jupiter.api.Test;
 import tech.kayys.jezaku.memory.MemoryDtos.GeoPoint;
 import tech.kayys.jezaku.memory.MemoryDtos.MemoryAnchorUpdateRequest;
 
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Proxy;
+import tech.kayys.jezaku.geo.GeoBounds;
+
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -92,51 +92,65 @@ class MemoryAnchorRevisionTest {
         assertEquals(expected, revisions(repository, "memory_race"));
     }
 
+    /** A real store that a test can interfere with. A plain class, not a bean: nothing injects it. */
+    private static class InterferingRepository implements MemoryRepository {
+        final InMemoryMemoryRepository real = new InMemoryMemoryRepository();
+
+        @Override public void save(MemoryRecord memory) { real.save(memory); }
+        @Override public MemoryRecord findById(String id) { return real.findById(id); }
+        @Override public List<MemoryRecord> findAll() { return real.findAll(); }
+        @Override public List<MemoryRecord> findWithin(GeoBounds bounds) { return real.findWithin(bounds); }
+        @Override public List<MemoryRecord> findByOwner(String ownerId) { return real.findByOwner(ownerId); }
+        @Override public List<MemoryRecord> findByMediaId(String mediaId) { return real.findByMediaId(mediaId); }
+        @Override public boolean saveAnchorHistory(MemoryAnchorHistoryRecord event) {
+            return real.saveAnchorHistory(event);
+        }
+        @Override public List<MemoryAnchorHistoryRecord> anchorHistory(String memoryId) {
+            return real.anchorHistory(memoryId);
+        }
+        @Override public MemoryMediaSnapshotProgressRecord saveMediaSnapshotProgress(
+                MemoryMediaSnapshotProgressRecord progress) {
+            return real.saveMediaSnapshotProgress(progress);
+        }
+        @Override public MemoryMediaSnapshotProgressRecord findMediaSnapshotProgress(String mediaId) {
+            return real.findMediaSnapshotProgress(mediaId);
+        }
+        @Override public boolean deleteById(String id) { return real.deleteById(id); }
+    }
+
     @Test
     void aLostRaceTakesTheNextFreeRevision() {
-        InMemoryMemoryRepository real = new InMemoryMemoryRepository();
-        real.save(memory("memory_lost"));
-        AtomicInteger refused = new AtomicInteger();
-        MemoryRepository racing = (MemoryRepository) Proxy.newProxyInstance(
-                MemoryRepository.class.getClassLoader(), new Class<?>[] {MemoryRepository.class},
-                (proxy, method, args) -> {
-                    try {
-                        if (method.getName().equals("saveAnchorHistory")) {
-                            // Another request takes revision 1 between our read and our write.
-                            if (refused.getAndIncrement() == 0) {
-                                MemoryAnchorHistoryRecord ours = (MemoryAnchorHistoryRecord) args[0];
-                                real.saveAnchorHistory(new MemoryAnchorHistoryRecord(
-                                        "rival_event", ours.memoryId(), ours.revision(), "owner_a", "refinement",
-                                        ours.anchor(), ours.recordedAt()));
-                            }
-                        }
-                        return method.invoke(real, args);
-                    } catch (InvocationTargetException exception) {
-                        throw exception.getCause();
-                    }
-                });
+        AtomicInteger writes = new AtomicInteger();
+        InterferingRepository racing = new InterferingRepository() {
+            @Override
+            public boolean saveAnchorHistory(MemoryAnchorHistoryRecord ours) {
+                // Another request takes our revision between our read and our write.
+                if (writes.getAndIncrement() == 0) {
+                    real.saveAnchorHistory(new MemoryAnchorHistoryRecord(
+                            "rival_event", ours.memoryId(), ours.revision(), "owner_a", "refinement",
+                            ours.anchor(), ours.recordedAt()));
+                }
+                return real.saveAnchorHistory(ours);
+            }
+        };
+        racing.save(memory("memory_lost"));
 
         service(racing).updateAnchor("memory_lost", refinement(45.0)).await().indefinitely();
 
-        assertEquals(List.of(1, 2), revisions(real, "memory_lost"));
-        assertEquals(2, refused.get());
+        assertEquals(List.of(1, 2), revisions(racing, "memory_lost"));
+        assertEquals(2, writes.get());
     }
 
     @Test
     void reportsAConflictWhenTheRevisionStaysTaken() {
-        InMemoryMemoryRepository real = new InMemoryMemoryRepository();
-        real.save(memory("memory_busy"));
-        MemoryRepository alwaysTaken = (MemoryRepository) Proxy.newProxyInstance(
-                MemoryRepository.class.getClassLoader(), new Class<?>[] {MemoryRepository.class},
-                (proxy, method, args) -> {
-                    try {
-                        return method.getName().equals("saveAnchorHistory") ? Boolean.FALSE : method.invoke(real, args);
-                    } catch (InvocationTargetException exception) {
-                        throw exception.getCause();
-                    }
-                });
+        InterferingRepository alwaysTaken = new InterferingRepository() {
+            @Override
+            public boolean saveAnchorHistory(MemoryAnchorHistoryRecord event) {
+                return false;
+            }
+        };
+        alwaysTaken.save(memory("memory_busy"));
 
-        // Wrapped by Uni, so the failure surfaces from await().
         WebApplicationException conflict = assertThrows(WebApplicationException.class,
                 () -> service(alwaysTaken).updateAnchor("memory_busy", refinement(10.0)).await().indefinitely());
 
