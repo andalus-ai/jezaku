@@ -316,6 +316,11 @@ Added `ARGyroscopeCalibrationLifecycle` and immutable snapshots. Calibration req
 The lifecycle is in-memory only. It does not persist or automatically subtract bias, integrate with S11, infer temperature compensation, report orientation uncertainty, or authorize placement. Physical repeatability and temperature/device validation remain prerequisites for any downstream correction.
 
 
+## S17 — Native sensor frame identity and provenance
+
+Extended `ARSensorObservation` with optional `coordinateFrameId`. Android's native SensorEvent stream reports `android.sensor-event.device`; iOS Core Motion reports `ios.core-motion.device`. The Dart model preserves the value in map serialization and treats missing/blank identities as unknown, retaining backward compatibility with older/custom providers.
+
+The IDs are opaque provider-scoped provenance only. They do not assert identical axis directions, handedness, display orientation, or camera alignment. Cross-provider fusion remains prohibited unless a separately verified transform is supplied. This slice does not change sensor values, timestamps, sampling rates, or permission behavior.
 ## S14 — Orientation quality and heading evidence
 
 The provider-neutral `AROrientationQualityAssessment` keeps estimator quality and heading evidence separate. A fresh gravity-referenced estimator can report only `tiltOnly`; uninitialized, degraded, stale, future-dated, or sensor-input-rejected states fail closed. No numeric uncertainty or `good` orientation grade is inferred from quaternion normalization or sensor availability.
