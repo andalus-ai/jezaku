@@ -80,6 +80,10 @@ public class MemoryService {
     private static final int DEFAULT_FEED_PAGE_SIZE = 50;
     private static final int MAX_FEED_PAGE_SIZE = 100;
     private static final int MAX_FEED_SAFETY_ROUNDS = 5;
+    /** Rows read from the store per round trip while filling a feed page (at least; twice the page size above 25). */
+    private static final int MIN_FEED_FETCH_SIZE = 50;
+    /** Store reads per feed request; bounds the work when most stored memories are not visible to the viewer. */
+    private static final int MAX_FEED_STORE_READS = 10;
     private static final double MINIMAP_PERIMETER_DISTANCE_RATIO = 0.85;
     private static final double MAX_GPS_ACCURACY_METERS = 10_000.0;
     private static final Set<String> ANCHOR_TYPES = Set.of("geo", "visual", "hybrid");
@@ -500,28 +504,51 @@ public class MemoryService {
             int pageSize = normalizeBoundedInt(limit, DEFAULT_FEED_PAGE_SIZE, 1, MAX_FEED_PAGE_SIZE, "limit");
             MemoryFeedCursor after = MemoryFeedCursor.parse(cursor);
             GeoPoint viewer = lat == null || lng == null ? null : new GeoPoint(lat, lng, null);
-            List<MemoryRecord> ordered = readable(
-                            viewerId,
-                            memory -> true,
-                            memory -> onSite.withinReach(memory, viewerId, lat, lng, Double.MAX_VALUE),
-                            null)
-                    .stream()
-                    .filter(memory -> after == null || after.precedes(memory))
-                    .sorted(MemoryFeedCursor.ORDER)
-                    .toList();
+            int fetchSize = Math.max(pageSize * 2, MIN_FEED_FETCH_SIZE);
             List<MemoryRecord> page = new java.util.ArrayList<>();
-            int examined = 0;
-            int rounds = 0;
-            while (page.size() < pageSize && examined < ordered.size() && rounds < MAX_FEED_SAFETY_ROUNDS) {
-                int take = Math.min(pageSize - page.size(), ordered.size() - examined);
-                List<MemoryRecord> chunk = ordered.subList(examined, examined + take);
-                page.addAll(spatiallyPermitted(chunk, spatialSafety.evaluateDiscover(positionsOf(chunk))));
-                examined += take;
-                rounds++;
+            String next = null;
+            int safetyRounds = 0;
+            for (int reads = 0; reads < MAX_FEED_STORE_READS; reads++) {
+                // One more row than asked for tells whether the store has anything beyond this batch.
+                List<MemoryRecord> fetched = repository.findFeedBatch(
+                        after == null ? null : after.capturedAt(), after == null ? null : after.id(), fetchSize + 1);
+                boolean more = fetched.size() > fetchSize;
+                List<MemoryRecord> batch = more ? fetched.subList(0, fetchSize) : fetched;
+                if (batch.isEmpty()) {
+                    break;
+                }
+                // The store only orders and bounds the candidates; who may see them is decided here, per batch.
+                List<MemoryRecord> ordered = readable(
+                                batch,
+                                viewerId,
+                                memory -> true,
+                                memory -> onSite.withinReach(memory, viewerId, lat, lng, Double.MAX_VALUE))
+                        .stream()
+                        .sorted(MemoryFeedCursor.ORDER)
+                        .toList();
+                int examined = 0;
+                while (page.size() < pageSize && examined < ordered.size() && safetyRounds < MAX_FEED_SAFETY_ROUNDS) {
+                    int take = Math.min(pageSize - page.size(), ordered.size() - examined);
+                    List<MemoryRecord> chunk = ordered.subList(examined, examined + take);
+                    page.addAll(spatiallyPermitted(chunk, spatialSafety.evaluateDiscover(positionsOf(chunk))));
+                    examined += take;
+                    safetyRounds++;
+                }
+                MemoryFeedCursor last = MemoryFeedCursor.of(batch.get(batch.size() - 1));
+                if (examined < ordered.size()) {
+                    // Stopped inside this batch: the page is full or the safety checks for this request are used up.
+                    next = (examined == 0 ? after : MemoryFeedCursor.of(ordered.get(examined - 1))).encode();
+                    break;
+                }
+                if (!more) {
+                    break;
+                }
+                after = last;
+                if (page.size() >= pageSize || safetyRounds >= MAX_FEED_SAFETY_ROUNDS || reads == MAX_FEED_STORE_READS - 1) {
+                    next = last.encode();
+                    break;
+                }
             }
-            String next = examined < ordered.size()
-                    ? MemoryFeedCursor.of(ordered.get(examined - 1)).encode()
-                    : null;
             List<MemoryResponse> items = page.stream()
                     .map(memory -> toResponse(memory, viewer == null ? memory.position() : viewer))
                     .toList();
@@ -876,7 +903,16 @@ public class MemoryService {
             Predicate<MemoryRecord> filter,
             Predicate<MemoryRecord> reach,
             GeoBounds bounds) {
-        List<MemoryRecord> stored = bounds == null ? repository.findAll() : repository.findWithin(bounds);
+        return readable(
+                bounds == null ? repository.findAll() : repository.findWithin(bounds), viewerId, filter, reach);
+    }
+
+    /** The same rules applied to candidates the caller already read from the store. */
+    private List<MemoryRecord> readable(
+            List<MemoryRecord> stored,
+            String viewerId,
+            Predicate<MemoryRecord> filter,
+            Predicate<MemoryRecord> reach) {
         if (!onSite.appliesTo(viewerId)) {
             return stored.stream().filter(this::publicVisible).filter(filter).toList();
         }

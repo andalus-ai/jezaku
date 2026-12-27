@@ -4,6 +4,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Typed;
 import tech.kayys.jezaku.geo.GeoBounds;
 
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +32,11 @@ public class InMemoryMemoryRepository implements MemoryRepository {
     @Override
     public List<MemoryRecord> findAll() {
         return List.copyOf(memories.values());
+    }
+
+    @Override
+    public List<MemoryRecord> findFeedBatch(Instant afterCapturedAt, String afterId, int limit) {
+        return MemoryFeedCursor.batch(memories.values(), afterCapturedAt, afterId, limit);
     }
 
     @Override

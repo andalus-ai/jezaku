@@ -60,7 +60,7 @@ By default the memory service keeps frames in process memory. To keep them acros
    | `JEZAKU_MEMORY_DB_URL` | for example `jdbc:postgresql://db.internal:5432/jezaku_memory` (add `?sslmode=require` when the database requires TLS) |
    | `JEZAKU_MEMORY_DB_USERNAME` / `JEZAKU_MEMORY_DB_PASSWORD` | the role from step 1 |
 
-3. **Start one instance first.** Flyway applies `V1__memory_store.sql` on start. If the database is unreachable or the migration fails, the service does not start (check the log for `Flyway`); fix that before scaling out. Flyway locks while migrating, so several instances starting together are safe, but the first rollout is easier to read with one.
+3. **Start one instance first.** Flyway applies `V1__memory_store.sql` and `V2__memory_feed_order.sql` (an index for the feed) on start. If the database is unreachable or the migration fails, the service does not start (check the log for `Flyway`); fix that before scaling out. Flyway locks while migrating, so several instances starting together are safe, but the first rollout is easier to read with one.
 
 4. **Check** `GET /q/health`, then create a frame through the API, restart the service and read the frame back. Demo frames (`memory_seed_*`) are not created in the database; to load them anyway (for a demo environment only) set `JEZAKU_MEMORY_SEED_DEMO_DATA=true`.
 

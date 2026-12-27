@@ -20,6 +20,7 @@ import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import tech.kayys.jezaku.geo.GeoBounds;
 import java.util.function.Predicate;
 
 /** The global feed is read one page at a time; only a page of candidates goes to the spatial safety check. */
@@ -70,7 +71,43 @@ class MemoryFeedPagingTest {
         }
     }
 
-    private static MemoryService service(InMemoryMemoryRepository repository, MemorySpatialSafety safety) {
+
+    private static MemoryRecord numberedWithVisibility(int index, String visibility) {
+        MemoryRecord base = numbered(index);
+        return new MemoryRecord(
+                base.id(), base.ownerId(), null, "external", "unverified", base.mediaUrl(), base.thumbnailUrl(),
+                base.caption(), base.position(),
+                null, null, null, null, null, "geo", visibility, List.of(), null, base.capturedAt(), base.createdAt(),
+                null);
+    }
+
+    /** Delegates to a real store but records how the feed reads it, and refuses a read of everything. */
+    private static final class CountingRepository implements MemoryRepository {
+        final InMemoryMemoryRepository delegate = new InMemoryMemoryRepository();
+        final List<Integer> feedLimits = new ArrayList<>();
+
+        @Override public void save(MemoryRecord memory) { delegate.save(memory); }
+        @Override public MemoryRecord findById(String id) { return delegate.findById(id); }
+        @Override public List<MemoryRecord> findAll() { throw new AssertionError("the feed must not read every memory"); }
+        @Override public List<MemoryRecord> findWithin(GeoBounds bounds) { return delegate.findWithin(bounds); }
+        @Override public List<MemoryRecord> findFeedBatch(Instant afterCapturedAt, String afterId, int limit) {
+            feedLimits.add(limit);
+            return delegate.findFeedBatch(afterCapturedAt, afterId, limit);
+        }
+        @Override public List<MemoryRecord> findByOwner(String ownerId) { return delegate.findByOwner(ownerId); }
+        @Override public List<MemoryRecord> findByMediaId(String mediaId) { return delegate.findByMediaId(mediaId); }
+        @Override public void saveAnchorHistory(MemoryAnchorHistoryRecord event) { delegate.saveAnchorHistory(event); }
+        @Override public List<MemoryAnchorHistoryRecord> anchorHistory(String memoryId) { return delegate.anchorHistory(memoryId); }
+        @Override public MemoryMediaSnapshotProgressRecord saveMediaSnapshotProgress(MemoryMediaSnapshotProgressRecord progress) {
+            return delegate.saveMediaSnapshotProgress(progress);
+        }
+        @Override public MemoryMediaSnapshotProgressRecord findMediaSnapshotProgress(String mediaId) {
+            return delegate.findMediaSnapshotProgress(mediaId);
+        }
+        @Override public boolean deleteById(String id) { return delegate.deleteById(id); }
+    }
+
+    private static MemoryService service(MemoryRepository repository, MemorySpatialSafety safety) {
         return new MemoryService(
                 repository, new SeedMemoryMediaResolver(), MemoryAudience.disabled(), MemoryOnSiteRule.off(),
                 safety, false);
@@ -191,6 +228,67 @@ class MemoryFeedPagingTest {
         assertEquals(List.of(10, 10, 10, 10, 10), safety.batchSizes);
         assertNotNull(first.nextCursor());
         assertTrue(walk(service, 10).isEmpty());
+    }
+
+    @Test
+    void theFeedReadsOneBatchFromTheStoreNotEveryMemory() {
+        CountingRepository store = new CountingRepository();
+        for (int index = 0; index < 1_000; index++) {
+            store.save(numbered(index));
+        }
+        MemoryService service = service(store, new RecordingSafety(point -> false));
+
+        MemoryFeedPage first = page(service, 10, null);
+
+        assertEquals(10, first.items().size());
+        assertEquals("m0999", first.items().get(0).id());
+        assertNotNull(first.nextCursor());
+        // One batch of max(2 * limit, 50) rows plus the one that tells whether more follow.
+        assertEquals(List.of(51), store.feedLimits);
+    }
+
+    @Test
+    void hiddenMemoriesAreSkippedAcrossStoreBatchesUntilThePageIsFull() {
+        CountingRepository store = new CountingRepository();
+        for (int index = 0; index < 300; index++) {
+            store.save(numberedWithVisibility(index, index >= 180 ? "private" : "public"));
+        }
+        MemoryService service = service(store, new RecordingSafety(point -> false));
+
+        MemoryFeedPage first = page(service, 10, null);
+
+        // The newest 120 are private: two full batches and part of a third are passed over.
+        assertEquals(3, store.feedLimits.size());
+        assertEquals("m0179", first.items().get(0).id());
+        assertEquals(10, first.items().size());
+        assertEquals(180, walk(service, 10).size());
+    }
+
+    @Test
+    void aRequestStopsAfterAFewStoreReadsWhenEverythingNewIsHidden() {
+        CountingRepository store = new CountingRepository();
+        for (int index = 0; index < 1_000; index++) {
+            store.save(numberedWithVisibility(index, index >= 20 ? "private" : "public"));
+        }
+        MemoryService service = service(store, new RecordingSafety(point -> false));
+
+        MemoryFeedPage first = page(service, 10, null);
+
+        assertTrue(first.items().isEmpty());
+        assertEquals(10, store.feedLimits.size());
+        assertNotNull(first.nextCursor());
+        // Following the cursors still reaches the 20 visible memories at the end.
+        assertEquals(20, walk(service, 10).size());
+    }
+
+    @Test
+    void aFeedThatEndsExactlyOnAPageBoundaryHasNoCursor() {
+        MemoryService service = service(repositoryOf(50), new RecordingSafety(point -> false));
+
+        MemoryFeedPage only = page(service, 50, null);
+
+        assertEquals(50, only.items().size());
+        assertNull(only.nextCursor());
     }
 
     @Test
