@@ -337,3 +337,15 @@ SEN-39..44 validate the assessment contract, not physical orientation accuracy. 
 | SEN-49 | Calibration stability | Compare repeated stationary windows across device models and temperature ranges. | Record bias repeatability and drift before production thresholds or automatic enablement are approved. |
 
 SEN-45..49 are physical acceptance tests. The deterministic unit tests verify lifecycle wiring and fail-closed behavior, not real-world gyro calibration accuracy.
+
+
+## 17. Display orientation provenance (S18)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-58 | Orientation serialization | Round-trip each supported orientation plus unknown through the metadata map. | Enum, timestamp, source and optional display identity are preserved; malformed values are rejected. |
+| SEN-59 | Freshness boundary | Evaluate just-before, exactly-at, stale and future observation times. | Only non-future observations within the configured age are fresh. |
+| SEN-60 | Display lifecycle | On each supported Android/iOS device, rotate, resize, switch scenes/windows and change active display while recording the platform-reported orientation. | Source and display identity are explicit; unknown/transitional states are retained rather than guessed. |
+| SEN-61 | Axis mapping isolation | Compare raw native sensor vectors before and after display rotation. | Sensor-frame values remain unmodified; any later display-frame mapping requires a separately documented and physically verified transform. |
+
+SEN-58..59 are covered by deterministic contract tests. SEN-60..61 require native adapter implementation and physical-device validation; this slice does not claim those checks passed.
