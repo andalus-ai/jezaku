@@ -1,3 +1,5 @@
+import 'ar_display_orientation.dart';
+
 /// Live, timestamped observation from a physical device motion sensor.
 enum ARSensorObservationKind { accelerometer, gyroscope, magnetometer }
 
@@ -19,6 +21,7 @@ class ARSensorObservation {
     this.accuracy = ARSensorObservationAccuracy.unknown,
     this.sourceTimestampNanos,
     this.coordinateFrameId,
+    this.displayOrientation,
   });
 
   final ARSensorObservationKind kind;
@@ -40,6 +43,10 @@ class ARSensorObservation {
   /// be treated as equivalent without an explicit verified transform.
   final String? coordinateFrameId;
 
+  /// Display-orientation metadata sampled alongside this sensor callback.
+  /// It never changes the native sensor vector or its coordinate frame.
+  final ARDisplayOrientationObservation? displayOrientation;
+
   bool get hasFiniteValues => x.isFinite && y.isFinite && z.isFinite;
 
   Map<String, Object?> toMap() => <String, Object?>{
@@ -53,6 +60,8 @@ class ARSensorObservation {
         if (sourceTimestampNanos != null)
           'sourceTimestampNanos': sourceTimestampNanos,
         if (coordinateFrameId != null) 'coordinateFrameId': coordinateFrameId,
+        if (displayOrientation != null)
+          'displayOrientation': displayOrientation!.toMap(),
       };
 
   static ARSensorObservation? fromMap(Map<dynamic, dynamic>? map) {
@@ -100,6 +109,9 @@ class ARSensorObservation {
       sourceTimestampNanos:
           rawNativeTime is num ? rawNativeTime.toInt() : null,
       coordinateFrameId: frameId,
+      displayOrientation: ARDisplayOrientationObservation.fromMap(
+        map['displayOrientation'] as Map<dynamic, dynamic>?,
+      ),
     );
   }
 }
