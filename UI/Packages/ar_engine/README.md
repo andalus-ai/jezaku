@@ -396,7 +396,7 @@ This is still a short-term zero-rate bias correction, not full IMU calibration: 
 
 ## Display orientation provenance (S18)
 
-`ARDisplayOrientationObservation` represents a timestamped platform-reported display orientation (`portrait`, `portraitUpsideDown`, `landscapeLeft`, `landscapeRight`, or `unknown`) with adapter source and optional display identity. Its freshness check rejects future-dated and stale observations.
+`ARDisplayOrientationObservation` represents a timestamped platform-reported display orientation (`portrait`, `portraitUpsideDown`, generic `landscape`, `landscapeLeft`, `landscapeRight`, or `unknown`) with adapter source and optional display identity. Its freshness check rejects future-dated and stale observations.
 
 This is metadata only. It is not part of the sensor's native coordinate-frame identity, does not rotate sensor vectors, and does not establish sensor-to-display or sensor-to-camera alignment. The core package intentionally ships no guessed Android/iOS mapping. Native adapters and any derived transform remain deferred until platform lifecycle semantics and device-specific axis conventions are verified.
 
