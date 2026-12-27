@@ -154,9 +154,10 @@ class ARDeviceOrientationEstimator {
         calibrationBiasCandidate.z.isFinite &&
         calibrationExpiry != null &&
         instant.isBefore(calibrationExpiry);
-    final calibrationBias = calibrationUsable && calibrationBiasCandidate != null
-        ? calibrationBiasCandidate
-        : const ARVector3.zero();
+    // calibrationUsable already proves the candidate is non-null, so it is
+    // promoted here without an assertion.
+    final calibrationBias =
+        calibrationUsable ? calibrationBiasCandidate : const ARVector3.zero();
 
     final acceleration = ARVector3(
       accelerometer.x,
