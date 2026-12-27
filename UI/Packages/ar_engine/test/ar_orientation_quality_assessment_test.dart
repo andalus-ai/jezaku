@@ -185,8 +185,11 @@ void main() {
     expect(usable.gyroCalibrationUsable, isTrue);
     expect(usable.state, AROrientationQualityState.tiltOnly);
 
+    // The estimate must be fresh at the later assessment time too, otherwise it
+    // is the stale estimate, not the expired calibration, that sets the state.
+    final later = now.add(const Duration(minutes: 2));
     final expired = AROrientationQualityAssessment.assess(
-      estimate: estimate(), now: now.add(const Duration(minutes: 2)),
+      estimate: estimate(observedAt: later), now: later,
       gyroCalibration: calibrated,
     );
     expect(expired.gyroCalibrationUsable, isFalse);
