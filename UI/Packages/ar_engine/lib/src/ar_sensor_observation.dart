@@ -109,9 +109,11 @@ class ARSensorObservation {
       sourceTimestampNanos:
           rawNativeTime is num ? rawNativeTime.toInt() : null,
       coordinateFrameId: frameId,
-      displayOrientation: ARDisplayOrientationObservation.fromMap(
-        map['displayOrientation'] as Map<dynamic, dynamic>?,
-      ),
+      displayOrientation: map['displayOrientation'] is Map
+          ? ARDisplayOrientationObservation.fromMap(
+              map['displayOrientation'] as Map<dynamic, dynamic>,
+            )
+          : null,
     );
   }
 }
