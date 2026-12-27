@@ -343,3 +343,10 @@ Added `ARCalibratedOrientationPipeline` to coordinate the S11 estimator and S13 
 When calibration is absent, expired, degraded or interrupted, raw gyro integration continues with compensation disabled and explicitly reported. The pipeline's `interrupt()` resets both the estimator's monotonic integration state and calibration lifecycle; call it for pause, stream loss, session replacement or clock reset. Explicit `reset()` clears both to an uncalibrated state.
 
 This applies only a short-term zero-rate bias candidate. It is not full IMU calibration, does not infer temperature behavior, does not fuse heading/yaw, and does not emit statistical uncertainty or authorize precision placement. SEN-45..49 and device/temperature validation are prerequisites before production use.
+
+
+## S18 — Display orientation provenance contract
+
+Added `ARDisplayOrientationObservation` as an independent, timestamped description of platform display orientation with explicit source and optional display identity. Unknown values remain unknown; freshness checks reject future and stale observations. The contract is provider-neutral and does not modify sensor samples.
+
+No Android/iOS display API is wired into the sensor stream in this slice. In particular, display orientation is not substituted for native sensor-frame identity and no sensor-to-display/camera rotation is inferred. Platform adapters, event-time association, multi-display lifecycle handling, and verified physical axis mappings remain deferred to a device-validated follow-up.
