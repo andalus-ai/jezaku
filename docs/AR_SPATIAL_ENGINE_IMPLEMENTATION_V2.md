@@ -321,3 +321,25 @@ The lifecycle is in-memory only. It does not persist or automatically subtract b
 Added `ARSensorCoordinateTransform` as a provider-neutral, rotation-only mapping between explicitly named sensor frames. It validates finite orthonormal right-handed matrices, supports inverse and frame-checked composition, and transforms observations without changing their metadata or units. Reflections, scale/shear, malformed matrices, and mismatched frame composition fail closed.
 
 No native axis convention, display rotation, camera extrinsic, or ARCore/ARKit mapping is assumed or hard-coded. Those mappings must be established from provider documentation and verified on physical devices before adapters supply them. The primitive is not evidence of calibrated sensor-to-camera alignment.
+## S17 — Native sensor frame identity and provenance
+
+Extended `ARSensorObservation` with optional `coordinateFrameId`. Android's native SensorEvent stream reports `android.sensor-event.device`; iOS Core Motion reports `ios.core-motion.device`. The Dart model preserves the value in map serialization and treats missing/blank identities as unknown, retaining backward compatibility with older/custom providers.
+
+The IDs are opaque provider-scoped provenance only. They do not assert identical axis directions, handedness, display orientation, or camera alignment. Cross-provider fusion remains prohibited unless a separately verified transform is supplied. This slice does not change sensor values, timestamps, sampling rates, or permission behavior.
+## S14 — Orientation quality and heading evidence
+
+The provider-neutral `AROrientationQualityAssessment` keeps estimator quality and heading evidence separate. A fresh gravity-referenced estimator can report only `tiltOnly`; uninitialized, degraded, stale, future-dated, or sensor-input-rejected states fail closed. No numeric uncertainty or `good` orientation grade is inferred from quaternion normalization or sensor availability.
+
+Yaw remains `unobservable` unless a separate, fresh `ARHeadingObservation` has a known reference and explicit uncertainty. Magnetic-north evidence additionally requires a fresh, timestamped nominal magnetic disturbance screen. A heading observation is evidence, not a fused yaw estimate; grid north is not converted to true north. Gyroscope calibration is surfaced diagnostically only and is not subtracted from S11 samples.
+
+S14 does not connect to `ARSpatialConfidence`, capture/viewer authorization, anchor placement, or precision-sensitive operations. Device-specific axis, north-reference, heading-error, and disturbance validation remain prerequisites for any downstream fusion.
+The lifecycle is in-memory only. It does not persist or automatically subtract bias, infer temperature compensation, report orientation uncertainty, or authorize placement. S15 adds a separate opt-in pipeline for applying only a fresh, unexpired lifecycle bias during gyro integration. Physical repeatability and temperature/device validation remain prerequisites for any downstream correction.
+
+
+## S15 — Calibrated orientation pipeline and recovery
+
+Added `ARCalibratedOrientationPipeline` to coordinate the S11 estimator and S13 calibration lifecycle. Stationary-window assessments are supplied explicitly. Each update reads a time-checked lifecycle snapshot; a finite bias is subtracted from the gyro vector only while calibration is calibrated and unexpired. The estimator result records whether bias compensation was actually applied plus the calibration phase/reason. First-frame initialization does not claim compensation because no angular integration occurs.
+
+When calibration is absent, expired, degraded or interrupted, raw gyro integration continues with compensation disabled and explicitly reported. The pipeline's `interrupt()` resets both the estimator's monotonic integration state and calibration lifecycle; call it for pause, stream loss, session replacement or clock reset. Explicit `reset()` clears both to an uncalibrated state.
+
+This applies only a short-term zero-rate bias candidate. It is not full IMU calibration, does not infer temperature behavior, does not fuse heading/yaw, and does not emit statistical uncertainty or authorize precision placement. SEN-45..49 and device/temperature validation are prerequisites before production use.

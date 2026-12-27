@@ -370,3 +370,25 @@ This is an in-memory lifecycle helper, not a complete hardware calibration syste
 `ARSensorCoordinateTransform` maps a vector between caller-named sensor frames using a finite, orthonormal, right-handed 3×3 rotation matrix. It validates the matrix, supports inverse and frame-checked composition, and can map an `ARSensorObservation` while preserving its kind, unit, accuracy, wall-clock observation time, and native monotonic timestamp.
 
 The engine intentionally supplies no Android, iOS, camera, or display-orientation default. A host/provider adapter must establish and physically verify the exact source and target conventions before constructing a transform. This rotation-only primitive does not convert units, change timestamps, correct sensor bias, infer screen rotation, or claim sensor-to-camera alignment. Reflections and scale/shear matrices are rejected.
+## Native sensor frame identity (S17)
+
+Android sensor events include the opaque frame ID `android.sensor-event.device`; iOS Core Motion samples include `ios.core-motion.device`. `ARSensorObservation.coordinateFrameId` carries this provider-scoped identity through the Dart event bridge and serialization. Older/custom providers may omit it, in which case the frame remains unknown.
+
+These identifiers are provenance labels, not axis-convention specifications. They do not encode handedness, positive-axis directions, display rotation, camera extrinsics, or a transform between Android and iOS. Consumers must not compare or fuse samples across frame IDs without an explicit, independently verified `ARSensorCoordinateTransform`. No screen orientation or camera alignment is inferred by this slice.
+## Orientation quality assessment (S14)
+
+`AROrientationQualityAssessment.assess` summarizes a fresh `ARDeviceOrientationEstimate` as **unavailable**, **degraded**, or **tiltOnly**. It deliberately has no numeric confidence score and never labels the gravity/gyro-only quaternion as a full orientation or true-north solution. Stale/future estimates, degraded estimator state, or a rejected optional sensor-fusion input keep the result degraded.
+
+Yaw is reported separately as **unobservable** unless a distinct `ARHeadingObservation` has a known north reference, fresh timestamp and explicit uncertainty. This is heading evidence only; it is not fused into the estimator quaternion. Magnetic-north evidence additionally requires a nominal magnetic magnitude screen. Unknown, stale, future-dated, or disturbed magnetic assessments fail closed; each disturbance result carries its assessment timestamp. Grid north remains grid north; no implicit grid convergence or magnetic declination is applied.
+
+The optional gyro calibration snapshot is diagnostic only. S14 does not imply that its bias has been applied to S11. No S14 result is wired to `ARSpatialConfidence`, viewer visibility, placement authorization, or precision-sensitive operations. All thresholds and evidence sources still require physical-device validation.
+This is an in-memory lifecycle helper, not a complete hardware calibration system. The lifecycle alone does not persist bias, infer temperature compensation, alter sensor observations, feed the S11 estimator, or claim calibrated orientation uncertainty. S15 adds a separate opt-in pipeline that applies the bias only from a fresh, unexpired snapshot. Thresholds and expiry defaults require per-device and temperature validation before production use.
+
+
+## Calibrated orientation pipeline (S15)
+
+`ARCalibratedOrientationPipeline` coordinates stationary-window calibration with the S11 tilt estimator. Feed accepted `ARStationaryAssessment` windows through `observeStationaryWindow`; each `update` obtains a time-checked `snapshotAt(now)` and applies the calibrated three-axis gyro bias only while the lifecycle reports a non-expired calibrated snapshot with a finite bias. Estimate results expose whether compensation was actually applied and the calibration phase/reason used. Initialization does not count as bias-compensated integration.
+
+Without usable calibration the estimator continues with raw gyro samples and reports compensation as false. Expiry disables compensation at the deadline. Call `interrupt()` on pause, sensor loss, session replacement or clock reset; it resets both estimator integration state and calibration evidence. `reset()` explicitly clears both.
+
+This is still a short-term zero-rate bias correction, not full IMU calibration: no scale/misalignment correction, temperature model, accelerometer calibration, magnetometer fusion, yaw solution, uncertainty estimate, or placement authorization is added. Physical device and temperature validation is required before production enablement.

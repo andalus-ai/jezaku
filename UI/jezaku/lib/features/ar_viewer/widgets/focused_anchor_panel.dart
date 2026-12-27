@@ -1,8 +1,10 @@
 import 'package:jejaku/features/ar_viewer/models/ar_memory_projection.dart';
 import 'package:jejaku/features/ar_viewer/presentation/ar_placement_quality_color.dart';
+import 'package:jejaku/features/ar_viewer/presentation/ar_vertical_placement_hint.dart';
 import 'package:jejaku/features/ar_viewer/widgets/ar_hud_controls.dart';
 import 'package:jejaku/features/home/models/anchor_memory.dart';
 import 'package:jejaku/features/virtual_wall/models/ar_wall.dart';
+import 'package:jejaku/l10n/l10n.dart';
 import 'package:jezaku_ar/jezaku_ar.dart';
 import 'package:jezaku_ds/jezaku_ds.dart' show JzRadius, JzSpacing, JzTypography;
 import 'package:material_ui/material_ui.dart';
@@ -153,6 +155,20 @@ class FocusedAnchorPanel extends StatelessWidget {
                 ),
               ),
             ),
+            if (arVerticalPlacementHint(
+                  context.l10n,
+                  anchor.verticalPlacement,
+                ) case final heightHint?) ...[
+              const SizedBox(height: JzSpacing.xs),
+              Text(
+                heightHint,
+                key: const ValueKey('ar_focused_height_hint'),
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: JzTypography.label,
+                ),
+              ),
+            ],
             if (onRehang != null) ...[
               const SizedBox(height: JzSpacing.sm),
               _RehangPrompt(onRehang: onRehang!),

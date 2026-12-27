@@ -79,7 +79,7 @@ Target for a frame hung outdoors in open sky, once the slices below are in:
 | B | Persist and sync the new fields (`altitudeAccuracyMeters`, `headingSpreadDegrees`, heading reference) in `AnchorCaptureMetadata`, the sync payload, the memory backend and the AR diagnostics export | B1 (app: metadata, on-device store, local sync payload) done; B2 (memory service, frame upload) done; diagnostics export and heading reference remain |
 | C | True north: apply magnetic declination (World Magnetic Model) at capture and when the viewer reads its own compass; store which reference a heading uses so old frames are not corrected twice | C1 done: offline WMM2025 calculator in `ar_engine` (`ARMagneticDeclinationModel`), not wired in. C2 (capture records reference + declination; blocked on ACC-08), C3 (viewer) remain |
 | D | No demo coordinates in a published frame: block publish with a clear message when there is no device fix | done, see `AR_CAPTURE_LOCATION_GATE.md` |
-| E | Altitude policy: place relative to the viewer's height instead of absolute GPS height unless vertical accuracy is good; show a hint when height is rough | E1 done (#378): `ARVerticalPlacementPolicy` in `ar_engine` and an opt-in `verticalPolicy` on `JejakuGeoProjector`. E2 done: the app uses it (see below). E3 ("height is rough" hint) remains |
+| E | Altitude policy: place relative to the viewer's height instead of absolute GPS height unless vertical accuracy is good; show a hint when height is rough | E1 done (#378): `ARVerticalPlacementPolicy` in `ar_engine` and an opt-in `verticalPolicy` on `JejakuGeoProjector`. E2 done: the app uses it (see below). E3 done: the focused-frame panel says when a height is approximate or missing (below). Remaining for slice E: thresholds after device checks (slice G) |
 | F | Viewer: on-site rule and frame confidence use the combined uncertainty; draw the uncertainty on the map and in the AR HUD | planned |
 | G | Measured error numbers from the device protocol below replace the guessed thresholds | after devices |
 
@@ -194,6 +194,23 @@ through `viewerGeoProjector` in `ar_memory_projection.dart`).
 - Unchanged: frames placed from a stored local/session pose, native geospatial
   (Earth) anchors (only used when the viewer prefers them; the viewer currently
   does not), manual up corrections, the on-site distance rule (horizontal).
+
+### What slice E3 shows
+
+The panel for the frame the viewer is aiming at gets one extra line when the
+frame's height is not trusted (`arVerticalPlacementHint`, English and
+Indonesian):
+
+- Rough or unreliable height: "Height is approximate (about ±N m)", N being
+  the combined height error in whole metres (at least 1).
+- No height at all (missing, or 0.0 with no accuracy): "This frame has no
+  recorded height, so it is shown at your level."
+- Trusted height (combined error up to 3 m): no line.
+
+It is only on the focused frame, not on every frame in view: with phone GPS
+heights most frames are not trusted today, so a mark on each would be noise.
+`ARMemoryProjection.verticalPlacement` carries the evidence (null when the
+projector has no vertical policy). The diagnostics sheet is not changed.
 
 Device check ACC-09 (below) covers this slice.
 

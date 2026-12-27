@@ -136,6 +136,8 @@ private class DeviceSensorObservationStreamHandler(
             "accuracy" to accuracy,
             "observedAtEpochMillis" to System.currentTimeMillis(),
             "sourceTimestampNanos" to event.timestamp,
+            // Provider-scoped identity only; axis mapping is deliberately not inferred.
+            "coordinateFrameId" to "android.sensor-event.device",
         )
         handler.post {
             if (!paused) sink?.success(payload)

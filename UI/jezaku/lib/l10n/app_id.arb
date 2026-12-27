@@ -233,6 +233,8 @@
   "publishNeedsLocationTitle": "Lokasi diperlukan",
   "publishNeedsLocationBody": "Aktifkan lokasi untuk Jezaku, tunggu sampai titik lokasi didapat, lalu ambil ulang. Koordinat contoh tidak pernah dipublikasikan.",
   "publishNeedsLocationButton": "Lokasi diperlukan",
+  "arHeightApproximateHint": "Ketinggian hanya perkiraan (sekitar ±{meters} m).",
+  "arHeightUnknownHint": "Frame ini tidak punya data ketinggian, jadi ditampilkan setara posisimu.",
   "journeyDistanceMeters": "{meters} m",
   "journeyDistanceKilometers": "{kilometers} km",
   "journeyTimeLeftUnderMinute": "<1 mnt lagi",

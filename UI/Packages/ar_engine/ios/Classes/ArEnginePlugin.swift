@@ -1704,7 +1704,9 @@ private final class ARSensorObservationStreamHandler: NSObject, FlutterStreamHan
             "y": y,
             "z": z,
             "accuracy": accuracy,
-            "observedAtEpochMillis": Int64(Date().timeIntervalSince1970 * 1000)
+            "observedAtEpochMillis": Int64(Date().timeIntervalSince1970 * 1000),
+            // Provider-scoped identity only; axis mapping is deliberately not inferred.
+            "coordinateFrameId": "ios.core-motion.device"
         ]
         if let timestamp = timestamp, timestamp.isFinite, timestamp >= 0 {
             payload["sourceTimestampNanos"] = Int64(timestamp * 1_000_000_000)
