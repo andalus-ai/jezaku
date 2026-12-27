@@ -38,6 +38,9 @@ void main() {
         now: time,
       );
 
+  // Candidate biases must stay under the stationary-window rate limit
+  // (0.035 rad/s), otherwise the window is rejected before the lifecycle
+  // compares it with the others.
   ARGyroscopeCalibrationLifecycle lifecycle() =>
       ARGyroscopeCalibrationLifecycle(
         minimumWindows: 3,
@@ -73,7 +76,7 @@ void main() {
       final manager = lifecycle();
       manager.observe(assessmentAt(base), now: base);
       final result = manager.observe(
-        assessmentAt(base.add(const Duration(seconds: 1)), biasX: 0.04),
+        assessmentAt(base.add(const Duration(seconds: 1)), biasX: 0.03),
         now: base.add(const Duration(seconds: 1)),
       );
       expect(result.phase, ARGyroscopeCalibrationPhase.degraded);
@@ -139,7 +142,7 @@ void main() {
       final driftAt = base.add(const Duration(seconds: 3));
       expect(
         drift
-            .observe(assessmentAt(driftAt, biasX: 0.1), now: driftAt)
+            .observe(assessmentAt(driftAt, biasX: 0.03), now: driftAt)
             .reason,
         ARGyroscopeCalibrationReason.calibrationDriftDetected,
       );

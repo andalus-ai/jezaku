@@ -7,6 +7,7 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import tech.kayys.jezaku.safety.SafetyDtos.GeoPoint;
 import tech.kayys.jezaku.safety.SafetyDtos.ReportCreateRequest;
 import tech.kayys.jezaku.safety.SafetyDtos.ReportListResponse;
@@ -27,6 +28,7 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
@@ -61,9 +63,22 @@ public class SafetyService {
     @Inject
     SafetyRepository repository;
 
+    /**
+     * Demo reports and zones are loaded unless {@code jezaku.safety.seed-demo-data} says otherwise. When it is
+     * not set they are loaded only into the in-memory store: a real database must not receive demo rows on
+     * every start. Quarkus activates a configured datasource unless told otherwise, hence the default of true.
+     */
+    @ConfigProperty(name = "jezaku.safety.seed-demo-data")
+    Optional<Boolean> seedDemoData;
+
+    @ConfigProperty(name = "quarkus.datasource.active", defaultValue = "true")
+    boolean databaseActive;
+
     @PostConstruct
     void initialize() {
-        seed();
+        if (seedDemoData.orElse(!databaseActive)) {
+            seed();
+        }
     }
 
     public Uni<ReportResponse> createReport(ReportCreateRequest request) {

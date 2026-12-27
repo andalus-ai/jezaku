@@ -303,3 +303,26 @@ SEN-33..38 validate the lifecycle state machine only. They do not establish a co
 | SEN-57 | Backward compatibility and frame isolation | Decode legacy samples without frame IDs; compare observations from different provider IDs. | Missing identity remains unknown; cross-provider values are not treated as frame-equivalent without an explicit verified transform. |
 
 SEN-55..57 validate metadata transport only. They do not validate axis directions, display rotation, sensor-to-camera extrinsics, or physical calibration. Those require provider-specific reference fixtures and device testing.
+## 14. Orientation quality and heading evidence (S14)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-39 | Tilt-only classification | Initialize S11 with gravity and gyro observations, without heading input. | Fresh estimator reports `tiltOnly`; yaw remains `unobservable`; no numeric confidence is emitted. |
+| SEN-40 | Estimator lifecycle | Exercise uninitialized, degraded, stale and future-dated estimator snapshots. | Results are unavailable/degraded with explicit reasons; none support tilt-only operations. |
+| SEN-41 | Sensor input rejection | Supply a fresh estimate alongside a rejected S9 input assessment. | Overall orientation state is degraded; a valid estimator snapshot cannot mask rejected required evidence. |
+| SEN-42 | Heading reference and freshness | Test true, magnetic, grid and unknown references plus stale/future observations and missing uncertainty. | Only fresh, known-reference observations with explicit uncertainty are exposed as heading evidence; reference is preserved without implicit conversion. |
+| SEN-43 | Magnetic disturbance gate | Supply magnetic heading with unknown, nominal and disturbed magnitude assessments. | Unknown, stale, future-dated or disturbed conditions do not expose magnetic heading evidence; only a fresh nominal result passes this limited screening gate. |
+| SEN-44 | Calibration boundary | Provide calibrated, expired and absent gyro calibration snapshots. | Calibration usability is diagnostic only; no bias subtraction, orientation upgrade or placement authorization occurs. |
+
+SEN-39..44 validate the assessment contract, not physical orientation accuracy. A heading evidence flag is not a fused yaw solution. True-bearing fixtures, magnetic north-reference verification, device-axis mapping and field disturbance checks remain physical-device requirements before heading fusion.
+## 15. Calibrated gyro integration and recovery (S15)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-45 | Bias subtraction | Calibrate on a stationary device, then integrate a known gyro rate with injected bias. | Only the calibrated vector bias is subtracted; integrated angular change matches the bias-adjusted rate within a device-specific acceptance bound. |
+| SEN-46 | No calibration | Run estimator without stationary calibration evidence. | Raw gyro integration remains explicit and compensation flag stays false. |
+| SEN-47 | Expiry | Continue updates across the calibration expiry deadline. | Bias compensation stops at and after expiry; stale snapshots are not reused by the pipeline. |
+| SEN-48 | Interruption recovery | Pause/lose sensor stream, call pipeline `interrupt()`, then resume. | Estimator restarts uninitialized and calibration is invalidated; fresh stationary evidence is required before compensation resumes. |
+| SEN-49 | Calibration stability | Compare repeated stationary windows across device models and temperature ranges. | Record bias repeatability and drift before production thresholds or automatic enablement are approved. |
+
+SEN-45..49 are physical acceptance tests. The deterministic unit tests verify lifecycle wiring and fail-closed behavior, not real-world gyro calibration accuracy.
