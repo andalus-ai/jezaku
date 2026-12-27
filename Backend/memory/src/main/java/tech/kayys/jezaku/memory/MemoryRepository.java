@@ -28,7 +28,12 @@ public interface MemoryRepository {
 
     List<MemoryRecord> findByMediaId(String mediaId);
 
-    void saveAnchorHistory(MemoryAnchorHistoryRecord event);
+    /**
+     * Appends an anchor revision. Returns false, and stores nothing, when that revision of the memory (or that
+     * event id) is already taken, which is how two concurrent refinements are told apart: the loser recomputes the
+     * revision and tries again.
+     */
+    boolean saveAnchorHistory(MemoryAnchorHistoryRecord event);
 
     List<MemoryAnchorHistoryRecord> anchorHistory(String memoryId);
 

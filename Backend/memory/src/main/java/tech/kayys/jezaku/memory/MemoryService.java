@@ -7,6 +7,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.WebApplicationException;
 import tech.kayys.jezaku.geo.GeoBounds;
 import tech.kayys.jezaku.contract.MediaMemorySnapshotContracts.MemoryMediaSnapshotApplyResponse;
 import tech.kayys.jezaku.contract.MediaMemorySnapshotContracts.MemoryMediaSnapshotBatchItem;
@@ -80,6 +81,8 @@ public class MemoryService {
     private static final int DEFAULT_FEED_PAGE_SIZE = 50;
     private static final int MAX_FEED_PAGE_SIZE = 100;
     private static final int MAX_FEED_SAFETY_ROUNDS = 5;
+    /** Tries to take the next anchor revision before reporting a conflict. */
+    private static final int MAX_ANCHOR_REVISION_ATTEMPTS = 8;
     /** Rows read from the store per round trip while filling a feed page (at least; twice the page size above 25). */
     private static final int MIN_FEED_FETCH_SIZE = 50;
     /** Store reads per feed request; bounds the work when most stored memories are not visible to the viewer. */
@@ -1018,15 +1021,26 @@ public class MemoryService {
     }
 
     private void recordAnchorHistory(MemoryRecord memory, String actorUserId, String source, Instant recordedAt) {
-        int revision = repository.anchorHistory(memory.id()).size() + 1;
-        repository.saveAnchorHistory(new MemoryAnchorHistoryRecord(
-                "memory_anchor_event_" + UUID.randomUUID(),
-                memory.id(),
-                revision,
-                actorUserId,
-                source,
-                anchor(memory, revision, source, recordedAt),
-                recordedAt));
+        // The store refuses a revision that is already taken, so two concurrent refinements never share a number:
+        // the one that lost takes the next free revision.
+        for (int attempt = 0; attempt < MAX_ANCHOR_REVISION_ATTEMPTS; attempt++) {
+            int revision = repository.anchorHistory(memory.id()).stream()
+                    .mapToInt(MemoryAnchorHistoryRecord::revision)
+                    .max()
+                    .orElse(0) + 1;
+            boolean saved = repository.saveAnchorHistory(new MemoryAnchorHistoryRecord(
+                    "memory_anchor_event_" + UUID.randomUUID(),
+                    memory.id(),
+                    revision,
+                    actorUserId,
+                    source,
+                    anchor(memory, revision, source, recordedAt),
+                    recordedAt));
+            if (saved) {
+                return;
+            }
+        }
+        throw new WebApplicationException("The anchor is being updated by another request; try again.", 409);
     }
 
     private MemoryAnchorHistoryEntry toHistoryEntry(MemoryAnchorHistoryRecord event) {

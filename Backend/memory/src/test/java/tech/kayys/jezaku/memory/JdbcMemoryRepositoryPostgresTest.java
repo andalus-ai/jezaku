@@ -307,6 +307,27 @@ class JdbcMemoryRepositoryPostgresTest {
     }
 
     @Test
+    void aRevisionThatIsAlreadyTakenIsRefusedAndNothingIsOverwritten() {
+        String id = "memory_revision_" + UUID.randomUUID();
+        jdbcRepository.save(record(id, "owner_a", 10.0, List.of()));
+        MemoryAnchorHistoryRecord first = new MemoryAnchorHistoryRecord(
+                "event_a_" + id, id, 1, "owner_a", "capture", anchor(1, 45.0), NOW.plusSeconds(1));
+
+        assertTrue(jdbcRepository.saveAnchorHistory(first));
+        // A concurrent refinement that computed the same revision loses instead of duplicating it.
+        assertFalse(jdbcRepository.saveAnchorHistory(new MemoryAnchorHistoryRecord(
+                "event_b_" + id, id, 1, "owner_a", "refinement", anchor(1, 90.0), NOW.plusSeconds(2))));
+        // The same event delivered twice is refused too, and stored once.
+        assertFalse(jdbcRepository.saveAnchorHistory(first));
+        assertTrue(jdbcRepository.saveAnchorHistory(new MemoryAnchorHistoryRecord(
+                "event_c_" + id, id, 2, "owner_a", "refinement", anchor(2, 90.0), NOW.plusSeconds(3))));
+
+        List<MemoryAnchorHistoryRecord> history = jdbcRepository.anchorHistory(id);
+        assertEquals(List.of(1, 2), history.stream().map(MemoryAnchorHistoryRecord::revision).toList());
+        assertEquals(anchor(1, 45.0), history.get(0).anchor());
+    }
+
+    @Test
     void deletingAMemoryRemovesItsHistoryToo() {
         String id = "memory_delete_" + UUID.randomUUID();
         jdbcRepository.save(record(id, "owner_a", 10.0, List.of()));
