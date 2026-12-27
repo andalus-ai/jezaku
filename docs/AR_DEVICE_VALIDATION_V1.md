@@ -349,3 +349,15 @@ SEN-45..49 are physical acceptance tests. The deterministic unit tests verify li
 | SEN-61 | Axis mapping isolation | Compare raw native sensor vectors before and after display rotation. | Sensor-frame values remain unmodified; any later display-frame mapping requires a separately documented and physically verified transform. |
 
 SEN-58..59 are covered by deterministic contract tests. SEN-60..61 require native adapter implementation and physical-device validation; this slice does not claim those checks passed.
+
+
+## 18. Native display orientation association (S19)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-62 | Android orientation snapshot | Rotate a device through supported orientations while streaming sensors; record resource orientation, raw Display.rotation and display ID. | Every sample includes callback-time metadata; unavailable Activity/configuration is unknown; no left/right inference is made from raw rotation alone. |
+| SEN-63 | iOS scene orientation | Rotate a device and exercise foreground/background and multi-scene states while streaming Core Motion. | A unique foreground-active scene reports its interface orientation; ambiguous/no active scene reports unknown. |
+| SEN-64 | Sensor-vector invariance | Compare native sensor vectors and timestamps across display rotations. | Values, units, coordinateFrameId and native timestamps remain unchanged; only nested display metadata varies. |
+| SEN-65 | Lifecycle and delivery ordering | Rotate while samples are queued, pause/resume, detach/reattach Activity, and switch scenes. | Each sample retains the snapshot captured in its callback; no stale cached orientation is reused after lifecycle changes. |
+
+SEN-62..65 require Android/iOS builds and physical-device execution. The adapter code does not claim these hardware scenarios passed.
