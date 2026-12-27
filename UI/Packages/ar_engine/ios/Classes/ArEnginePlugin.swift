@@ -1716,14 +1716,14 @@ private final class ARSensorObservationStreamHandler: NSObject, FlutterStreamHan
         return [
             "orientation": orientation,
             "observedAtEpochMillis": Int64(Date().timeIntervalSince1970 * 1000),
-            "source": "ios.ui-window-scene.interface-orientation",
-            "displayId": scene.session.persistentIdentifier
+            "source": "ios.ui-window-scene.interface-orientation"
         ]
     }
 
     private func emit(kind: String, unit: String, x: Double, y: Double, z: Double,
                       accuracy: String, timestamp: TimeInterval?) {
         guard !isPaused, sink != nil, x.isFinite, y.isFinite, z.isFinite else { return }
+        let displayOrientation = displayOrientationSnapshot()
         var payload: [String: Any] = [
             "kind": kind,
             "unit": unit,
