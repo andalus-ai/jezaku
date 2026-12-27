@@ -6,7 +6,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.Base64;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.List;
 
 /**
  * A position in the global feed order: newest capture first, ties broken by the larger memory id first.
@@ -22,6 +24,22 @@ record MemoryFeedCursor(Instant capturedAt, String id) {
 
     /** Feed order: newest first, then larger id first. */
     static final Comparator<MemoryRecord> ORDER = (a, b) -> compare(a.capturedAt(), a.id(), b.capturedAt(), b.id());
+
+    /**
+     * The in-process form of the store's keyset query: up to {@code limit} memories strictly after the position, in
+     * feed order. Memories without a capture time have no place in the feed order and are left out.
+     */
+    static List<MemoryRecord> batch(Collection<MemoryRecord> all, Instant afterCapturedAt, String afterId, int limit) {
+        MemoryFeedCursor after = afterCapturedAt == null || afterId == null
+                ? null
+                : new MemoryFeedCursor(afterCapturedAt, afterId);
+        return all.stream()
+                .filter(memory -> memory.capturedAt() != null)
+                .filter(memory -> after == null || after.precedes(memory))
+                .sorted(ORDER)
+                .limit(limit)
+                .toList();
+    }
 
     static MemoryFeedCursor of(MemoryRecord memory) {
         return new MemoryFeedCursor(memory.capturedAt(), memory.id());

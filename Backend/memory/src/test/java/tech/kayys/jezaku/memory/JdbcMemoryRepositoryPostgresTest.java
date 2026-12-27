@@ -93,6 +93,76 @@ class JdbcMemoryRepositoryPostgresTest {
                 2.0);
     }
 
+    private static MemoryRecord feedMemory(String id, Instant capturedAt) {
+        return new MemoryRecord(
+                id, "owner_feed", null, "external", "unverified",
+                "https://cdn.jezaku.local/" + id + ".jpg", null, null, new GeoPoint(-6.88, 107.61, null),
+                null, null, null, null, null, "geo", "public", List.of(), null, capturedAt, NOW, null);
+    }
+
+    @Test
+    void feedBatchesFollowTheFeedOrderAndTheKeysetWithoutGapsOrRepeats() {
+        // Ids that a locale collation would order differently from String.compareTo: case, punctuation, prefixes.
+        String prefix = "feedorder_" + UUID.randomUUID().toString().substring(0, 8) + "_";
+        Instant base = Instant.parse("2031-01-01T00:00:00Z");
+        List<MemoryRecord> stored = new java.util.ArrayList<>();
+        for (String suffix : List.of("a", "B", "Z", "_", "a1", "A", "m", "M2")) {
+            stored.add(feedMemory(prefix + suffix, base));
+        }
+        stored.add(feedMemory(prefix + "newer", base.plusSeconds(10)));
+        stored.add(feedMemory(prefix + "older", base.minusSeconds(10)));
+        stored.forEach(jdbcRepository::save);
+
+        List<String> expected = stored.stream().map(MemoryRecord::id)
+                .sorted(java.util.Comparator.<String, Instant>comparing(
+                        id -> stored.stream().filter(m -> m.id().equals(id)).findFirst().get().capturedAt())
+                        .reversed()
+                        .thenComparing(java.util.Comparator.<String>reverseOrder()))
+                .toList();
+
+        // Walk the whole store in small batches; the memories of this test are one contiguous run of the feed.
+        List<String> walked = new java.util.ArrayList<>();
+        Instant afterAt = base.plusSeconds(11);
+        String afterId = "~";
+        for (int guard = 0; guard < 100; guard++) {
+            List<MemoryRecord> batch = jdbcRepository.findFeedBatch(afterAt, afterId, 3);
+            if (batch.isEmpty()) {
+                break;
+            }
+            batch.stream().map(MemoryRecord::id).filter(id -> id.startsWith(prefix)).forEach(walked::add);
+            MemoryRecord last = batch.get(batch.size() - 1);
+            afterAt = last.capturedAt();
+            afterId = last.id();
+        }
+
+        assertEquals(expected, walked);
+    }
+
+    @Test
+    void feedBatchAgreesWithTheInProcessImplementation() {
+        String prefix = "feedsame_" + UUID.randomUUID().toString().substring(0, 8) + "_";
+        Instant base = Instant.parse("2032-01-01T00:00:00Z");
+        for (int index = 0; index < 12; index++) {
+            jdbcRepository.save(feedMemory(prefix + (char) ('a' + index % 4) + index, base.plusSeconds(index / 3)));
+        }
+
+        List<String> fromDatabase = jdbcRepository.findFeedBatch(null, null, 5).stream().map(MemoryRecord::id).toList();
+        List<String> inProcess = MemoryFeedCursor.batch(jdbcRepository.findAll(), null, null, 5).stream()
+                .map(MemoryRecord::id).toList();
+
+        assertEquals(inProcess, fromDatabase);
+        assertEquals(5, fromDatabase.size());
+    }
+
+    @Test
+    void feedBatchLeavesOutMemoriesWithoutACaptureTime() {
+        String id = "feednull_" + UUID.randomUUID();
+        jdbcRepository.save(feedMemory(id, null));
+
+        assertFalse(jdbcRepository.findFeedBatch(null, null, 1_000).stream().anyMatch(m -> m.id().equals(id)));
+        assertNotNull(jdbcRepository.findById(id));
+    }
+
     @Test
     void theStoreFollowsTheActiveDatasource() {
         // The injected bean is a client proxy; saving through it must reach PostgreSQL, not process memory.

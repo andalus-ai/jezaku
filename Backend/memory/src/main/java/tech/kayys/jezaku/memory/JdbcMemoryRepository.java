@@ -144,6 +144,38 @@ public class JdbcMemoryRepository implements MemoryRepository {
     }
 
     @Override
+    public List<MemoryRecord> findFeedBatch(Instant afterCapturedAt, String afterId, int limit) {
+        // Served by memory_feed_order_idx. The id is compared bytewise ("C" collation) because the feed order is
+        // defined by String.compareTo in MemoryFeedCursor; a locale collation could order ids differently and
+        // make a cursor skip or repeat rows. A memory without a capture time has no place in the order.
+        boolean first = afterCapturedAt == null || afterId == null;
+        String sql = "SELECT " + MEMORY_COLUMNS + " FROM memory "
+                + "WHERE captured_at IS NOT NULL "
+                + (first ? "" : "AND (captured_at < ? OR (captured_at = ? AND id COLLATE \"C\" < ?)) ")
+                + "ORDER BY captured_at DESC, id COLLATE \"C\" DESC LIMIT ?";
+        try (Connection connection = dataSource.get().getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            int i = 1;
+            if (!first) {
+                Timestamp at = Timestamp.from(afterCapturedAt);
+                statement.setTimestamp(i++, at);
+                statement.setTimestamp(i++, at);
+                statement.setString(i++, afterId);
+            }
+            statement.setInt(i, limit);
+            try (ResultSet rows = statement.executeQuery()) {
+                List<MemoryRecord> result = new ArrayList<>();
+                while (rows.next()) {
+                    result.add(readMemory(rows));
+                }
+                return List.copyOf(result);
+            }
+        } catch (SQLException exception) {
+            throw failure("page the feed", exception);
+        }
+    }
+
+    @Override
     public List<MemoryRecord> findByOwner(String ownerId) {
         return query("list a user's memories", "WHERE owner_id = ?", statement -> statement.setString(1, ownerId));
     }
