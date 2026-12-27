@@ -361,3 +361,15 @@ SEN-58..59 are covered by deterministic contract tests. SEN-60..61 require nativ
 | SEN-65 | Lifecycle and delivery ordering | Rotate while samples are queued, pause/resume, detach/reattach Activity, and switch scenes. | Each sample retains the snapshot captured in its callback; no stale cached orientation is reused after lifecycle changes. |
 
 SEN-62..65 require Android/iOS builds and physical-device execution. The adapter code does not claim these hardware scenarios passed.
+
+
+## 19. Verified sensor-to-display mapping (S20)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-66 | Basis-vector fixture | For each exact device model, OS/provider version and supported orientation, inject or physically establish +X, +Y and +Z reference directions; record the expected mapped vectors. Repeat negative axes. | Every mapped basis vector and sign matches the documented fixture; only proper rotations are accepted. |
+| SEN-67 | Profile identity isolation | Attempt resolution with a different model, platform, native sensor frame, display ID and orientation adapter source. | Every mismatch returns no transform; no family-level or prefix-based fallback occurs. |
+| SEN-68 | Orientation lifecycle | Rotate, resize, switch display/scene, background/foreground and exercise unknown/transitional states while sampling. | Only a fresh, exact, known orientation mapping resolves; stale, future, unknown and unmapped orientations fail closed. |
+| SEN-69 | Output frame and invariance | Transform accelerometer/gyro samples and compare kind, unit, accuracy, wall-clock time, native timestamp and output frame ID. | Vector is mapped once; output frame is the declared display frame; all non-vector sample metadata is preserved. Camera alignment is not inferred. |
+
+SEN-66..69 require device-specific fixture records and physical-device execution. Synthetic tests cover contract matching and matrix behavior only; they do not establish any Android/iOS axis convention. No built-in production profile is approved by this slice.
