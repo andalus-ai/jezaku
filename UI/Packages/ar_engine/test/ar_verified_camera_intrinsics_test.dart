@@ -116,7 +116,8 @@ void main() {
     ), throwsArgumentError);
     expect(() => ARVerifiedCameraIntrinsics(
       platformId: 'android', deviceModelId: 'ExamplePhone-1',
-      cameraId: '0', lensId: 'back-wide-module-v1',
+      cameraId: '0', cameraFrameId: 'android.camera.back.wide',
+      lensId: 'back-wide-module-v1',
       calibrationMethod: 'rig', evidenceReference: 'fixture://test',
       calibratedAt: calibratedAt, validUntil: DateTime.utc(2027),
       imageGeometry: geometry, intrinsics: intrinsics,
