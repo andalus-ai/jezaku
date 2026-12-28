@@ -373,3 +373,15 @@ SEN-62..65 require Android/iOS builds and physical-device execution. The adapter
 | SEN-69 | Output frame and invariance | Transform accelerometer/gyro samples and compare kind, unit, accuracy, wall-clock time, native timestamp and output frame ID. | Vector is mapped once; output frame is the declared display frame; all non-vector sample metadata is preserved. Camera alignment is not inferred. |
 
 SEN-66..69 require device-specific fixture records and physical-device execution. Synthetic tests cover contract matching and matrix behavior only; they do not establish any Android/iOS axis convention. No built-in production profile is approved by this slice.
+
+ 
+## 20. Verified sensor-to-camera extrinsics (S21)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-70 | Camera/lens identity | On each supported device, enumerate physical camera modules and lens identities; calibrate each separately. Attempt to resolve using another camera ID, lens ID, device model and platform. | Only the exact calibrated camera/lens/device tuple resolves; every mismatch fails closed. |
+| SEN-71 | Extrinsic fixture | Use a documented rigid calibration rig with independently measured sensor-to-camera translation and rotation. Check positive and negative basis vectors and known points at multiple distances. | Direction vectors match rotation-only expectations; points match rotation plus metre-valued translation within the recorded fixture tolerance. |
+| SEN-72 | Calibration lifecycle | Test calibration timestamp in the future, age beyond configured maximum, validity deadline and device/camera module replacement. | Future, stale, expired or replaced hardware calibration never resolves. |
+| SEN-73 | Sample semantics | Transform accelerometer, gyroscope and magnetometer observations; separately transform known points. | Vector samples receive rotation only and preserve kind, units, accuracy and timestamps. Point transforms apply translation in metres. Display orientation metadata does not alter the camera extrinsic. |
+
+SEN-70..73 require a physical calibration rig, per-camera evidence records and device execution. Deterministic tests validate contract behavior only; no camera calibration accuracy or production hardware mapping is claimed.
