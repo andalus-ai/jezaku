@@ -366,3 +366,12 @@ Added `ARVerifiedSensorDisplayTransformProfile` and per-orientation mapping reco
 Resolution requires exact identity matches and a fresh, known, mapped display-orientation observation. No fallback from generic OS family, device family, raw display rotation, or similar model is performed. Applying a resolved transform labels the output with the target display-frame ID and preserves units, accuracy and timestamps. A missing or invalid match returns null rather than using an approximate transform.
 
 The profile records a caller's evidence reference; it is not a centrally audited device database and no production device mapping is included. Camera extrinsics and sensor-to-camera alignment remain separate. SEN-66..69 define the physical basis-vector and lifecycle validation needed before a profile can be enabled for a particular device configuration.
+
+ 
+## S21 — Verified sensor-to-camera extrinsics
+
+Added `ARVerifiedSensorCameraExtrinsics`, a separate device-specific contract for a rigid mapping from a native sensor frame to an exact camera/lens frame. It requires platform and exact device-model identity, native sensor-frame ID, camera ID, physical lens/module ID, calibration method, evidence reference, calibration timestamp, explicit validity deadline and an `ARSpatialTransform`. The transform's source/destination frame IDs must match the profile, and its quaternion must be finite and unit length.
+
+Resolution requires exact identity matches, finite sample values, a calibration timestamp that is not in the future, a calibration age within the caller's maximum, and a current validity window. No default or family-level camera mapping is selected. Vector observations use rotation only; point mapping applies both rotation and metre-valued translation.
+
+This is an extrinsics contract, not a camera calibration solver. Intrinsics, distortion, rolling shutter, optical/IMU time synchronization and production device profiles are not included. The evidence reference is an external caller-supplied record, not engine-audited proof. SEN-70..73 define physical validation before any profile is used in a live AR path.
