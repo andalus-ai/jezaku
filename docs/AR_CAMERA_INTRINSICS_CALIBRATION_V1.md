@@ -1,13 +1,13 @@
 # Camera intrinsics and lens-distortion contract (S22)
 
-S22 adds a provider-neutral contract for mapping camera-frame points into pixels for one exact camera, physical lens/module, device model, and image-processing geometry.
+S22 adds a provider-neutral contract for mapping points expressed in the exact calibrated camera coordinate frame into pixels for one exact camera, physical lens/module, device model, and image-processing geometry.
 
 ## Contract
 
 - `ARCameraIntrinsics` stores focal lengths and principal point in pixels, bound to exact processed-image dimensions.
 - `ARCameraLensDistortion` supports no distortion or Brown–Conrady radial (`k1,k2,k3`) and tangential (`p1,p2`) coefficients.
 - `ARCameraImageGeometry` records sensor dimensions, crop rectangle, output dimensions, and a caller-defined pipeline identity. Crop bounds and output dimensions are validated; scale factors are explicit.
-- `ARVerifiedCameraIntrinsics` binds the above to exact platform, device model, camera ID, lens ID, calibration method, evidence reference, calibration tool version, and validity interval.
+- `ARVerifiedCameraIntrinsics` binds the above to exact platform, device model, camera ID, camera coordinate-frame ID, lens ID, calibration method, evidence reference, calibration tool version, and validity interval.
 - Reprojection RMS and maximum error are recorded in pixels and gated against caller-supplied acceptance thresholds.
 - Resolution fails closed for camera/lens/model mismatch, any crop/scale/pipeline mismatch, future/stale/expired calibration, or excessive reprojection error.
 
