@@ -19,7 +19,7 @@ S23 defines a provider-neutral evidence pipeline around the S21 extrinsics and S
 
 ## Human review boundary
 
-A mathematically accepted report is validatedPendingHumanReview; it is not publishable by itself. ARCalibrationProfileReview binds an approved/rejected/pending decision to the profile evidence digest and capture session. canPublish requires an approved decision, reviewer identity/time, an accepted report for the same session, and review after validation.
+A mathematically accepted report is validatedPendingHumanReview; it is not publishable by itself. ARCalibrationValidationReport carries the caller-supplied profile evidence digest; ARCalibrationProfileReview must match that exact digest and capture session. canPublish requires an approved decision, reviewer identity/time, an accepted report for the same session and digest, and review after validation. The caller/backend must independently verify the digest against the retained profile artifact.
 
 This is a workflow contract, not an access-control system. The application/backend must authenticate reviewers, protect evidence, prevent digest substitution, audit decisions, and enforce publication authorization.
 
