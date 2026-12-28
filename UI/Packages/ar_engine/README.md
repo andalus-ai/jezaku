@@ -431,3 +431,8 @@ This contract does not implement camera intrinsics, distortion correction, rolli
 ## Camera calibration contracts (S21–S22)
 
 `ARVerifiedSensorCameraExtrinsics` binds sensor-to-camera rigid transforms to an exact device, camera, camera coordinate frame and lens. `ARVerifiedCameraIntrinsics` separately binds focal lengths, principal point and Brown–Conrady lens distortion to exact image dimensions and crop/scale pipeline provenance. Intrinsics resolution also checks calibration age, validity and caller-defined reprojection-error thresholds. These are calibration contracts and projection utilities, not calibration solvers or production device profiles. See [the S22 calibration contract](../../../docs/AR_CAMERA_INTRINSICS_CALIBRATION_V1.md).
+
+
+## Camera calibration capture and validation (S23)
+
+The engine exports `ARCalibrationCaptureSession`, `ARCalibrationFrameEvidence`, `ARCalibrationCapturePolicy`, `ARCalibrationFrameResidual`, `ARCalibrationValidationPolicy`, `ARCalibrationValidationReport` and `ARCalibrationProfileReview`. These provider-neutral contracts bind capture evidence to exact camera/image geometry, gate per-frame quality, validate solver-provided reprojection summaries and keep human approval separate from mathematical validation. They do not acquire images, detect targets, run a calibration solver, verify stored image digests or provide access control. See [S23 capture and validation](../../../docs/AR_CAMERA_CALIBRATION_CAPTURE_V1.md).

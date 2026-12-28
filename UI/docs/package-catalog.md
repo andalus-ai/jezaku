@@ -103,3 +103,8 @@ The `jezaku_ar` package exports `JejakuSpatialCaptureMetadata` for capture-time 
 ### S22 camera intrinsics and distortion
 
 `ar_engine` exports `ARCameraIntrinsics`, `ARCameraLensDistortion`, `ARCameraImageGeometry` and `ARVerifiedCameraIntrinsics` for exact camera/lens and processed-image geometry calibration contracts. These are separate from S21 extrinsics and do not implement a calibration solver. Physical validation is tracked in `docs/AR_CAMERA_INTRINSICS_CALIBRATION_V1.md`.
+
+
+### S23 camera calibration capture and validation
+
+`ar_engine` exports capture-session and frame-evidence provenance, caller-defined image quality gates, solver residual summaries, fail-closed aggregate validation and an explicit human-review decision contract. This does not implement capture adapters, target detection, solver execution, digest verification or publication authorization. See `docs/AR_CAMERA_CALIBRATION_CAPTURE_V1.md`.
