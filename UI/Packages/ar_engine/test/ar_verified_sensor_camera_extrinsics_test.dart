@@ -9,7 +9,7 @@ void main() {
     destinationFrame: ARCoordinateFrame('android.camera.back.wide'),
     pose: ARPose(
       position: const ARVector3(0.02, 0.03, 0.04),
-      rotation: ARQuaternion.axisAngle(ARVector3.forward, 1.5707963267948966),
+      rotation: ARQuaternion.axisAngle(ARVector3.back, 1.5707963267948966),
     ),
     observedAt: calibratedAt,
   );
