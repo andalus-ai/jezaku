@@ -146,6 +146,7 @@ class ARVerifiedCameraIntrinsics {
     required this.platformId,
     required this.deviceModelId,
     required this.cameraId,
+    required this.cameraFrameId,
     required this.lensId,
     required this.calibrationMethod,
     required this.evidenceReference,
@@ -157,7 +158,7 @@ class ARVerifiedCameraIntrinsics {
     required this.maxReprojectionErrorPixels,
     this.calibrationToolVersion,
   }) {
-    if ([platformId, deviceModelId, cameraId, lensId, calibrationMethod, evidenceReference]
+    if ([platformId, deviceModelId, cameraId, cameraFrameId, lensId, calibrationMethod, evidenceReference]
             .any((v) => v.trim().isEmpty) ||
         (calibrationToolVersion != null && calibrationToolVersion!.trim().isEmpty)) {
       throw ArgumentError('Camera intrinsics identity and evidence are required.');
@@ -176,6 +177,8 @@ class ARVerifiedCameraIntrinsics {
   final String platformId;
   final String deviceModelId;
   final String cameraId;
+  /// Coordinate frame in which the calibrated camera intrinsics are defined.
+  final String cameraFrameId;
   final String lensId;
   final String calibrationMethod;
   final String evidenceReference;
@@ -197,6 +200,7 @@ class ARVerifiedCameraIntrinsics {
     required String platformId,
     required String deviceModelId,
     required String cameraId,
+    required String cameraFrameId,
     required String lensId,
     required ARCameraImageGeometry imageGeometry,
     required DateTime now,
@@ -212,6 +216,7 @@ class ARVerifiedCameraIntrinsics {
         this.platformId != platformId ||
         this.deviceModelId != deviceModelId ||
         this.cameraId != cameraId ||
+        this.cameraFrameId != cameraFrameId ||
         this.lensId != lensId ||
         !this.imageGeometry.matches(imageGeometry) ||
         now.isBefore(calibratedAt) ||
