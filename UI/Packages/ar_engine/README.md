@@ -426,3 +426,8 @@ The transform uses the existing `ARSpatialTransform` contract: quaternion rotati
 Sensor observations are vectors (acceleration, angular velocity or magnetic field), so `transformObservationDirection` applies rotation only and preserves units, accuracy and timestamps. Translation is applied only by the explicit `transformPoint` API. This distinction prevents camera-origin translation from being incorrectly added to sensor vectors.
 
 This contract does not implement camera intrinsics, distortion correction, rolling-shutter timing, optical-to-IMU synchronization or a calibration solver. The evidence reference is caller supplied and not independently audited. No production device extrinsics are included; physical calibration and validation are required for each camera/lens configuration.
+
+
+## Camera calibration contracts (S21–S22)
+
+`ARVerifiedSensorCameraExtrinsics` binds sensor-to-camera rigid transforms to an exact device, camera and lens. `ARVerifiedCameraIntrinsics` separately binds focal lengths, principal point and Brown–Conrady lens distortion to exact image dimensions and crop/scale pipeline provenance. Intrinsics resolution also checks calibration age, validity and caller-defined reprojection-error thresholds. These are calibration contracts and projection utilities, not calibration solvers or production device profiles. See [the S22 calibration contract](../../../docs/AR_CAMERA_INTRINSICS_CALIBRATION_V1.md).
