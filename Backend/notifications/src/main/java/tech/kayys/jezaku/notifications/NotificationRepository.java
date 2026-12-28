@@ -11,6 +11,12 @@ interface NotificationRepository {
 
     List<NotificationRecord> findAllNotifications();
 
+    /** One user's notifications, in no particular order. */
+    List<NotificationRecord> findNotificationsByUserId(String userId);
+
+    /** The notification created for one messaging fan-out delivery, or null. */
+    NotificationRecord findNotificationBySourceDelivery(String source, String deliveryId);
+
     boolean deleteNotificationById(String notificationId);
 
     void saveDevice(DeviceRecord device);
@@ -18,6 +24,8 @@ interface NotificationRepository {
     DeviceRecord findDeviceById(String deviceId);
 
     List<DeviceRecord> findAllDevices();
+
+    List<DeviceRecord> findDevicesByUserId(String userId);
 
     void savePreferences(String userId, NotificationPreferences preferences);
 
