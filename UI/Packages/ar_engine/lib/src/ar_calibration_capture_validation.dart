@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'ar_verified_camera_intrinsics.dart';
 
 enum ARCalibrationCaptureState { collecting, completed, aborted }
 enum ARCalibrationFrameDisposition { accepted, rejected }
