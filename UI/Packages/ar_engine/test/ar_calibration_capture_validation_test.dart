@@ -114,6 +114,12 @@ void main() {
       reviewedAt: evaluated.add(const Duration(seconds: 1)),
     );
     expect(approved.canPublish(report), isTrue);
+    final wrongDigest = ARCalibrationProfileReview(
+      profileEvidenceDigest: 'c' * 64, validationSessionId: 'session-1',
+      decision: ARCalibrationReviewDecision.approved, reviewerId: 'reviewer-7',
+      reviewedAt: evaluated.add(const Duration(seconds: 1)),
+    );
+    expect(wrongDigest.canPublish(report), isFalse);
     final rejected = ARCalibrationProfileReview(
       profileEvidenceDigest: 'b' * 64, validationSessionId: 'session-1',
       decision: ARCalibrationReviewDecision.rejected, reviewerId: 'reviewer-7',
