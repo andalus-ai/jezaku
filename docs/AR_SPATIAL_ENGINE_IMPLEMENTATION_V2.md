@@ -375,3 +375,8 @@ Added `ARVerifiedSensorCameraExtrinsics`, a separate device-specific contract fo
 Resolution requires exact identity matches, finite sample values, a calibration timestamp that is not in the future, a calibration age within the caller's maximum, and a current validity window. No default or family-level camera mapping is selected. Vector observations use rotation only; point mapping applies both rotation and metre-valued translation.
 
 This is an extrinsics contract, not a camera calibration solver. Intrinsics, distortion, rolling shutter, optical/IMU time synchronization and production device profiles are not included. The evidence reference is an external caller-supplied record, not engine-audited proof. SEN-70..73 define physical validation before any profile is used in a live AR path.
+
+
+## S22 — verified camera intrinsics and lens distortion
+
+S22 adds `ARCameraIntrinsics`, `ARCameraLensDistortion`, `ARCameraImageGeometry` and `ARVerifiedCameraIntrinsics`. The contract binds pixel focal lengths/principal point and optional Brown–Conrady radial/tangential distortion to exact sensor dimensions, crop rectangle, output dimensions and caller-versioned image pipeline identity. Profile resolution requires exact platform/device/camera/lens/image-geometry matches, current calibration validity, maximum calibration age and caller-supplied RMS/maximum reprojection-error limits. Projection uses +X right, +Y down, +Z forward and rejects non-finite or behind-camera points. This is not a calibration solver; no target detection, coefficient estimation, production profile or physical accuracy is claimed. Intrinsics remain separate from S21 sensor-to-camera extrinsics. See `docs/AR_CAMERA_INTRINSICS_CALIBRATION_V1.md` and SEN-74..78.
