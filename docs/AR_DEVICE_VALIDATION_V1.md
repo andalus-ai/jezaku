@@ -398,3 +398,16 @@ SEN-70..73 require a physical calibration rig, per-camera evidence records and d
 | SEN-78 | Image pipeline changes | Change crop, rotation, resize, stabilization, binning or resampling implementation and pipeline ID. | A changed pipeline requires a separately verified profile; no implicit scaling/crop adaptation occurs. |
 
 SEN-74..78 require independently measured target-board fixtures, actual camera image pipelines and per-device physical validation. Unit tests cover contract validation and projection arithmetic only; no calibration solver or physical accuracy is claimed.
+
+
+## 22. Camera calibration capture and validation pipeline (S23)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-79 | Artifact integrity | Recompute SHA-256 from retained original image bytes; mutate, replace and remove evidence artifacts. | Stored digest matches source bytes; tampered/missing evidence is detected and cannot be approved. |
+| SEN-80 | Target detection | Capture known calibration targets under varied distance, tilt, lighting, blur, glare and partial occlusion. | Detected corner identities/counts match independently known target geometry; ambiguous detections are rejected. |
+| SEN-81 | Image quality metrics | Correlate target coverage, documented sharpness metric and saturation fraction with independently reviewed good/bad captures. | Policy thresholds separate unacceptable captures without silently changing metric versions. |
+| SEN-82 | Reprojection validation | Compare solver residuals and weighted aggregate RMS/max against independently measured target-board fixtures. | Residual evidence is complete and correctly associated with accepted frames; thresholds reject outliers and biased solutions. |
+| SEN-83 | Human approval lifecycle | Exercise pending, approved, rejected and revoked decisions; attempt publication with missing reviewer, wrong digest/session and stale validation. | Only authenticated, audited approval for the exact validated profile/session can publish; rejection/revocation blocks use. |
+
+SEN-79..83 require real image artifacts, a calibration solver, independent target-board measurements, authenticated review and backend enforcement. The S23 contract and unit tests do not claim these physical/security checks passed.
