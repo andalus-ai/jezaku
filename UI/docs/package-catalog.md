@@ -98,3 +98,8 @@ This audit did not run **dart format**, **flutter analyze**, **flutter test**, W
 ### S4 spatial capture metadata addition
 
 The `jezaku_ar` package exports `JejakuSpatialCaptureMetadata` for capture-time coordinate frame, uncertainty, altitude datum, heading reference and magnetic-declination provenance. Exact coordinates and altitude are excluded by default from serialized metadata; callers must explicitly opt in. This is a product-level capture contract, not a sensor acquisition or authorization API.
+
+
+### S22 camera intrinsics and distortion
+
+`ar_engine` exports `ARCameraIntrinsics`, `ARCameraLensDistortion`, `ARCameraImageGeometry` and `ARVerifiedCameraIntrinsics` for exact camera/lens and processed-image geometry calibration contracts. These are separate from S21 extrinsics and do not implement a calibration solver. Physical validation is tracked in `docs/AR_CAMERA_INTRINSICS_CALIBRATION_V1.md`.

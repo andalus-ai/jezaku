@@ -415,3 +415,19 @@ The snapshot is taken in the native sensor callback before event delivery is pos
 Resolve/apply is fail-closed: missing or mismatched identity, unknown/unmapped orientation, stale/future orientation metadata, or a frame mismatch returns no transform. The resulting observation is labelled with the target display frame while preserving sensor kind, units, accuracy, sample time and native monotonic timestamp.
 
 The profile is an explicit record of caller-supplied verification, not an engine-certified or automatically selected device database. Do not use a profile until its basis-vector fixture has been physically checked on that exact device/OS/provider/display configuration. Android generic landscape and raw rotation values are not enough to infer left/right. No camera extrinsics, screen-to-camera alignment, cross-device equivalence or production profile is supplied by this slice.
+
+ 
+## Verified sensor-to-camera extrinsics (S21)
+
+`ARVerifiedSensorCameraExtrinsics` represents a rigid transform from an exact native sensor frame to an exact camera frame. It is deliberately independent of display orientation and sensor-to-display profiles. The profile binds platform, exact device model, sensor-frame ID, camera ID, physical lens/module ID, calibration method, evidence reference, calibration time and an explicit validity deadline.
+
+The transform uses the existing `ARSpatialTransform` contract: quaternion rotation and metre-valued translation. Resolution fails closed for any identity mismatch, non-finite sample, future calibration, expired validity window or calibration older than the caller's maximum age. No default camera, lens, device family or transform is selected.
+
+Sensor observations are vectors (acceleration, angular velocity or magnetic field), so `transformObservationDirection` applies rotation only and preserves units, accuracy and timestamps. Translation is applied only by the explicit `transformPoint` API. This distinction prevents camera-origin translation from being incorrectly added to sensor vectors.
+
+This contract does not implement camera intrinsics, distortion correction, rolling-shutter timing, optical-to-IMU synchronization or a calibration solver. The evidence reference is caller supplied and not independently audited. No production device extrinsics are included; physical calibration and validation are required for each camera/lens configuration.
+
+
+## Camera calibration contracts (S21–S22)
+
+`ARVerifiedSensorCameraExtrinsics` binds sensor-to-camera rigid transforms to an exact device, camera, camera coordinate frame and lens. `ARVerifiedCameraIntrinsics` separately binds focal lengths, principal point and Brown–Conrady lens distortion to exact image dimensions and crop/scale pipeline provenance. Intrinsics resolution also checks calibration age, validity and caller-defined reprojection-error thresholds. These are calibration contracts and projection utilities, not calibration solvers or production device profiles. See [the S22 calibration contract](../../../docs/AR_CAMERA_INTRINSICS_CALIBRATION_V1.md).
