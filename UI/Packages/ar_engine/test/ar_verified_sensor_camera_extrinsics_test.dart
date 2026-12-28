@@ -9,7 +9,7 @@ void main() {
     destinationFrame: ARCoordinateFrame('android.camera.back.wide'),
     pose: ARPose(
       position: const ARVector3(0.02, 0.03, 0.04),
-      rotation: ARQuaternion.axisAngle(ARVector3.up, 1.5707963267948966),
+      rotation: ARQuaternion.axisAngle(ARVector3.forward, 1.5707963267948966),
     ),
     observedAt: calibratedAt,
   );
@@ -53,7 +53,7 @@ void main() {
     );
     expect(result, isNotNull);
     expect(result!.x.abs(), lessThan(1e-9));
-    expect((result.y + 1).abs(), lessThan(1e-9));
+    expect((result.y - 1).abs(), lessThan(1e-9));
     expect(result.z, closeTo(0, 1e-9));
     expect(result.coordinateFrameId, 'android.camera.back.wide');
     expect(result.unit, ARSensorObservationUnit.metresPerSecondSquared);
@@ -74,7 +74,7 @@ void main() {
     );
     expect(point, isNotNull);
     expect(point!.x, closeTo(0.02, 1e-9));
-    expect(point.y, closeTo(-0.97, 1e-9));
+    expect(point.y, closeTo(1.03, 1e-9));
     expect(point.z, closeTo(0.04, 1e-9));
   });
 
