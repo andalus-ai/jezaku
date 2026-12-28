@@ -149,6 +149,7 @@ class ARCalibrationValidationReport {
     required this.rmsReprojectionErrorPixels,
     required this.maximumReprojectionErrorPixels,
     required this.evaluatedAt, required this.sessionId,
+    required this.profileEvidenceDigest,
   });
   final bool isAccepted;
   final String reason;
@@ -158,12 +159,14 @@ class ARCalibrationValidationReport {
   final double? maximumReprojectionErrorPixels;
   final DateTime evaluatedAt;
   final String sessionId;
+  final String profileEvidenceDigest;
 
   static ARCalibrationValidationReport evaluate({
     required ARCalibrationCaptureSession session,
     required ARCalibrationCapturePolicy capturePolicy,
     required ARCalibrationValidationPolicy validationPolicy,
     required List<ARCalibrationFrameResidual> residuals,
+    required String profileEvidenceDigest,
     required DateTime calibratedAt,
     required DateTime evaluatedAt,
   }) {
@@ -176,7 +179,101 @@ class ARCalibrationValidationReport {
       acceptedFrameCount: acceptedCount, rejectedFrameCount: rejectedCount,
       rmsReprojectionErrorPixels: rms, maximumReprojectionErrorPixels: maximum,
       evaluatedAt: evaluatedAt, sessionId: session.sessionId,
+      profileEvidenceDigest: profileEvidenceDigest,
     );
+    if (!RegExp(r'^[a-fA-F0-9]{64}
+      return result(accepted: false, reason: 'invalidPolicy',
+          acceptedCount: 0, rejectedCount: session.frames.length);
+    }
+    if (session.state != ARCalibrationCaptureState.completed ||
+        session.completedAt == null) {
+      return result(accepted: false, reason: 'sessionNotCompleted',
+          acceptedCount: 0, rejectedCount: session.frames.length);
+    }
+    if (calibratedAt.isBefore(session.startedAt) ||
+        calibratedAt.isAfter(session.completedAt!) ||
+        evaluatedAt.isBefore(calibratedAt) ||
+        evaluatedAt.difference(calibratedAt) > validationPolicy.maximumCalibrationAge) {
+      return result(accepted: false, reason: 'calibrationTimeInvalid',
+          acceptedCount: 0, rejectedCount: session.frames.length);
+    }
+    final acceptedFrames = session.frames.where((f) =>
+      capturePolicy.assess(f) == ARCalibrationFrameDisposition.accepted).toList();
+    final rejectedCount = session.frames.length - acceptedFrames.length;
+    if (acceptedFrames.length < validationPolicy.minimumAcceptedFrames) {
+      return result(accepted: false, reason: 'insufficientAcceptedFrames',
+          acceptedCount: acceptedFrames.length, rejectedCount: rejectedCount);
+    }
+    final byId = <String, ARCalibrationFrameResidual>{};
+    for (final residual in residuals) {
+      if (!residual.isValid || byId.containsKey(residual.frameId)) {
+        return result(accepted: false, reason: 'invalidResidualEvidence',
+            acceptedCount: acceptedFrames.length, rejectedCount: rejectedCount);
+      }
+      byId[residual.frameId] = residual;
+    }
+    final acceptedIds = acceptedFrames.map((f) => f.frameId).toSet();
+    if (byId.length != acceptedIds.length || !byId.keys.toSet().containsAll(acceptedIds)) {
+      return result(accepted: false, reason: 'residualEvidenceIncomplete',
+          acceptedCount: acceptedFrames.length, rejectedCount: rejectedCount);
+    }
+    var weightedSquaredError = 0.0;
+    var totalSamples = 0;
+    var maximum = 0.0;
+    for (final residual in byId.values) {
+      weightedSquaredError += residual.sampleCount *
+          residual.rmsErrorPixels * residual.rmsErrorPixels;
+      totalSamples += residual.sampleCount;
+      if (residual.maximumErrorPixels > maximum) maximum = residual.maximumErrorPixels;
+    }
+    final rms = math.sqrt(weightedSquaredError / totalSamples);
+    if (rms > validationPolicy.maximumRmsReprojectionErrorPixels ||
+        maximum > validationPolicy.maximumPerPointReprojectionErrorPixels) {
+      return result(accepted: false, reason: 'reprojectionErrorExceeded',
+          acceptedCount: acceptedFrames.length, rejectedCount: rejectedCount,
+          rms: rms, maximum: maximum);
+    }
+    return result(accepted: true, reason: 'validatedPendingHumanReview',
+        acceptedCount: acceptedFrames.length, rejectedCount: rejectedCount,
+        rms: rms, maximum: maximum);
+  }
+}
+
+enum ARCalibrationReviewDecision { pending, approved, rejected }
+
+class ARCalibrationProfileReview {
+  ARCalibrationProfileReview({
+    required this.profileEvidenceDigest, required this.validationSessionId,
+    required this.decision, this.reviewerId, this.reviewedAt, this.notes,
+  }) {
+    if (!RegExp(r'^[a-fA-F0-9]{64}$').hasMatch(profileEvidenceDigest) ||
+        validationSessionId.trim().isEmpty ||
+        (reviewerId != null && reviewerId!.trim().isEmpty) ||
+        (notes != null && notes!.trim().isEmpty) ||
+        (decision == ARCalibrationReviewDecision.pending &&
+            (reviewerId != null || reviewedAt != null)) ||
+        (decision != ARCalibrationReviewDecision.pending &&
+            (reviewerId == null || reviewedAt == null))) {
+      throw ArgumentError('Calibration review decision/evidence is invalid.');
+    }
+  }
+  final String profileEvidenceDigest;
+  final String validationSessionId;
+  final ARCalibrationReviewDecision decision;
+  final String? reviewerId;
+  final DateTime? reviewedAt;
+  final String? notes;
+  bool canPublish(ARCalibrationValidationReport report) =>
+      decision == ARCalibrationReviewDecision.approved &&
+      reviewerId != null && reviewedAt != null && report.isAccepted &&
+      report.sessionId == validationSessionId &&
+      report.profileEvidenceDigest == profileEvidenceDigest &&
+      !reviewedAt!.isBefore(report.evaluatedAt);
+}
+).hasMatch(profileEvidenceDigest)) {
+      return result(accepted: false, reason: 'invalidProfileEvidenceDigest',
+          acceptedCount: 0, rejectedCount: session.frames.length);
+    }
     if (!capturePolicy.isValid || !validationPolicy.isValid) {
       return result(accepted: false, reason: 'invalidPolicy',
           acceptedCount: 0, rejectedCount: session.frames.length);
