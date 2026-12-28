@@ -1,9 +1,12 @@
 package tech.kayys.jezaku.profile;
 
 import io.smallrye.mutiny.Uni;
+import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import tech.kayys.jezaku.profile.ProfileDtos.ParentalControls;
 import tech.kayys.jezaku.profile.ProfileDtos.PrivacySettings;
 import tech.kayys.jezaku.profile.ProfileDtos.ProfileResponse;
@@ -12,12 +15,10 @@ import tech.kayys.jezaku.profile.ProfileDtos.ProfileSummary;
 import tech.kayys.jezaku.profile.ProfileDtos.ProfileUpsertRequest;
 
 import java.time.Instant;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static tech.kayys.jezaku.taxonomy.JezakuChoices.AGE_BANDS;
 import static tech.kayys.jezaku.validation.TextParams.normalizeUniqueStrings;
@@ -30,10 +31,25 @@ import static tech.kayys.jezaku.validation.TimeParams.normalizeQuietHour;
 public class ProfileService {
     private static final Set<String> LOCATION_SHARING = Set.of("precise", "approximate", "off");
 
-    private final Map<String, ProfileRecord> profiles = new ConcurrentHashMap<>();
+    @Inject
+    ProfileRepository repository;
 
-    public ProfileService() {
-        seed();
+    /**
+     * Demo profiles are loaded unless {@code jezaku.profile.seed-demo-data} says otherwise. When it is not set they
+     * go only into the in-memory store: a real database must not receive demo accounts (one of them a teen account
+     * with a guardian) on every start.
+     */
+    @ConfigProperty(name = "jezaku.profile.seed-demo-data")
+    Optional<Boolean> seedDemoData;
+
+    @ConfigProperty(name = "quarkus.datasource.active", defaultValue = "false")
+    boolean databaseActive;
+
+    @PostConstruct
+    void initialize() {
+        if (seedDemoData.orElse(!databaseActive)) {
+            seed();
+        }
     }
 
     public Uni<ProfileResponse> get(String userId) {
@@ -47,7 +63,7 @@ public class ProfileService {
                 throw new BadRequestException("Request body is required");
             }
             Instant now = Instant.now();
-            ProfileRecord existing = profiles.get(normalizedUserId);
+            ProfileRecord existing = repository.findById(normalizedUserId);
             ProfileRecord updated = new ProfileRecord(
                     normalizedUserId,
                     optionalTrim(request.displayName(), existing == null ? "Jezaku User" : existing.displayName()),
@@ -60,7 +76,7 @@ public class ProfileService {
                     normalizeParentalControls(request.parentalControls(), existing == null ? defaultParentalControls() : existing.parentalControls()),
                     existing == null ? now : existing.createdAt(),
                     now);
-            profiles.put(normalizedUserId, updated);
+            repository.save(updated);
             return toResponse(updated);
         });
     }
@@ -69,7 +85,7 @@ public class ProfileService {
         return Uni.createFrom().item(() -> {
             ProfileRecord existing = requireProfile(userId);
             ProfileRecord updated = existing.withPrivacy(normalizePrivacy(request, existing.privacy()), Instant.now());
-            profiles.put(existing.userId(), updated);
+            repository.save(updated);
             return updated.privacy();
         });
     }
@@ -83,7 +99,7 @@ public class ProfileService {
             ProfileRecord existing = requireProfile(userId);
             ParentalControls controls = normalizeParentalControls(request, existing.parentalControls());
             ProfileRecord updated = existing.withParentalControls(controls, Instant.now());
-            profiles.put(existing.userId(), updated);
+            repository.save(updated);
             return controls;
         });
     }
@@ -91,7 +107,7 @@ public class ProfileService {
     /** The stored controls, or {@code null} when the profile does not exist yet (never throws). */
     public Uni<ParentalControls> existingParentalControls(String userId) {
         return Uni.createFrom().item(() -> {
-            ProfileRecord existing = profiles.get(optionalTrim(userId, ""));
+            ProfileRecord existing = repository.findById(optionalTrim(userId, ""));
             return existing == null ? null : existing.parentalControls();
         });
     }
@@ -106,10 +122,7 @@ public class ProfileService {
             if (normalizedQuery.length() < 2) {
                 throw new BadRequestException("query must contain at least 2 characters");
             }
-            List<ProfileSummary> results = profiles.values().stream()
-                    .filter(profile -> profile.privacy().allowNearbyDiscovery())
-                    .filter(profile -> matches(profile, normalizedQuery))
-                    .sorted(Comparator.comparing(ProfileRecord::displayName))
+            List<ProfileSummary> results = repository.searchDiscoverable(normalizedQuery).stream()
                     .map(this::toSummary)
                     .toList();
             return new ProfileSearchResponse(normalizedQuery, results.size(), results);
@@ -118,7 +131,7 @@ public class ProfileService {
 
     private void seed() {
         Instant now = Instant.now();
-        profiles.put("user_current", new ProfileRecord(
+        repository.save(new ProfileRecord(
                 "user_current",
                 "Alya Pathmaker",
                 "alya",
@@ -130,7 +143,7 @@ public class ProfileService {
                 defaultParentalControls(),
                 now.minusSeconds(3_600),
                 now.minusSeconds(600)));
-        profiles.put("user_rooftop", new ProfileRecord(
+        repository.save(new ProfileRecord(
                 "user_rooftop",
                 "Rafi Rooftop",
                 "rafi.rooftop",
@@ -142,7 +155,7 @@ public class ProfileService {
                 defaultParentalControls(),
                 now.minusSeconds(3_000),
                 now.minusSeconds(500)));
-        profiles.put("teen_explorer", new ProfileRecord(
+        repository.save(new ProfileRecord(
                 "teen_explorer",
                 "Nara Explorer",
                 "nara",
@@ -158,7 +171,7 @@ public class ProfileService {
 
     private ProfileRecord requireProfile(String userId) {
         String normalizedUserId = requireText(userId, "userId");
-        ProfileRecord profile = profiles.get(normalizedUserId);
+        ProfileRecord profile = repository.findById(normalizedUserId);
         if (profile == null) {
             throw new NotFoundException("Profile not found: " + normalizedUserId);
         }
@@ -188,12 +201,6 @@ public class ProfileService {
                 profile.avatarUrl(),
                 profile.ageBand(),
                 profile.privacy().allowNearbyDiscovery());
-    }
-
-    private boolean matches(ProfileRecord profile, String query) {
-        return profile.displayName().toLowerCase(Locale.ROOT).contains(query)
-                || profile.handle().toLowerCase(Locale.ROOT).contains(query)
-                || profile.interests().stream().anyMatch(interest -> interest.toLowerCase(Locale.ROOT).contains(query));
     }
 
     private PrivacySettings normalizePrivacy(PrivacySettings request, PrivacySettings fallback) {
@@ -273,28 +280,5 @@ public class ProfileService {
 
     private double round(double value) {
         return Math.round(value * 100.0) / 100.0;
-    }
-
-    private record ProfileRecord(
-            String userId,
-            String displayName,
-            String handle,
-            String bio,
-            String avatarUrl,
-            String ageBand,
-            List<String> interests,
-            PrivacySettings privacy,
-            ParentalControls parentalControls,
-            Instant createdAt,
-            Instant updatedAt) {
-        ProfileRecord withPrivacy(PrivacySettings privacy, Instant updatedAt) {
-            return new ProfileRecord(userId, displayName, handle, bio, avatarUrl, ageBand, interests, privacy,
-                    parentalControls, createdAt, updatedAt);
-        }
-
-        ProfileRecord withParentalControls(ParentalControls controls, Instant updatedAt) {
-            return new ProfileRecord(userId, displayName, handle, bio, avatarUrl, ageBand, interests, privacy,
-                    controls, createdAt, updatedAt);
-        }
     }
 }

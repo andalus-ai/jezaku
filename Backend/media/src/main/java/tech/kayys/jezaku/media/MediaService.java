@@ -55,6 +55,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
@@ -174,7 +175,11 @@ public class MediaService {
             @ConfigProperty(
                     name = "jezaku.media.memory-sync.request-timeout-seconds",
                     defaultValue = "5")
-                    int memorySnapshotSyncTimeoutSeconds) {
+                    int memorySnapshotSyncTimeoutSeconds,
+            // Demo media is loaded unless jezaku.media.seed-demo-data says otherwise. When it is not set the demo
+            // media goes only into the in-memory store: a real database must not receive demo rows on every start.
+            @ConfigProperty(name = "jezaku.media.seed-demo-data") Optional<Boolean> seedDemoData,
+            @ConfigProperty(name = "quarkus.datasource.active", defaultValue = "false") boolean databaseActive) {
         this.repository = repository;
         this.syncOpsStore = syncOpsStore;
         this.storageSigner = storageSigner;
@@ -182,7 +187,9 @@ public class MediaService {
         this.memorySnapshotSyncClient = memorySnapshotSyncClient;
         this.memorySnapshotSyncTimeoutSeconds = normalizeMemorySnapshotSyncTimeoutSeconds(
                 memorySnapshotSyncTimeoutSeconds);
-        seed();
+        if (seedDemoData.orElse(!databaseActive)) {
+            seed();
+        }
     }
 
     public Uni<UploadResponse> createUpload(UploadCreateRequest request) {

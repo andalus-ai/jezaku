@@ -4,6 +4,7 @@ import io.smallrye.mutiny.Uni;
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
 import tech.kayys.jezaku.notifications.NotificationDtos.DeviceRegistrationRequest;
@@ -26,6 +27,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.Optional;
 import java.util.UUID;
 
 import static tech.kayys.jezaku.taxonomy.JezakuChoices.PLATFORMS;
@@ -56,9 +58,22 @@ public class NotificationService {
     @Inject
     NotificationRepository repository;
 
+    /**
+     * Demo notifications and the demo device are loaded unless {@code jezaku.notifications.seed-demo-data} says
+     * otherwise. When it is not set they go only into the in-memory store: a real database must not receive demo
+     * rows on every start.
+     */
+    @ConfigProperty(name = "jezaku.notifications.seed-demo-data")
+    Optional<Boolean> seedDemoData;
+
+    @ConfigProperty(name = "quarkus.datasource.active", defaultValue = "false")
+    boolean databaseActive;
+
     @PostConstruct
     void initialize() {
-        seed();
+        if (seedDemoData.orElse(!databaseActive)) {
+            seed();
+        }
     }
 
     public Uni<NotificationResponse> create(NotificationCreateRequest request) {
@@ -108,8 +123,7 @@ public class NotificationService {
             String normalizedUserId = requireText(userId, "userId");
             List<String> ids = request == null ? List.of() : request.notificationIds();
             Instant now = Instant.now();
-            repository.findAllNotifications().stream()
-                    .filter(notification -> notification.userId().equals(normalizedUserId))
+            repository.findNotificationsByUserId(normalizedUserId).stream()
                     .filter(notification -> ids == null || ids.isEmpty() || ids.contains(notification.id()))
                     .forEach(notification -> repository.saveNotification(notification.markRead(now)));
             return buildInbox(normalizedUserId, false, 50);
@@ -177,8 +191,7 @@ public class NotificationService {
             String pushToken = requireText(request.pushToken(), "pushToken");
             String platform = normalizePlatform(request.platform());
             Instant now = Instant.now();
-            DeviceRecord existing = repository.findAllDevices().stream()
-                    .filter(device -> device.userId().equals(userId))
+            DeviceRecord existing = repository.findDevicesByUserId(userId).stream()
                     .filter(device -> device.pushToken().equals(pushToken))
                     .findFirst()
                     .orElse(null);
@@ -201,8 +214,7 @@ public class NotificationService {
     public Uni<List<DeviceRegistrationResponse>> devices(String userId) {
         return Uni.createFrom().item(() -> {
             String normalizedUserId = requireText(userId, "userId");
-            return repository.findAllDevices().stream()
-                    .filter(device -> device.userId().equals(normalizedUserId))
+            return repository.findDevicesByUserId(normalizedUserId).stream()
                     .sorted(Comparator.comparing(DeviceRecord::updatedAt).reversed())
                     .map(this::toResponse)
                     .toList();
@@ -300,8 +312,7 @@ public class NotificationService {
     }
 
     private boolean hasEnabledDevice(String userId) {
-        return repository.findAllDevices().stream()
-                .anyMatch(device -> device.userId().equals(userId) && device.enabled());
+        return repository.findDevicesByUserId(userId).stream().anyMatch(DeviceRecord::enabled);
     }
 
     private boolean isExpired(NotificationRecord notification) {
@@ -309,8 +320,7 @@ public class NotificationService {
     }
 
     private NotificationInboxResponse buildInbox(String userId, boolean onlyUnread, int max) {
-        List<NotificationRecord> userNotifications = repository.findAllNotifications().stream()
-                .filter(notification -> notification.userId().equals(userId))
+        List<NotificationRecord> userNotifications = repository.findNotificationsByUserId(userId).stream()
                 .filter(notification -> !isExpired(notification))
                 .filter(notification -> !notification.muted() || "critical".equals(notification.severity()))
                 .toList();
@@ -455,11 +465,7 @@ public class NotificationService {
     }
 
     private NotificationRecord findBySourceDeliveryId(String deliveryId) {
-        return repository.findAllNotifications().stream()
-                .filter(notification -> SOURCE_MESSAGING_FANOUT.equals(notification.metadata().get("source")))
-                .filter(notification -> deliveryId.equals(notification.metadata().get("sourceDeliveryId")))
-                .findFirst()
-                .orElse(null);
+        return repository.findNotificationBySourceDelivery(SOURCE_MESSAGING_FANOUT, deliveryId);
     }
 
     private String titleForMessagingEvent(String eventType) {

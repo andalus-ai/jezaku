@@ -24,7 +24,7 @@ ar_engine_testkit --> ar_engine
 
 | Package | Verified responsibility | Main exported API | Test files |
 |---|---|---|---:|
-| [ar_engine README](../Packages/ar_engine/README.md) | Generic Flutter AR session/platform contract, scene graph, spatial primitives, native sensor availability diagnostics, and capture orchestration | **ARController**, **ARWidget**, **ARSessionConfig**, **ARCapabilities**, **ARSceneManager**, **ARNode**, **ARDeviceSensorDiagnostics**, **ARStationaryAssessment**, **ARGyroscopeCalibrationLifecycle**, **AROrientationQualityAssessment**, geospatial/cloud/recording/diagnostic types | 32 |
+| [ar_engine README](../Packages/ar_engine/README.md) | Generic Flutter AR session/platform contract, scene graph, spatial primitives, native sensor availability diagnostics, and capture orchestration | **ARController**, **ARWidget**, **ARSessionConfig**, **ARCapabilities**, **ARSceneManager**, **ARNode**, **ARDeviceSensorDiagnostics**, **ARSensorCoordinateTransform**, **ARVerifiedSensorDisplayTransformProfile**, **ARStationaryAssessment**, **ARGyroscopeCalibrationLifecycle**, **AROrientationQualityAssessment**, geospatial/cloud/recording/diagnostic types | 32 |
 | [ar_engine README](../Packages/ar_engine/README.md) | Generic Flutter AR session/platform contract, scene graph, spatial primitives, native sensor availability diagnostics, and capture orchestration | **ARController**, **ARWidget**, **ARSessionConfig**, **ARCapabilities**, **ARSceneManager**, **ARNode**, **ARDeviceSensorDiagnostics**, **ARStationaryAssessment**, **ARGyroscopeCalibrationLifecycle**, **ARCalibratedOrientationPipeline**, geospatial/cloud/recording/diagnostic types | 32 |
 | [ar_engine_testkit README](../Packages/ar_engine_testkit/README.md) | In-memory platform fake and install/restore harness for tests | **TestArEnginePlatform**, **ArEngineTestHarness**, **testCamera()** | 1 |
 | [ar_model_cache README](../Packages/ar_model_cache/README.md) | Local/network model asset staging, cache freshness, metadata, integrity inspection/repair and retention | **ARModelAssetCache**, fetcher contracts, cache results/status, freshness/prune/integrity types | 1 |
@@ -98,3 +98,8 @@ This audit did not run **dart format**, **flutter analyze**, **flutter test**, W
 ### S4 spatial capture metadata addition
 
 The `jezaku_ar` package exports `JejakuSpatialCaptureMetadata` for capture-time coordinate frame, uncertainty, altitude datum, heading reference and magnetic-declination provenance. Exact coordinates and altitude are excluded by default from serialized metadata; callers must explicitly opt in. This is a product-level capture contract, not a sensor acquisition or authorization API.
+
+
+### S22 camera intrinsics and distortion
+
+`ar_engine` exports `ARCameraIntrinsics`, `ARCameraLensDistortion`, `ARCameraImageGeometry` and `ARVerifiedCameraIntrinsics` for exact camera/lens and processed-image geometry calibration contracts. These are separate from S21 extrinsics and do not implement a calibration solver. Physical validation is tracked in `docs/AR_CAMERA_INTRINSICS_CALIBRATION_V1.md`.
