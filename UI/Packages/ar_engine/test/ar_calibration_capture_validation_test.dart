@@ -55,6 +55,7 @@ void main() {
     return ARCalibrationValidationReport.evaluate(
       session: s, capturePolicy: capturePolicy, validationPolicy: validationPolicy,
       residuals: errors ?? residuals(s.frames),
+      profileEvidenceDigest: 'b' * 64,
       calibratedAt: calibrationTime ?? calibrated, evaluatedAt: evaluated,
     );
   }
