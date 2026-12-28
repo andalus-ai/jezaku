@@ -349,3 +349,65 @@ SEN-45..49 are physical acceptance tests. The deterministic unit tests verify li
 | SEN-61 | Axis mapping isolation | Compare raw native sensor vectors before and after display rotation. | Sensor-frame values remain unmodified; any later display-frame mapping requires a separately documented and physically verified transform. |
 
 SEN-58..59 are covered by deterministic contract tests. SEN-60..61 require native adapter implementation and physical-device validation; this slice does not claim those checks passed.
+
+
+## 18. Native display orientation association (S19)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-62 | Android orientation snapshot | Rotate a device through supported orientations while streaming sensors; record resource orientation, raw Display.rotation and display ID. | Every sample includes callback-time metadata; unavailable Activity/configuration is unknown; no left/right inference is made from raw rotation alone. |
+| SEN-63 | iOS scene orientation | Rotate a device and exercise foreground/background and multi-scene states while streaming Core Motion. | A unique foreground-active scene reports its interface orientation; ambiguous/no active scene reports unknown. |
+| SEN-64 | Sensor-vector invariance | Compare native sensor vectors and timestamps across display rotations. | Values, units, coordinateFrameId and native timestamps remain unchanged; only nested display metadata varies. |
+| SEN-65 | Lifecycle and delivery ordering | Rotate while samples are queued, pause/resume, detach/reattach Activity, and switch scenes. | Each sample retains the snapshot captured in its callback; no stale cached orientation is reused after lifecycle changes. |
+
+SEN-62..65 require Android/iOS builds and physical-device execution. The adapter code does not claim these hardware scenarios passed.
+
+
+## 19. Verified sensor-to-display mapping (S20)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-66 | Basis-vector fixture | For each exact device model, OS/provider version and supported orientation, inject or physically establish +X, +Y and +Z reference directions; record the expected mapped vectors. Repeat negative axes. | Every mapped basis vector and sign matches the documented fixture; only proper rotations are accepted. |
+| SEN-67 | Profile identity isolation | Attempt resolution with a different model, platform, native sensor frame, display ID and orientation adapter source. | Every mismatch returns no transform; no family-level or prefix-based fallback occurs. |
+| SEN-68 | Orientation lifecycle | Rotate, resize, switch display/scene, background/foreground and exercise unknown/transitional states while sampling. | Only a fresh, exact, known orientation mapping resolves; stale, future, unknown and unmapped orientations fail closed. |
+| SEN-69 | Output frame and invariance | Transform accelerometer/gyro samples and compare kind, unit, accuracy, wall-clock time, native timestamp and output frame ID. | Vector is mapped once; output frame is the declared display frame; all non-vector sample metadata is preserved. Camera alignment is not inferred. |
+
+SEN-66..69 require device-specific fixture records and physical-device execution. Synthetic tests cover contract matching and matrix behavior only; they do not establish any Android/iOS axis convention. No built-in production profile is approved by this slice.
+
+ 
+## 20. Verified sensor-to-camera extrinsics (S21)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-70 | Camera/lens identity | On each supported device, enumerate physical camera modules and lens identities; calibrate each separately. Attempt to resolve using another camera ID, lens ID, device model and platform. | Only the exact calibrated camera/lens/device tuple resolves; every mismatch fails closed. |
+| SEN-71 | Extrinsic fixture | Use a documented rigid calibration rig with independently measured sensor-to-camera translation and rotation. Check positive and negative basis vectors and known points at multiple distances. | Direction vectors match rotation-only expectations; points match rotation plus metre-valued translation within the recorded fixture tolerance. |
+| SEN-72 | Calibration lifecycle | Test calibration timestamp in the future, age beyond configured maximum, validity deadline and device/camera module replacement. | Future, stale, expired or replaced hardware calibration never resolves. |
+| SEN-73 | Sample semantics | Transform accelerometer, gyroscope and magnetometer observations; separately transform known points. | Vector samples receive rotation only and preserve kind, units, accuracy and timestamps. Point transforms apply translation in metres. Display orientation metadata does not alter the camera extrinsic. |
+
+SEN-70..73 require a physical calibration rig, per-camera evidence records and device execution. Deterministic tests validate contract behavior only; no camera calibration accuracy or production hardware mapping is claimed.
+
+
+## 21. Verified camera intrinsics and lens distortion (S22)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-74 | Image geometry binding | Calibrate using a known sensor size, crop, output size and versioned image pipeline; vary each independently at resolve time. | Only the exact sensor/crop/output/pipeline tuple resolves. |
+| SEN-75 | Projection fixture | Project independently surveyed 3D target points through pinhole and Brown–Conrady fixtures; compare against measured image pixels. | Pixel residuals meet the documented fixture tolerance; behind-camera and non-finite points are rejected. |
+| SEN-76 | Calibration lifecycle and quality | Exercise future, stale, expired profiles and RMS/maximum reprojection errors above caller thresholds. | Every invalid lifecycle or quality case fails closed. |
+| SEN-77 | Camera/lens isolation | Repeat calibration and resolution across physical camera modules and device models. | No profile is reused across a different device, camera ID or lens/module ID. |
+| SEN-78 | Image pipeline changes | Change crop, rotation, resize, stabilization, binning or resampling implementation and pipeline ID. | A changed pipeline requires a separately verified profile; no implicit scaling/crop adaptation occurs. |
+
+SEN-74..78 require independently measured target-board fixtures, actual camera image pipelines and per-device physical validation. Unit tests cover contract validation and projection arithmetic only; no calibration solver or physical accuracy is claimed.
+
+
+## 22. Camera calibration capture and validation pipeline (S23)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-79 | Artifact integrity | Recompute SHA-256 from retained original image bytes; mutate, replace and remove evidence artifacts. | Stored digest matches source bytes; tampered/missing evidence is detected and cannot be approved. |
+| SEN-80 | Target detection | Capture known calibration targets under varied distance, tilt, lighting, blur, glare and partial occlusion. | Detected corner identities/counts match independently known target geometry; ambiguous detections are rejected. |
+| SEN-81 | Image quality metrics | Correlate target coverage, documented sharpness metric and saturation fraction with independently reviewed good/bad captures. | Policy thresholds separate unacceptable captures without silently changing metric versions. |
+| SEN-82 | Reprojection validation | Compare solver residuals and weighted aggregate RMS/max against independently measured target-board fixtures. | Residual evidence is complete and correctly associated with accepted frames; thresholds reject outliers and biased solutions. |
+| SEN-83 | Human approval lifecycle | Exercise pending, approved, rejected and revoked decisions; attempt publication with missing reviewer, wrong digest/session and stale validation. | Only authenticated, audited approval for the exact validated profile/session can publish; rejection/revocation blocks use. |
+
+SEN-79..83 require real image artifacts, a calibration solver, independent target-board measurements, authenticated review and backend enforcement. The S23 contract and unit tests do not claim these physical/security checks passed.

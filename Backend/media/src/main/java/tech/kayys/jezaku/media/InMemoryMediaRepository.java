@@ -1,6 +1,7 @@
 package tech.kayys.jezaku.media;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Typed;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -11,6 +12,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
 
 @ApplicationScoped
+@Typed(InMemoryMediaRepository.class)
 public class InMemoryMediaRepository implements MediaRepository, MediaMemorySnapshotSyncOpsStore {
     private final Map<String, UploadRecord> uploads = new ConcurrentHashMap<>();
     private final Map<String, MediaRecord> media = new ConcurrentHashMap<>();

@@ -1,6 +1,7 @@
 package tech.kayys.jezaku.notifications;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Typed;
 import tech.kayys.jezaku.notifications.NotificationDtos.NotificationPreferences;
 
 import java.util.ArrayList;
@@ -9,6 +10,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 @ApplicationScoped
+@Typed(InMemoryNotificationRepository.class)
 public class InMemoryNotificationRepository implements NotificationRepository {
     private final Map<String, NotificationRecord> notifications = new ConcurrentHashMap<>();
     private final Map<String, DeviceRecord> devices = new ConcurrentHashMap<>();
@@ -31,6 +33,21 @@ public class InMemoryNotificationRepository implements NotificationRepository {
     }
 
     @Override
+    public List<NotificationRecord> findNotificationsByUserId(String userId) {
+        return notifications.values().stream().filter(n -> n.userId().equals(userId)).toList();
+    }
+
+    @Override
+    public NotificationRecord findNotificationBySourceDelivery(String source, String deliveryId) {
+        return notifications.values().stream()
+                .filter(n -> n.metadata() != null)
+                .filter(n -> source.equals(n.metadata().get("source")))
+                .filter(n -> deliveryId.equals(n.metadata().get("sourceDeliveryId")))
+                .findFirst()
+                .orElse(null);
+    }
+
+    @Override
     public boolean deleteNotificationById(String notificationId) {
         return notifications.remove(notificationId) != null;
     }
@@ -48,6 +65,11 @@ public class InMemoryNotificationRepository implements NotificationRepository {
     @Override
     public List<DeviceRecord> findAllDevices() {
         return List.copyOf(devices.values());
+    }
+
+    @Override
+    public List<DeviceRecord> findDevicesByUserId(String userId) {
+        return devices.values().stream().filter(d -> d.userId().equals(userId)).toList();
     }
 
     @Override

@@ -3,6 +3,7 @@ enum ARDisplayOrientation {
   unknown,
   portrait,
   portraitUpsideDown,
+  landscape,
   landscapeLeft,
   landscapeRight,
 }
@@ -18,6 +19,7 @@ class ARDisplayOrientationObservation {
     required this.observedAt,
     required this.source,
     this.displayId,
+    this.platformValue,
   });
 
   final ARDisplayOrientation orientation;
@@ -28,6 +30,9 @@ class ARDisplayOrientationObservation {
 
   /// Optional platform-scoped display identity; never assumed portable.
   final String? displayId;
+
+  /// Raw platform enum/value, retained for diagnostics without normalization.
+  final String? platformValue;
 
   bool get hasKnownOrientation => orientation != ARDisplayOrientation.unknown;
 
@@ -44,6 +49,7 @@ class ARDisplayOrientationObservation {
         'observedAtEpochMillis': observedAt.toUtc().millisecondsSinceEpoch,
         'source': source,
         if (displayId != null) 'displayId': displayId,
+        if (platformValue != null) 'platformValue': platformValue,
       };
 
   static ARDisplayOrientationObservation? fromMap(
@@ -64,6 +70,7 @@ class ARDisplayOrientationObservation {
     );
     if (orientation.isEmpty) return null;
     final rawDisplayId = map['displayId'];
+    final rawPlatformValue = map['platformValue'];
     return ARDisplayOrientationObservation(
       orientation: orientation.first,
       observedAt: DateTime.fromMillisecondsSinceEpoch(
@@ -73,6 +80,9 @@ class ARDisplayOrientationObservation {
       source: rawSource,
       displayId: rawDisplayId is String && rawDisplayId.trim().isNotEmpty
           ? rawDisplayId
+          : null,
+      platformValue: rawPlatformValue is String && rawPlatformValue.trim().isNotEmpty
+          ? rawPlatformValue
           : null,
     );
   }

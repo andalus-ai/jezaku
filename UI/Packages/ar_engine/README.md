@@ -396,6 +396,43 @@ This is still a short-term zero-rate bias correction, not full IMU calibration: 
 
 ## Display orientation provenance (S18)
 
-`ARDisplayOrientationObservation` represents a timestamped platform-reported display orientation (`portrait`, `portraitUpsideDown`, `landscapeLeft`, `landscapeRight`, or `unknown`) with adapter source and optional display identity. Its freshness check rejects future-dated and stale observations.
+`ARDisplayOrientationObservation` represents a timestamped platform-reported display orientation (`portrait`, `portraitUpsideDown`, generic `landscape`, `landscapeLeft`, `landscapeRight`, or `unknown`) with adapter source and optional display identity. Its freshness check rejects future-dated and stale observations.
 
 This is metadata only. It is not part of the sensor's native coordinate-frame identity, does not rotate sensor vectors, and does not establish sensor-to-display or sensor-to-camera alignment. The core package intentionally ships no guessed Android/iOS mapping. Native adapters and any derived transform remain deferred until platform lifecycle semantics and device-specific axis conventions are verified.
+
+
+### Native display orientation association (S19)
+
+Native Android and iOS sensor callbacks now attach a display-orientation snapshot to each emitted sensor sample. Android records the active Activity's resource orientation (portrait/landscape/unknown), raw `Display.rotation` value, display ID and source. iOS records the sole foreground-active `UIWindowScene.interfaceOrientation`; when scene selection is ambiguous or unavailable, orientation remains unknown. The Dart sensor model preserves this nested metadata and raw platform value.
+
+The snapshot is taken in the native sensor callback before event delivery is posted, and it never rotates or changes sensor vectors. Android reports generic landscape because resource configuration does not establish left/right semantics; raw rotation is retained instead of guessed. iOS maps the platform's explicit interface-orientation enum. Multi-window/display ambiguity fails closed. Physical lifecycle and axis-mapping validation remain required.
+
+
+## Verified sensor-to-display transforms (S20)
+
+`ARVerifiedSensorDisplayTransformProfile` holds explicit per-device mappings from one native sensor frame to one named display frame. Each mapping reuses the rotation primitive's finite, orthonormal, right-handed matrix validation. A profile requires exact platform, device-model, sensor-frame, orientation-source and display identity, plus an evidence reference and verification timestamp.
+
+Resolve/apply is fail-closed: missing or mismatched identity, unknown/unmapped orientation, stale/future orientation metadata, or a frame mismatch returns no transform. The resulting observation is labelled with the target display frame while preserving sensor kind, units, accuracy, sample time and native monotonic timestamp.
+
+The profile is an explicit record of caller-supplied verification, not an engine-certified or automatically selected device database. Do not use a profile until its basis-vector fixture has been physically checked on that exact device/OS/provider/display configuration. Android generic landscape and raw rotation values are not enough to infer left/right. No camera extrinsics, screen-to-camera alignment, cross-device equivalence or production profile is supplied by this slice.
+
+ 
+## Verified sensor-to-camera extrinsics (S21)
+
+`ARVerifiedSensorCameraExtrinsics` represents a rigid transform from an exact native sensor frame to an exact camera frame. It is deliberately independent of display orientation and sensor-to-display profiles. The profile binds platform, exact device model, sensor-frame ID, camera ID, physical lens/module ID, calibration method, evidence reference, calibration time and an explicit validity deadline.
+
+The transform uses the existing `ARSpatialTransform` contract: quaternion rotation and metre-valued translation. Resolution fails closed for any identity mismatch, non-finite sample, future calibration, expired validity window or calibration older than the caller's maximum age. No default camera, lens, device family or transform is selected.
+
+Sensor observations are vectors (acceleration, angular velocity or magnetic field), so `transformObservationDirection` applies rotation only and preserves units, accuracy and timestamps. Translation is applied only by the explicit `transformPoint` API. This distinction prevents camera-origin translation from being incorrectly added to sensor vectors.
+
+This contract does not implement camera intrinsics, distortion correction, rolling-shutter timing, optical-to-IMU synchronization or a calibration solver. The evidence reference is caller supplied and not independently audited. No production device extrinsics are included; physical calibration and validation are required for each camera/lens configuration.
+
+
+## Camera calibration contracts (S21–S22)
+
+`ARVerifiedSensorCameraExtrinsics` binds sensor-to-camera rigid transforms to an exact device, camera, camera coordinate frame and lens. `ARVerifiedCameraIntrinsics` separately binds focal lengths, principal point and Brown–Conrady lens distortion to exact image dimensions and crop/scale pipeline provenance. Intrinsics resolution also checks calibration age, validity and caller-defined reprojection-error thresholds. These are calibration contracts and projection utilities, not calibration solvers or production device profiles. See [the S22 calibration contract](../../../docs/AR_CAMERA_INTRINSICS_CALIBRATION_V1.md).
+
+
+## Camera calibration capture and validation (S23)
+
+The engine exports `ARCalibrationCaptureSession`, `ARCalibrationFrameEvidence`, `ARCalibrationCapturePolicy`, `ARCalibrationFrameResidual`, `ARCalibrationValidationPolicy`, `ARCalibrationValidationReport` and `ARCalibrationProfileReview`. These provider-neutral contracts bind capture evidence to exact camera/image geometry, gate per-frame quality, validate solver-provided reprojection summaries and keep human approval separate from mathematical validation. They do not acquire images, detect targets, run a calibration solver, verify stored image digests or provide access control. See [S23 capture and validation](../../../docs/AR_CAMERA_CALIBRATION_CAPTURE_V1.md).
