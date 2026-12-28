@@ -385,3 +385,16 @@ SEN-66..69 require device-specific fixture records and physical-device execution
 | SEN-73 | Sample semantics | Transform accelerometer, gyroscope and magnetometer observations; separately transform known points. | Vector samples receive rotation only and preserve kind, units, accuracy and timestamps. Point transforms apply translation in metres. Display orientation metadata does not alter the camera extrinsic. |
 
 SEN-70..73 require a physical calibration rig, per-camera evidence records and device execution. Deterministic tests validate contract behavior only; no camera calibration accuracy or production hardware mapping is claimed.
+
+
+## 21. Verified camera intrinsics and lens distortion (S22)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-74 | Image geometry binding | Calibrate using a known sensor size, crop, output size and versioned image pipeline; vary each independently at resolve time. | Only the exact sensor/crop/output/pipeline tuple resolves. |
+| SEN-75 | Projection fixture | Project independently surveyed 3D target points through pinhole and Brown–Conrady fixtures; compare against measured image pixels. | Pixel residuals meet the documented fixture tolerance; behind-camera and non-finite points are rejected. |
+| SEN-76 | Calibration lifecycle and quality | Exercise future, stale, expired profiles and RMS/maximum reprojection errors above caller thresholds. | Every invalid lifecycle or quality case fails closed. |
+| SEN-77 | Camera/lens isolation | Repeat calibration and resolution across physical camera modules and device models. | No profile is reused across a different device, camera ID or lens/module ID. |
+| SEN-78 | Image pipeline changes | Change crop, rotation, resize, stabilization, binning or resampling implementation and pipeline ID. | A changed pipeline requires a separately verified profile; no implicit scaling/crop adaptation occurs. |
+
+SEN-74..78 require independently measured target-board fixtures, actual camera image pipelines and per-device physical validation. Unit tests cover contract validation and projection arithmetic only; no calibration solver or physical accuracy is claimed.
