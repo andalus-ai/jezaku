@@ -20,7 +20,7 @@ void main() {
   );
   final profile = ARVerifiedCameraIntrinsics(
     platformId: 'android', deviceModelId: 'ExamplePhone-1',
-    cameraId: '0', lensId: 'back-wide-module-v1',
+    cameraId: '0', cameraFrameId: 'android.camera.back.wide', lensId: 'back-wide-module-v1',
     calibrationMethod: 'checkerboard-rig-v1',
     evidenceReference: 'fixture://camera/example-phone-1/sen-74',
     calibrationToolVersion: 'calibrator-2.1',
@@ -33,6 +33,7 @@ void main() {
   ARCameraIntrinsics? resolve({
     String model = 'ExamplePhone-1',
     String camera = '0',
+    String cameraFrame = 'android.camera.back.wide',
     String lens = 'back-wide-module-v1',
     ARCameraImageGeometry? imageGeometry,
     DateTime? at,
@@ -40,7 +41,7 @@ void main() {
     double rms = 0.5,
     double max = 1.0,
   }) => profile.resolve(
-    platformId: 'android', deviceModelId: model, cameraId: camera, lensId: lens,
+    platformId: 'android', deviceModelId: model, cameraId: camera, cameraFrameId: cameraFrame, lensId: lens,
     imageGeometry: imageGeometry ?? geometry, now: at ?? now,
     maxCalibrationAge: age,
     maxRmsReprojectionErrorPixels: rms,
@@ -75,6 +76,7 @@ void main() {
     expect(resolve(), same(intrinsics));
     expect(resolve(model: 'OtherPhone'), isNull);
     expect(resolve(camera: '1'), isNull);
+    expect(resolve(cameraFrame: 'android.camera.front'), isNull);
     expect(resolve(lens: 'front-selfie'), isNull);
     expect(resolve(imageGeometry: ARCameraImageGeometry(
       sensorWidth: 4000, sensorHeight: 3000,
@@ -101,7 +103,7 @@ void main() {
   test('validates intrinsics dimensions and reprojection evidence', () {
     expect(() => ARVerifiedCameraIntrinsics(
       platformId: 'android', deviceModelId: 'ExamplePhone-1',
-      cameraId: '0', lensId: 'back-wide-module-v1',
+      cameraId: '0', cameraFrameId: 'android.camera.back.wide', lensId: 'back-wide-module-v1',
       calibrationMethod: 'rig', evidenceReference: 'fixture://test',
       calibratedAt: calibratedAt, validUntil: DateTime.utc(2027),
       imageGeometry: geometry,
