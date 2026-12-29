@@ -441,3 +441,16 @@ SEN-84..90 require backend persistence/security integration and physical per-dev
 | SEN-97 | Audit immutability and recovery | Attempt UPDATE/DELETE against registry events; test backups, restore and privileged DDL controls. | Ordinary DML cannot alter event history; production DB role cannot disable the trigger or own schema. Recovery preserves profile and event consistency. |
 
 SEN-91..97 require deployed key management, PostgreSQL integration, service-token authorization, S24 client interoperability and physical per-device fixtures. Ed25519 unit tests alone do not establish those checks.
+
+
+## 25. Calibration revocation synchronization and offline trust (S26)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-98 | Ordered event pagination | Publish/revoke profiles, page with small limits, replay a cursor and include transaction rollback gaps. | Events are strictly increasing; cursor advances only to the last delivered event; gaps are permitted but duplicates/regressions are rejected. |
+| SEN-99 | Signature failure atomicity | Alter an event signature, key ID, digest or attestation field in a page. | Client rejects the complete page and does not advance cursor or partially apply tombstones. |
+| SEN-100 | Digest-bound revocation | Sign a revocation for one profile digest, then substitute another digest or profile version. | Only the exact profile/version/digest/reason/actor attestation is accepted; revoked package is blocked. |
+| SEN-101 | Offline freshness and clock rollback | Disconnect beyond configured max offline age; roll device clock behind last sync; test no prior sync. | High-precision use fails closed for missing/stale sync or invalid clock. |
+| SEN-102 | Durable ledger recovery | Persist cursor and tombstones, restart, replay the last page and simulate partial storage failure. | Cursor and tombstones restore atomically; duplicate replay is idempotent at the storage boundary and no revoked cache entry reappears. |
+
+SEN-98..102 require authenticated PostgreSQL integration, concrete Ed25519 verification, secure-storage transaction tests, server restore/cursor rollback tests and physical-device runtime wiring. The provider-neutral ledger tests do not claim those integrations are complete.

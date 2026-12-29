@@ -403,3 +403,10 @@ S25 adds a durable Quarkus service in `Backend/camera` for publishing, resolving
 The service uses PostgreSQL/Flyway, service-only scopes (`camera:calibration-registry-publish` and `camera:calibration-registry-read`), a partial unique index enforcing one active package per exact identity, bounded max-age resolution, signed revocation and append-only lifecycle events protected against ordinary UPDATE/DELETE. Publish/revoke and audit writes share JTA transactions. It does not select approximate profiles.
 
 The reviewer attestation is a trusted approval assertion; the service does not rerun S23 calibration or authenticate the human reviewer independently of the configured reviewer key. The payload schema is opaque beyond JSON object and digest checks; S24 clients and the trusted review pipeline remain responsible for semantic S21/S22 validation. No key material, marketplace, CDN, offline cache, revocation push, physical profiles or accuracy claims are included. See `docs/AR_CALIBRATION_TRUSTED_DISTRIBUTION_V1.md` and SEN-91..97.
+
+
+## S26 — calibration revocation synchronization and runtime trust
+
+S26 adds a global monotonically ordered PostgreSQL event cursor and authenticated `/camera/calibration-profiles/sync` pagination. Registry events retain their publisher signatures; revocation signatures now bind profile ID, version, lowercase evidence digest, reason and authenticated service actor using the V2 attestation. Sequence values may have gaps after rolled-back transactions and are not timestamps.
+
+The engine exports an immutable `ARCalibrationRevocationLedger` and a verifier interface. The ledger verifies all events before advancing the cursor, tracks digest-bound revocation tombstones, and evaluates maximum offline age and clock rollback. Hosts must persist ledger snapshots atomically and provide a concrete Ed25519 verifier. No secure-storage adapter, key-rotation manifest, signed feed checkpoint or automatic resolver/cache integration is included yet. See `docs/AR_CALIBRATION_REVOCATION_SYNC_V1.md` and SEN-98..102.

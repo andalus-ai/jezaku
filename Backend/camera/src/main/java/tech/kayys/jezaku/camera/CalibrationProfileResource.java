@@ -53,6 +53,15 @@ public class CalibrationProfileResource {
     }
 
     @GET
+    @Path("/sync")
+    public CalibrationProfileService.SyncPage sync(
+            @QueryParam("afterSequence") @DefaultValue("0") long afterSequence,
+            @QueryParam("limit") @DefaultValue("100") int limit) {
+        AuthContext.requireService(requestContext, ServiceScopes.CAMERA_CALIBRATION_REGISTRY_READ);
+        return service.sync(afterSequence, limit);
+    }
+
+    @GET
     @Path("/{profileId}/versions/{version}/history")
     public java.util.List<CalibrationProfileService.RegistryEvent> history(
             @PathParam("profileId") String profileId, @PathParam("version") int version) {
