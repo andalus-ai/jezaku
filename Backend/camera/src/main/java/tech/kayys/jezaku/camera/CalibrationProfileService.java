@@ -46,6 +46,11 @@ public class CalibrationProfileService {
 
     public record RegistryResult(String status, String profileId, int version, Instant occurredAt) {}
     public record RegistryEvent(String action, String actorId, Instant occurredAt, String reason, String evidenceDigest, String signingKeyId, String signature) {}
+    public record SyncEvent(long sequence, UUID eventId, String profileId, int version,
+            String action, String actorId, Instant occurredAt, String reason,
+            String evidenceDigest, String signingKeyId, String signature) {}
+    public record SyncPage(long nextCursor, long highWatermark, boolean hasMore,
+            java.util.List<SyncEvent> events) {}
 
     @Transactional
     public RegistryResult publish(PublishRequest request, String actorId) {
@@ -174,6 +179,54 @@ public class CalibrationProfileService {
         }
     }
 
+    /**
+     * Ordered global event feed. Cursors are opaque monotonic sequence positions;
+     * consumers must not assume sequence values are contiguous after transaction rollbacks.
+     */
+    public SyncPage sync(long afterSequence, int limit) {
+        if (afterSequence < 0 || limit < 1 || limit > 500) {
+            throw new BadRequestException("afterSequence must be non-negative and limit must be 1..500");
+        }
+        try (Connection connection = dataSource.getConnection()) {
+            long highWatermark;
+            try (PreparedStatement watermark = connection.prepareStatement(
+                    "SELECT COALESCE(MAX(event_sequence), 0) FROM camera_calibration_registry_event");
+                 ResultSet row = watermark.executeQuery()) {
+                row.next();
+                highWatermark = row.getLong(1);
+            }
+            try (PreparedStatement statement = connection.prepareStatement("""
+                    SELECT event_sequence, event_id, profile_id, profile_version, action,
+                           actor_id, occurred_at, reason, evidence_digest, signing_key_id, signature
+                    FROM camera_calibration_registry_event
+                    WHERE event_sequence > ?
+                    ORDER BY event_sequence ASC
+                    LIMIT ?
+                    """)) {
+                statement.setLong(1, afterSequence);
+                statement.setInt(2, limit + 1);
+                try (ResultSet rows = statement.executeQuery()) {
+                    java.util.List<SyncEvent> events = new java.util.ArrayList<>();
+                    while (rows.next()) {
+                        events.add(new SyncEvent(rows.getLong(1), rows.getObject(2, UUID.class),
+                                rows.getString(3), rows.getInt(4), rows.getString(5),
+                                rows.getString(6), rows.getTimestamp(7).toInstant(),
+                                rows.getString(8), rows.getString(9), rows.getString(10),
+                                rows.getString(11)));
+                    }
+                    boolean hasMore = events.size() > limit;
+                    if (hasMore) events.remove(events.size() - 1);
+                    long nextCursor = events.isEmpty() ? afterSequence
+                            : events.get(events.size() - 1).sequence();
+                    return new SyncPage(nextCursor, highWatermark, hasMore,
+                            java.util.List.copyOf(events));
+                }
+            }
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Unable to synchronize calibration registry events", exception);
+        }
+    }
+
     public java.util.List<RegistryEvent> history(String profileId, int version) {
         require(profileId, "profileId", 128);
         if (version < 1) throw new BadRequestException("version must be positive");
@@ -209,28 +262,39 @@ public class CalibrationProfileService {
             throw new BadRequestException("A profile version, actor and bounded revocation reason are required");
         }
         require(profileId, "profileId", 128);
-        CalibrationSignatureVerifier trust = trust();
-        String attestation = String.join("|", "JEZAKU-CALIBRATION-REVOKE-V1",
-                profileId, Integer.toString(version), request.reason().trim(), actorId);
-        if (!trust.verifyPublisher(request.publisherKeyId(),
-                attestation.getBytes(java.nio.charset.StandardCharsets.UTF_8), request.signature())) {
-            throw new jakarta.ws.rs.ForbiddenException("Revocation signature is not trusted");
-        }
         Instant now = Instant.now();
-        String digest;
         try (Connection connection = dataSource.getConnection()) {
+            String digest;
+            try (PreparedStatement lookup = connection.prepareStatement("""
+                    SELECT evidence_digest FROM camera_calibration_profile
+                    WHERE profile_id=? AND profile_version=? AND status='ACTIVE'
+                    """)) {
+                lookup.setString(1, profileId);
+                lookup.setInt(2, version);
+                try (ResultSet row = lookup.executeQuery()) {
+                    if (!row.next()) throw new NotFoundException("Active calibration profile version not found");
+                    digest = row.getString(1);
+                }
+            }
+            CalibrationSignatureVerifier trust = trust();
+            String attestation = String.join("|", "JEZAKU-CALIBRATION-REVOKE-V2",
+                    profileId, Integer.toString(version), digest.toLowerCase(),
+                    request.reason().trim(), actorId);
+            if (!trust.verifyPublisher(request.publisherKeyId(),
+                    attestation.getBytes(java.nio.charset.StandardCharsets.UTF_8), request.signature())) {
+                throw new jakarta.ws.rs.ForbiddenException("Revocation signature is not trusted");
+            }
             try (PreparedStatement update = connection.prepareStatement("""
                     UPDATE camera_calibration_profile SET status='REVOKED', revoked_at=?,
                         revoked_by=?, revocation_reason=?
                     WHERE profile_id=? AND profile_version=? AND status='ACTIVE'
-                    RETURNING evidence_digest
+                      AND evidence_digest=?
                     """)) {
                 update.setTimestamp(1, Timestamp.from(now)); update.setString(2, actorId);
                 update.setString(3, request.reason().trim()); update.setString(4, profileId);
-                update.setInt(5, version);
-                try (ResultSet row = update.executeQuery()) {
-                    if (!row.next()) throw new NotFoundException("Active calibration profile version not found");
-                    digest = row.getString(1);
+                update.setInt(5, version); update.setString(6, digest);
+                if (update.executeUpdate() != 1) {
+                    throw new ConflictException("Calibration profile changed while revocation was being verified");
                 }
             }
             appendEvent(connection, profileId, version, "REVOKED", actorId, now,
