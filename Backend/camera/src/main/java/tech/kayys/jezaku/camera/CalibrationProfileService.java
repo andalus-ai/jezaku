@@ -12,6 +12,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import javax.sql.DataSource;
 import java.sql.*;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Durable signed calibration package registry. Every lookup is exact and fail-closed. */
@@ -19,10 +20,12 @@ import java.util.UUID;
 public class CalibrationProfileService {
     @Inject DataSource dataSource;
     @Inject ObjectMapper mapper;
-    @ConfigProperty(name = "jezaku.camera.trusted-publisher-keys", defaultValue = "")
-    String publisherKeys;
-    @ConfigProperty(name = "jezaku.camera.trusted-reviewer-keys", defaultValue = "")
-    String reviewerKeys;
+    // Unset in development and tests: the properties are defined as empty strings, which Quarkus reads as missing
+    // (a String with a default would fail at startup), so they are Optional and an empty value means "no keys".
+    @ConfigProperty(name = "jezaku.camera.trusted-publisher-keys")
+    Optional<String> publisherKeys;
+    @ConfigProperty(name = "jezaku.camera.trusted-reviewer-keys")
+    Optional<String> reviewerKeys;
 
     public record PublishRequest(
             String profileId, Integer version, String platformId, String deviceModelId,
@@ -326,7 +329,7 @@ public class CalibrationProfileService {
     }
 
     private CalibrationSignatureVerifier trust() {
-        return new CalibrationSignatureVerifier(publisherKeys, reviewerKeys);
+        return new CalibrationSignatureVerifier(publisherKeys.orElse(""), reviewerKeys.orElse(""));
     }
 
     private static void bindIdentity(PreparedStatement statement, ExactIdentity identity) throws SQLException {
