@@ -88,8 +88,7 @@ public class CalibrationProfileService {
                     valid_until, evidence_digest, validation_session_id, reviewer_id, reviewed_at,
                     reviewer_key_id, review_signature, publisher_key_id, publisher_signature,
                     profile_payload, status, published_at, published_by
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
-                          'ACTIVE', ?, ?)
+                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, ?)
                 """;
         try (Connection connection = dataSource.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -119,9 +118,10 @@ public class CalibrationProfileService {
         }
     }
 
-    public ProfilePackage resolve(ExactIdentity identity, Instant now) {
+    public ProfilePackage resolve(ExactIdentity identity, Instant now, long maxCalibrationAgeSeconds) {
         validateIdentity(identity);
-        if (now == null) throw new BadRequestException("now is required");
+        if (now == null || maxCalibrationAgeSeconds < 1 || maxCalibrationAgeSeconds > 315_360_000L)
+            throw new BadRequestException("now and maxCalibrationAgeSeconds (1..315360000) are required");
         String sql = """
                 SELECT profile_id, profile_version, platform_id, device_model_id, camera_id, lens_id,
                        sensor_frame_id, camera_frame_id, image_geometry_fingerprint, calibrated_at,
@@ -130,13 +130,14 @@ public class CalibrationProfileService {
                 FROM camera_calibration_profile
                 WHERE platform_id=? AND device_model_id=? AND camera_id=? AND lens_id=?
                   AND sensor_frame_id=? AND camera_frame_id=? AND image_geometry_fingerprint=?
-                  AND status='ACTIVE' AND calibrated_at <= ? AND valid_until > ?
+                  AND status='ACTIVE' AND calibrated_at <= ? AND valid_until > ? AND calibrated_at >= ?
                 """;
         try (Connection connection = dataSource.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
             bindIdentity(statement, identity);
             statement.setTimestamp(8, Timestamp.from(now));
             statement.setTimestamp(9, Timestamp.from(now));
+            statement.setTimestamp(10, Timestamp.from(now.minusSeconds(maxCalibrationAgeSeconds)));
             try (ResultSet row = statement.executeQuery()) {
                 if (!row.next()) throw new NotFoundException("No active calibration profile for exact device identity");
                 ProfilePackage result = new ProfilePackage(
@@ -251,7 +252,7 @@ public class CalibrationProfileService {
     }
 
     private static void require(String value, String name, int max) {
-        if (value == null || value.isBlank() || value.length() > max) {
+        if (value == null || value.isBlank() || value.length() > max || value.contains("|")) {
             throw new BadRequestException(name + " is required and must be at most " + max + " characters");
         }
     }
