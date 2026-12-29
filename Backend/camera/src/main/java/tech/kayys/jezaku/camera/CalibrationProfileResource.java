@@ -52,6 +52,14 @@ public class CalibrationProfileResource {
         return service.revoke(profileId, version, request, actorId());
     }
 
+    @GET
+    @Path("/{profileId}/versions/{version}/history")
+    public java.util.List<CalibrationProfileService.RegistryEvent> history(
+            @PathParam("profileId") String profileId, @PathParam("version") int version) {
+        AuthContext.requireService(requestContext, ServiceScopes.CAMERA_CALIBRATION_REGISTRY_READ);
+        return service.history(profileId, version);
+    }
+
     private String actorId() {
         return AuthContext.service(requestContext).map(AuthenticatedService::name)
                 .orElseThrow(() -> new NotAuthorizedException("Authenticated service required"));
