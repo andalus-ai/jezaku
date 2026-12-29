@@ -64,8 +64,11 @@ public class CalibrationProfileService {
         }
         String reviewedAt = request.reviewedAt().toString();
         String attestation = CalibrationSignatureVerifier.reviewAttestation(
-                request.profileId(), request.version(), actualDigest,
-                request.validationSessionId(), request.reviewerId(), reviewedAt);
+                request.profileId(), request.version(), request.platformId(), request.deviceModelId(),
+                request.cameraId(), request.lensId(), request.sensorFrameId(), request.cameraFrameId(),
+                request.imageGeometryFingerprint(), request.calibratedAt().toString(),
+                request.validUntil().toString(), actualDigest, request.validationSessionId(),
+                request.reviewerId(), reviewedAt);
         if (!trust.verifyReviewer(request.reviewerKeyId(), attestation, request.reviewSignature())) {
             throw new jakarta.ws.rs.ForbiddenException("Independent reviewer approval signature is invalid");
         }
@@ -88,8 +91,9 @@ public class CalibrationProfileService {
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS jsonb),
                           'ACTIVE', ?, ?)
                 """;
-        try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
             int i = 1;
             statement.setString(i++, request.profileId()); statement.setInt(i++, request.version());
             statement.setString(i++, request.platformId()); statement.setString(i++, request.deviceModelId());
@@ -105,8 +109,10 @@ public class CalibrationProfileService {
             statement.setString(i++, request.profilePayload()); statement.setTimestamp(i++, Timestamp.from(now));
             statement.setString(i, actorId);
             statement.executeUpdate();
+            }
             appendEvent(connection, request.profileId(), request.version(), "PUBLISHED",
                     actorId, now, null, actualDigest);
+            connection.commit();
             return new RegistryResult("ACTIVE", request.profileId(), request.version(), now);
         } catch (SQLException exception) {
             if ("23505".equals(exception.getSQLState())) {
