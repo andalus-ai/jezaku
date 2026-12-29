@@ -19,6 +19,12 @@ public final class CalibrationSignatureVerifier {
         reviewerKeys = parse(reviewerConfig);
     }
 
+    public boolean hasIndependentPublisherAndReviewerKeys(String publisherKeyId, String reviewerKeyId) {
+        byte[] publisher = publisherKeys.get(publisherKeyId);
+        byte[] reviewer = reviewerKeys.get(reviewerKeyId);
+        return publisher != null && reviewer != null && !MessageDigest.isEqual(publisher, reviewer);
+    }
+
     public boolean verifyPublisher(String keyId, byte[] digest, String signature) {
         return verify(publisherKeys, keyId, digest, signature);
     }
