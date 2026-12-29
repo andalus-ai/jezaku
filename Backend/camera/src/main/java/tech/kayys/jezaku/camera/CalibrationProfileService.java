@@ -6,7 +6,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import jakarta.ws.rs.BadRequestException;
-import jakarta.ws.rs.ConflictException;
 import jakarta.ws.rs.NotFoundException;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
@@ -105,7 +104,7 @@ public class CalibrationProfileService {
                 try (ResultSet row = latest.executeQuery()) {
                     row.next();
                     if (request.version() <= row.getInt(1)) {
-                        throw new ConflictException("Profile versions must increase monotonically");
+                        throw conflict("Profile versions must increase monotonically");
                     }
                 }
             }
@@ -131,7 +130,7 @@ public class CalibrationProfileService {
             }
         } catch (SQLException exception) {
             if ("23505".equals(exception.getSQLState())) {
-                throw new ConflictException("Profile version exists or an exact identity already has an active profile");
+                throw conflict("Profile version exists or an exact identity already has an active profile");
             }
             throw new IllegalStateException("Unable to publish calibration profile", exception);
         }
@@ -256,7 +255,7 @@ public class CalibrationProfileService {
         }
     }
 
-    private CalibrationSignatureVerifier trust() {
+    private static jakarta.ws.rs.WebApplicationException conflict(String message) {\n        return new jakarta.ws.rs.WebApplicationException(\n                message, jakarta.ws.rs.core.Response.Status.CONFLICT);\n    }\n\n    private CalibrationSignatureVerifier trust() {
         return new CalibrationSignatureVerifier(publisherKeys, reviewerKeys);
     }
 
