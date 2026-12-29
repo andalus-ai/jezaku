@@ -29,11 +29,15 @@ public final class CalibrationSignatureVerifier {
     }
 
     public static String reviewAttestation(
-            String profileId, int version, String digest, String validationSessionId,
-            String reviewerId, String reviewedAt) {
+            String profileId, int version, String platformId, String deviceModelId,
+            String cameraId, String lensId, String sensorFrameId, String cameraFrameId,
+            String imageGeometryFingerprint, String calibratedAt, String validUntil,
+            String digest, String validationSessionId, String reviewerId, String reviewedAt) {
         return String.join("|", "JEZAKU-CALIBRATION-REVIEW-V1", profileId,
-                Integer.toString(version), digest.toLowerCase(), validationSessionId,
-                reviewerId, reviewedAt, "APPROVED");
+                Integer.toString(version), platformId, deviceModelId, cameraId, lensId,
+                sensorFrameId, cameraFrameId, imageGeometryFingerprint, calibratedAt,
+                validUntil, digest.toLowerCase(), validationSessionId, reviewerId,
+                reviewedAt, "APPROVED");
     }
 
     public static byte[] sha256(String payload) {
