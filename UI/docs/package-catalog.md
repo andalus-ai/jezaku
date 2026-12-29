@@ -113,3 +113,8 @@ The `jezaku_ar` package exports `JejakuSpatialCaptureMetadata` for capture-time 
 ### S24 calibration profile registry and resolver
 
 `ar_engine` exports `ARCalibrationProfileRegistry`, versioned `ARCalibrationProfileRecord`, exact `ARCalibrationDeviceIdentity`, lifecycle events and an atomic resolver for approved S21/S22 bundles. Resolution requires exact device/camera/lens/sensor-frame/camera-frame and image-pipeline identity, S23 digest-bound approval, current validity and reprojection gates. Ambiguous active exact matches fail closed. This is an in-memory reference implementation; durable storage, authentication, tamper-evident audit and marketplace distribution remain host/backend responsibilities. See `docs/AR_CALIBRATION_PROFILE_REGISTRY_V1.md`.
+
+
+### S25 trusted calibration distribution service
+
+The `Backend/camera` Quarkus module now contains a durable PostgreSQL/Flyway registry API for exact-identity profile publication, resolution, revocation and audit history. Publishing requires independently configured Ed25519 publisher and reviewer trust roots, digest-bound signatures and S23 validation-session provenance. Service-only scopes protect registry operations; an active-identity uniqueness index and append-only audit trigger harden persistence. The raw signed payload is retained byte-for-byte as TEXT. This is not a marketplace/CDN or key-management service; configure trust roots and verify S21/S22 semantics in the trusted publishing pipeline. See `docs/AR_CALIBRATION_TRUSTED_DISTRIBUTION_V1.md`.
