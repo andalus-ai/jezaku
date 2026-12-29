@@ -31,6 +31,7 @@ export 'src/ar_verified_sensor_display_transform.dart';
 export 'src/ar_verified_sensor_camera_extrinsics.dart';
 export 'src/ar_verified_camera_intrinsics.dart';
 export 'src/ar_calibration_capture_validation.dart';
+export 'src/ar_calibration_profile_registry.dart';
 export 'src/ar_device_orientation_estimator.dart';
 export 'src/ar_orientation_quality_assessment.dart';
 export 'src/ar_calibrated_orientation_pipeline.dart';
