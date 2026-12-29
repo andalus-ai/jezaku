@@ -35,6 +35,17 @@ class CalibrationSignatureVerifierTest {
         assertFalse(verifier.verifyPublisher("unknown", digest, publisherSignature));
         assertFalse(verifier.verifyReviewer("reviewer-1", attestation + "|tampered", reviewSignature));
         assertFalse(verifier.verifyPublisher("publisher-1", new byte[]{1, 2, 3}, publisherSignature));
+        assertTrue(verifier.hasIndependentPublisherAndReviewerKeys("publisher-1", "reviewer-1"));
+        assertFalse(verifier.hasIndependentPublisherAndReviewerKeys("publisher-1", "publisher-1"));
+    }
+
+    @Test
+    void duplicatePublicKeyUnderDifferentIdsIsNotIndependent() throws Exception {
+        KeyPair shared = keyPair();
+        String encoded = Base64.getEncoder().encodeToString(shared.getPublic().getEncoded());
+        CalibrationSignatureVerifier verifier = new CalibrationSignatureVerifier(
+                "publisher=" + encoded, "reviewer-alias=" + encoded);
+        assertFalse(verifier.hasIndependentPublisherAndReviewerKeys("publisher", "reviewer-alias"));
     }
 
     @Test
