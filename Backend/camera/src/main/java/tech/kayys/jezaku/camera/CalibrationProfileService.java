@@ -43,7 +43,7 @@ public class CalibrationProfileService {
             Instant calibratedAt, Instant validUntil, String evidenceDigest,
             String validationSessionId, String reviewerId, Instant reviewedAt,
             String publisherKeyId, String publisherSignature, String reviewerKeyId,
-            String reviewSignature, JsonNode profilePayload) {}
+            String reviewSignature, String profilePayload) {}
 
     public record RegistryResult(String status, String profileId, int version, Instant occurredAt) {}
 
@@ -88,7 +88,7 @@ public class CalibrationProfileService {
                     valid_until, evidence_digest, validation_session_id, reviewer_id, reviewed_at,
                     reviewer_key_id, review_signature, publisher_key_id, publisher_signature,
                     profile_payload, status, published_at, published_by
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS jsonb),
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
                           'ACTIVE', ?, ?)
                 """;
         try (Connection connection = dataSource.getConnection();
@@ -146,14 +146,12 @@ public class CalibrationProfileService {
                         row.getTimestamp(10).toInstant(), row.getTimestamp(11).toInstant(),
                         row.getString(12), row.getString(13), row.getString(14),
                         row.getTimestamp(15).toInstant(), row.getString(16), row.getString(17),
-                        row.getString(18), row.getString(19), mapper.readTree(row.getString(20)));
+                        row.getString(18), row.getString(19), row.getString(20));
                 if (row.next()) throw new IllegalStateException("Exact active calibration identity is ambiguous");
                 return result;
             }
         } catch (SQLException exception) {
             throw new IllegalStateException("Unable to resolve calibration profile", exception);
-        } catch (java.io.IOException exception) {
-            throw new IllegalStateException("Stored calibration payload is invalid", exception);
         }
     }
 
