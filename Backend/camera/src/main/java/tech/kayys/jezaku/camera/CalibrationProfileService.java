@@ -46,7 +46,7 @@ public class CalibrationProfileService {
             String reviewSignature, String profilePayload) {}
 
     public record RegistryResult(String status, String profileId, int version, Instant occurredAt) {}
-    public record RegistryEvent(String action, String actorId, Instant occurredAt, String reason, String evidenceDigest) {}
+    public record RegistryEvent(String action, String actorId, Instant occurredAt, String reason, String evidenceDigest, String signingKeyId, String signature) {}
 
     @Transactional
     public RegistryResult publish(PublishRequest request, String actorId) {
@@ -109,7 +109,7 @@ public class CalibrationProfileService {
             statement.setString(i, actorId);
             statement.executeUpdate();
             appendEvent(connection, request.profileId(), request.version(), "PUBLISHED",
-                    actorId, now, null, actualDigest);
+                    actorId, now, null, actualDigest, request.publisherKeyId(), request.publisherSignature());
             return new RegistryResult("ACTIVE", request.profileId(), request.version(), now);
         } catch (SQLException exception) {
             if ("23505".equals(exception.getSQLState())) {
@@ -161,7 +161,7 @@ public class CalibrationProfileService {
         require(profileId, "profileId", 128);
         if (version < 1) throw new BadRequestException("version must be positive");
         String sql = """
-                SELECT action, actor_id, occurred_at, reason, evidence_digest
+                SELECT action, actor_id, occurred_at, reason, evidence_digest, signing_key_id, signature
                 FROM camera_calibration_registry_event
                 WHERE profile_id=? AND profile_version=?
                 ORDER BY occurred_at ASC, event_id ASC
@@ -173,7 +173,7 @@ public class CalibrationProfileService {
             try (ResultSet rows = statement.executeQuery()) {
                 java.util.List<RegistryEvent> events = new java.util.ArrayList<>();
                 while (rows.next()) events.add(new RegistryEvent(rows.getString(1), rows.getString(2),
-                        rows.getTimestamp(3).toInstant(), rows.getString(4), rows.getString(5)));
+                        rows.getTimestamp(3).toInstant(), rows.getString(4), rows.getString(5), rows.getString(6), rows.getString(7)));
                 if (events.isEmpty()) throw new NotFoundException("Calibration profile history not found");
                 return java.util.List.copyOf(events);
             }
@@ -216,7 +216,7 @@ public class CalibrationProfileService {
                 }
             }
             appendEvent(connection, profileId, version, "REVOKED", actorId, now,
-                    request.reason().trim(), digest);
+                    request.reason().trim(), digest, request.publisherKeyId(), request.signature());
             return new RegistryResult("REVOKED", profileId, version, now);
         } catch (SQLException exception) {
             throw new IllegalStateException("Unable to revoke calibration profile", exception);
@@ -224,16 +224,16 @@ public class CalibrationProfileService {
     }
 
     private void appendEvent(Connection connection, String profileId, int version, String action,
-            String actorId, Instant at, String reason, String digest) throws SQLException {
+            String actorId, Instant at, String reason, String digest, String signingKeyId, String signature) throws SQLException {
         try (PreparedStatement event = connection.prepareStatement("""
                 INSERT INTO camera_calibration_registry_event
-                    (event_id, profile_id, profile_version, action, actor_id, occurred_at, reason, evidence_digest)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    (event_id, profile_id, profile_version, action, actor_id, occurred_at, reason, evidence_digest, signing_key_id, signature)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """)) {
             event.setObject(1, UUID.randomUUID()); event.setString(2, profileId);
             event.setInt(3, version); event.setString(4, action); event.setString(5, actorId);
             event.setTimestamp(6, Timestamp.from(at)); event.setString(7, reason);
-            event.setString(8, digest); event.executeUpdate();
+            event.setString(8, digest); event.setString(9, signingKeyId); event.setString(10, signature); event.executeUpdate();
         }
     }
 
