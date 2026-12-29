@@ -294,7 +294,7 @@ public class CalibrationProfileService {
                 update.setString(3, request.reason().trim()); update.setString(4, profileId);
                 update.setInt(5, version); update.setString(6, digest);
                 if (update.executeUpdate() != 1) {
-                    throw new ConflictException("Calibration profile changed while revocation was being verified");
+                    throw conflict("Calibration profile changed while revocation was being verified");
                 }
             }
             appendEvent(connection, profileId, version, "REVOKED", actorId, now,
