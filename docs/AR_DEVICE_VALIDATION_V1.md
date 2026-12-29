@@ -426,3 +426,18 @@ SEN-79..83 require real image artifacts, a calibration solver, independent targe
 | SEN-90 | Registry audit integration | Persist lifecycle events, restart registry, tamper with event history and test actor authentication/authorization. | Backend provides durable, authenticated and tamper-evident audit; in-memory event records alone are not treated as a security boundary. |
 
 SEN-84..90 require backend persistence/security integration and physical per-device calibration fixtures. Unit tests cover the Dart contract only; they do not establish hardware accuracy, authenticated actors, durable audit or marketplace distribution.
+
+
+## 24. Trusted calibration distribution service (S25)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-91 | Publisher package signature | Publish valid payload, then alter one payload byte, digest, publisher key ID or signature. | Only exact raw-payload SHA-256 signed by a configured publisher key is accepted. |
+| SEN-92 | Independent reviewer approval | Alter reviewer key, reuse publisher key, change any signed identity/timestamp/session field, or change APPROVED to another decision. | Only an independently trusted reviewer signature over the complete exact profile attestation is accepted. |
+| SEN-93 | Exact registry resolution | Vary platform, exact device model, camera, lens, sensor frame, camera frame and image-geometry fingerprint independently. | Only the full exact identity returns a package; no nearest-model or family fallback. |
+| SEN-94 | Freshness and expiry | Exercise future calibration time, expired validity, exact exclusive deadline and max-age boundary. | Future, expired and over-age packages never resolve; expiry deadline is exclusive. |
+| SEN-95 | Revocation and history | Revoke with valid/invalid publisher signatures, inspect ordered history, and attempt repeat revocation. | Revocation and event append are atomic; revoked packages stop resolving immediately. |
+| SEN-96 | Active identity uniqueness | Publish two active versions for the same exact identity; revoke then publish a replacement. | Database permits at most one active exact identity; replacement requires prior revocation. |
+| SEN-97 | Audit immutability and recovery | Attempt UPDATE/DELETE against registry events; test backups, restore and privileged DDL controls. | Ordinary DML cannot alter event history; production DB role cannot disable the trigger or own schema. Recovery preserves profile and event consistency. |
+
+SEN-91..97 require deployed key management, PostgreSQL integration, service-token authorization, S24 client interoperability and physical per-device fixtures. Ed25519 unit tests alone do not establish those checks.
