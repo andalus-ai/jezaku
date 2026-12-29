@@ -8,7 +8,7 @@ void main() {
   final evaluated = started.add(const Duration(minutes: 6));
   final activated = started.add(const Duration(minutes: 7));
   final now = started.add(const Duration(minutes: 8));
-  const digest = 'b' * 64;
+  final digest = List.filled(64, 'b').join();
   final geometry = ARCameraImageGeometry(
     sensorWidth: 1920, sensorHeight: 1080, cropLeft: 0, cropTop: 0,
     cropWidth: 1920, cropHeight: 1080, outputWidth: 1920, outputHeight: 1080,
@@ -23,8 +23,9 @@ void main() {
     String lens = 'wide',
     String sensorFrame = 'android.sensor-event.device',
     String cameraFrame = 'android.camera.back.wide',
-    String profileDigest = digest,
+    String? profileDigest,
   }) {
+    final evidenceDigest = profileDigest ?? digest;
     final frame = ARCalibrationFrameEvidence(
       frameId: 'frame-1', capturedAt: started.add(const Duration(minutes: 1)),
       imageReference: 'capture://session/frame-1', sha256: 'a' * 64,
@@ -47,12 +48,12 @@ void main() {
         frameId: 'frame-1', sampleCount: 20,
         rmsErrorPixels: 0.3, maximumErrorPixels: 0.8,
       )],
-      profileEvidenceDigest: profileDigest,
+      profileEvidenceDigest: evidenceDigest,
       calibratedAt: calibrated,
       evaluatedAt: evaluated,
     );
     final review = ARCalibrationProfileReview(
-      profileEvidenceDigest: profileDigest,
+      profileEvidenceDigest: evidenceDigest,
       validationSessionId: 'capture-session-1',
       decision: ARCalibrationReviewDecision.approved,
       reviewerId: 'reviewer-1',
@@ -87,7 +88,7 @@ void main() {
       ),
     );
     return ARCalibrationProfileRecord(
-      profileId: id, version: version, evidenceDigest: profileDigest,
+      profileId: id, version: version, evidenceDigest: evidenceDigest,
       intrinsics: intrinsics, extrinsics: extrinsics,
       validationReport: report, review: review,
     );
@@ -198,7 +199,7 @@ void main() {
   });
 
   test('requires digest-bound approval and rejects malformed requests', () {
-    expect(() => profile(profileDigest: 'c' * 64), returnsNormally);
+    expect(() => profile(profileDigest: List.filled(64, 'c').join()), returnsNormally);
     final registry = activeRegistry(profile());
     final invalid = ARCalibrationResolutionRequest(
       identity: const ARCalibrationDeviceIdentity(
