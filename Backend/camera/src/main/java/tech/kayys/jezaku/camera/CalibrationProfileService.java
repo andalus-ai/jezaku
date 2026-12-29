@@ -218,6 +218,7 @@ public class CalibrationProfileService {
                     if (hasMore) events.remove(events.size() - 1);
                     long nextCursor = events.isEmpty() ? afterSequence
                             : events.get(events.size() - 1).sequence();
+                    highWatermark = Math.max(highWatermark, nextCursor);
                     return new SyncPage(nextCursor, highWatermark, hasMore,
                             java.util.List.copyOf(events));
                 }
