@@ -2,6 +2,7 @@ import 'ar_calibration_capture_validation.dart';
 import 'ar_sensor_observation.dart';
 import 'ar_verified_camera_intrinsics.dart';
 import 'ar_verified_sensor_camera_extrinsics.dart';
+import 'models/ar_spatial_transform.dart';
 
 /// Lifecycle of a registered calibration bundle.
 enum ARCalibrationRegistryState { draft, active, revoked, superseded }
@@ -206,7 +207,13 @@ class ARCalibrationProfileRegistry {
             entry.version == profile.version)) {
       throw ArgumentError('Only a new draft profile with unique ID/version can be registered.');
     }
-    _profiles.add(profile);
+    _profiles.add(ARCalibrationProfileRecord(
+      profileId: profile.profileId, version: profile.version,
+      evidenceDigest: profile.evidenceDigest, intrinsics: profile.intrinsics,
+      extrinsics: profile.extrinsics, validationReport: profile.validationReport,
+      review: profile.review, state: ARCalibrationRegistryState.draft,
+      registeredAt: at, registeredBy: actorId,
+    ));
     _events.add(ARCalibrationRegistryEvent(
       profileId: profile.profileId, version: profile.version,
       action: ARCalibrationRegistryAction.registered, at: at, actorId: actorId,
@@ -230,7 +237,8 @@ class ARCalibrationProfileRegistry {
       evidenceDigest: current.evidenceDigest, intrinsics: current.intrinsics,
       extrinsics: current.extrinsics, validationReport: current.validationReport,
       review: current.review, state: ARCalibrationRegistryState.active,
-      registeredAt: at, registeredBy: actorId, activatedAt: at, activatedBy: actorId,
+      registeredAt: current.registeredAt, registeredBy: current.registeredBy,
+      activatedAt: at, activatedBy: actorId,
     );
     _events.add(ARCalibrationRegistryEvent(
       profileId: profileId, version: version,
