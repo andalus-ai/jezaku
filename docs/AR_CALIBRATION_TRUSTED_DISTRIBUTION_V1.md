@@ -25,7 +25,7 @@ All endpoints are internal service-to-service operations. A user token is not ac
 | POST | `/camera/calibration-profiles` | `camera:calibration-registry-publish` | Publish a signed, approved package. |
 | GET | `/camera/calibration-profiles/resolve` | `camera:calibration-registry-read` | Resolve one active package by exact identity. |
 | POST | `/camera/calibration-profiles/{profileId}/versions/{version}/revoke` | `camera:calibration-registry-publish` | Revoke an active version using a publisher-signed reason. |
-| GET | `/camera/calibration-profiles/{profileId}/versions/{version}/history` | `camera:calibration-registry-read` | Read ordered publication/revocation events. |
+| GET | `/camera/calibration-profiles/{profileId}/versions/{version}/history` | `camera:calibration-registry-read` | Read ordered publication/revocation events. |\n| GET | `/camera/calibration-profiles/sync` | `camera:calibration-registry-read` | Ordered global event feed (S26). |
 
 Resolve requires platform, exact device-model, camera, lens/module, sensor-frame, camera-frame and image-geometry fingerprint query values. The S24 client computes the fingerprint as lowercase SHA-256 of UTF-8 `JZ-CAMERA-IMAGE-GEOMETRY-V1|sensorWidth|sensorHeight|cropLeft|cropTop|cropWidth|cropHeight|outputWidth|outputHeight|pipelineId`; the pipeline ID cannot contain `|`. The reviewer/publisher pipeline must bind this fingerprint to the S22 geometry represented in the signed payload. It also accepts `maxCalibrationAgeSeconds`, defaulting to 30 days and bounded to ten years. The calibration validity deadline is exclusive. No approximate or newest-profile fallback exists.
 
@@ -46,7 +46,7 @@ The reviewer signs the UTF-8 bytes of this pipe-delimited attestation:
 
 Timestamps use Java `Instant.toString()` form. All attestation text fields reject the pipe delimiter. Revocation uses:
 
-`JEZAKU-CALIBRATION-REVOKE-V1|profileId|version|reason|authenticatedServiceName`
+`JEZAKU-CALIBRATION-REVOKE-V2|profileId|version|lowercaseEvidenceDigest|reason|authenticatedServiceName` (S26; V1 signatures are not accepted by the V2 revoke endpoint).
 
 ## Persistence and lifecycle
 
@@ -58,7 +58,7 @@ Publication and its audit event share the same JTA transaction. Revocation and i
 
 - Configure production authentication and least-privilege service tokens for publisher/read scopes.
 - Configure independent publisher and reviewer trust roots through secret/config management.
-- Rotate trust roots using a controlled deployment; key revocation/rotation APIs are not included yet.
+- Rotate trust roots using a controlled deployment; key revocation/rotation APIs are not included yet. See [S26 revocation synchronization](AR_CALIBRATION_REVOCATION_SYNC_V1.md) for the ordered event feed and digest-bound V2 revocation attestation.
 - Independently verify S23 evidence and reviewer identity before issuing reviewer signatures.
 - The profile payload is opaque to this service beyond JSON-object validation and digest verification; its schema and S21/S22 semantic consistency must be validated by the trusted review/publishing pipeline and the S24 client resolver.
 - This stage does not implement marketplace UI, package CDN, offline cache, client revocation push, key transparency, HSM integration, remote reviewer workflow or production device profiles.
