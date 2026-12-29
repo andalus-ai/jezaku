@@ -63,3 +63,16 @@ CREATE TABLE camera_calibration_registry_event (
 
 CREATE INDEX idx_camera_calibration_registry_history
 ON camera_calibration_registry_event(profile_id, profile_version, occurred_at);
+
+
+-- Registry history is append-only for the application database role.
+CREATE FUNCTION camera_calibration_registry_event_immutable()
+RETURNS trigger AS $$
+BEGIN
+    RAISE EXCEPTION 'camera calibration registry events are append-only';
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_camera_calibration_registry_event_immutable
+BEFORE UPDATE OR DELETE ON camera_calibration_registry_event
+FOR EACH ROW EXECUTE FUNCTION camera_calibration_registry_event_immutable();
