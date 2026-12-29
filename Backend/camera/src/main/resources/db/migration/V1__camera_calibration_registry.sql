@@ -78,3 +78,37 @@ $$ LANGUAGE plpgsql;
 CREATE TRIGGER trg_camera_calibration_registry_event_immutable
 BEFORE UPDATE OR DELETE ON camera_calibration_registry_event
 FOR EACH ROW EXECUTE FUNCTION camera_calibration_registry_event_immutable();
+
+
+-- Published calibration content and identity are immutable; only ACTIVE -> REVOKED is allowed.
+CREATE FUNCTION camera_calibration_profile_immutable()
+RETURNS trigger AS $$
+BEGIN
+    IF TG_OP = 'DELETE' THEN
+        RAISE EXCEPTION 'camera calibration profiles cannot be deleted';
+    END IF;
+    IF OLD.status <> 'ACTIVE' OR NEW.status <> 'REVOKED'
+       OR ROW(
+            NEW.profile_id, NEW.profile_version, NEW.platform_id, NEW.device_model_id,
+            NEW.camera_id, NEW.lens_id, NEW.sensor_frame_id, NEW.camera_frame_id,
+            NEW.image_geometry_fingerprint, NEW.calibrated_at, NEW.valid_until,
+            NEW.evidence_digest, NEW.validation_session_id, NEW.reviewer_id, NEW.reviewed_at,
+            NEW.reviewer_key_id, NEW.review_signature, NEW.publisher_key_id,
+            NEW.publisher_signature, NEW.profile_payload, NEW.published_at, NEW.published_by
+       ) IS DISTINCT FROM ROW(
+            OLD.profile_id, OLD.profile_version, OLD.platform_id, OLD.device_model_id,
+            OLD.camera_id, OLD.lens_id, OLD.sensor_frame_id, OLD.camera_frame_id,
+            OLD.image_geometry_fingerprint, OLD.calibrated_at, OLD.valid_until,
+            OLD.evidence_digest, OLD.validation_session_id, OLD.reviewer_id, OLD.reviewed_at,
+            OLD.reviewer_key_id, OLD.review_signature, OLD.publisher_key_id,
+            OLD.publisher_signature, OLD.profile_payload, OLD.published_at, OLD.published_by
+       ) THEN
+        RAISE EXCEPTION 'published calibration identity and payload are immutable';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_camera_calibration_profile_immutable
+BEFORE UPDATE OR DELETE ON camera_calibration_profile
+FOR EACH ROW EXECUTE FUNCTION camera_calibration_profile_immutable();
