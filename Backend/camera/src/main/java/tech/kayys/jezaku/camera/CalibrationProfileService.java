@@ -42,7 +42,8 @@ public class CalibrationProfileService {
     public record ProfilePackage(String profileId, int version, ExactIdentity identity,
             Instant calibratedAt, Instant validUntil, String evidenceDigest,
             String validationSessionId, String reviewerId, Instant reviewedAt,
-            String publisherKeyId, String publisherSignature, JsonNode profilePayload) {}
+            String publisherKeyId, String publisherSignature, String reviewerKeyId,
+            String reviewSignature, JsonNode profilePayload) {}
 
     public record RegistryResult(String status, String profileId, int version, Instant occurredAt) {}
 
@@ -55,8 +56,7 @@ public class CalibrationProfileService {
         if (!actualDigest.equalsIgnoreCase(request.evidenceDigest())) {
             throw new BadRequestException("Profile payload digest does not match evidenceDigest");
         }
-        if (request.publisherKeyId().equals(request.reviewerKeyId())
-                || request.reviewerId().equals(request.publisherKeyId())) {
+        if (request.publisherKeyId().equals(request.reviewerKeyId())) {
             throw new BadRequestException("Publisher and reviewer must be independent trust principals");
         }
         if (!trust.verifyPublisher(request.publisherKeyId(), digest, request.publisherSignature())) {
@@ -91,9 +91,8 @@ public class CalibrationProfileService {
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS jsonb),
                           'ACTIVE', ?, ?)
                 """;
-        try (Connection connection = dataSource.getConnection()) {
-            connection.setAutoCommit(false);
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection connection = dataSource.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
             int i = 1;
             statement.setString(i++, request.profileId()); statement.setInt(i++, request.version());
             statement.setString(i++, request.platformId()); statement.setString(i++, request.deviceModelId());
@@ -109,10 +108,8 @@ public class CalibrationProfileService {
             statement.setString(i++, request.profilePayload()); statement.setTimestamp(i++, Timestamp.from(now));
             statement.setString(i, actorId);
             statement.executeUpdate();
-            }
             appendEvent(connection, request.profileId(), request.version(), "PUBLISHED",
                     actorId, now, null, actualDigest);
-            connection.commit();
             return new RegistryResult("ACTIVE", request.profileId(), request.version(), now);
         } catch (SQLException exception) {
             if ("23505".equals(exception.getSQLState())) {
@@ -129,7 +126,7 @@ public class CalibrationProfileService {
                 SELECT profile_id, profile_version, platform_id, device_model_id, camera_id, lens_id,
                        sensor_frame_id, camera_frame_id, image_geometry_fingerprint, calibrated_at,
                        valid_until, evidence_digest, validation_session_id, reviewer_id, reviewed_at,
-                       publisher_key_id, publisher_signature, profile_payload
+                       publisher_key_id, publisher_signature, reviewer_key_id, review_signature, profile_payload
                 FROM camera_calibration_profile
                 WHERE platform_id=? AND device_model_id=? AND camera_id=? AND lens_id=?
                   AND sensor_frame_id=? AND camera_frame_id=? AND image_geometry_fingerprint=?
@@ -149,7 +146,7 @@ public class CalibrationProfileService {
                         row.getTimestamp(10).toInstant(), row.getTimestamp(11).toInstant(),
                         row.getString(12), row.getString(13), row.getString(14),
                         row.getTimestamp(15).toInstant(), row.getString(16), row.getString(17),
-                        mapper.readTree(row.getString(18)));
+                        row.getString(18), row.getString(19), mapper.readTree(row.getString(20)));
                 if (row.next()) throw new IllegalStateException("Exact active calibration identity is ambiguous");
                 return result;
             }
@@ -177,7 +174,6 @@ public class CalibrationProfileService {
         Instant now = Instant.now();
         String digest;
         try (Connection connection = dataSource.getConnection()) {
-            connection.setAutoCommit(false);
             try (PreparedStatement update = connection.prepareStatement("""
                     UPDATE camera_calibration_profile SET status='REVOKED', revoked_at=?,
                         revoked_by=?, revocation_reason=?
@@ -194,7 +190,6 @@ public class CalibrationProfileService {
             }
             appendEvent(connection, profileId, version, "REVOKED", actorId, now,
                     request.reason().trim(), digest);
-            connection.commit();
             return new RegistryResult("REVOKED", profileId, version, now);
         } catch (SQLException exception) {
             throw new IllegalStateException("Unable to revoke calibration profile", exception);
