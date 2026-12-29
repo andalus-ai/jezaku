@@ -57,7 +57,7 @@ public class CalibrationProfileService {
         if (!actualDigest.equalsIgnoreCase(request.evidenceDigest())) {
             throw new BadRequestException("Profile payload digest does not match evidenceDigest");
         }
-        if (request.publisherKeyId().equals(request.reviewerKeyId())) {
+        if (!trust.hasIndependentPublisherAndReviewerKeys(request.publisherKeyId(), request.reviewerKeyId())) {
             throw new BadRequestException("Publisher and reviewer must be independent trust principals");
         }
         if (!trust.verifyPublisher(request.publisherKeyId(), digest, request.publisherSignature())) {
