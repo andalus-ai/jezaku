@@ -108,3 +108,8 @@ The `jezaku_ar` package exports `JejakuSpatialCaptureMetadata` for capture-time 
 ### S23 camera calibration capture and validation
 
 `ar_engine` exports capture-session and frame-evidence provenance, caller-defined image quality gates, solver residual summaries, fail-closed aggregate validation and an explicit human-review decision contract. This does not implement capture adapters, target detection, solver execution, digest verification or publication authorization. See `docs/AR_CAMERA_CALIBRATION_CAPTURE_V1.md`.
+
+
+### S24 calibration profile registry and resolver
+
+`ar_engine` exports `ARCalibrationProfileRegistry`, versioned `ARCalibrationProfileRecord`, exact `ARCalibrationDeviceIdentity`, lifecycle events and an atomic resolver for approved S21/S22 bundles. Resolution requires exact device/camera/lens/sensor-frame/camera-frame and image-pipeline identity, S23 digest-bound approval, current validity and reprojection gates. Ambiguous active exact matches fail closed. This is an in-memory reference implementation; durable storage, authentication, tamper-evident audit and marketplace distribution remain host/backend responsibilities. See `docs/AR_CALIBRATION_PROFILE_REGISTRY_V1.md`.
