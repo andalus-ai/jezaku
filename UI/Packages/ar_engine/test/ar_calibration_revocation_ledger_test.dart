@@ -15,7 +15,7 @@ void main() {
   ARCalibrationRegistrySyncEvent event({
     int sequence = 7,
     ARCalibrationRegistrySyncAction action = ARCalibrationRegistrySyncAction.revoked,
-    String eventDigest = digest,
+    String? eventDigest,
   }) => ARCalibrationRegistrySyncEvent(
     sequence: sequence,
     eventId: 'event-$sequence',
@@ -25,7 +25,7 @@ void main() {
     actorId: 'security-service',
     occurredAt: synchronizedAt,
     reason: action == ARCalibrationRegistrySyncAction.revoked ? 'profile withdrawn' : null,
-    evidenceDigest: eventDigest,
+    evidenceDigest: eventDigest ?? digest,
     signingKeyId: 'publisher-2026',
     signature: 'base64-signature',
   );
