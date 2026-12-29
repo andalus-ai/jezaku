@@ -58,6 +58,8 @@ CREATE TABLE camera_calibration_registry_event (
     occurred_at TIMESTAMPTZ NOT NULL,
     reason VARCHAR(500),
     evidence_digest CHAR(64) NOT NULL,
+    signing_key_id VARCHAR(128) NOT NULL,
+    signature TEXT NOT NULL,
     metadata JSONB NOT NULL DEFAULT '{}'::jsonb
 );
 
