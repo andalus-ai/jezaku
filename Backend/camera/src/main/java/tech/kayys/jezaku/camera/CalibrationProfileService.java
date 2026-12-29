@@ -46,6 +46,7 @@ public class CalibrationProfileService {
             String reviewSignature, String profilePayload) {}
 
     public record RegistryResult(String status, String profileId, int version, Instant occurredAt) {}
+    public record RegistryEvent(String action, String actorId, Instant occurredAt, String reason, String evidenceDigest) {}
 
     @Transactional
     public RegistryResult publish(PublishRequest request, String actorId) {
@@ -156,11 +157,38 @@ public class CalibrationProfileService {
         }
     }
 
+    public java.util.List<RegistryEvent> history(String profileId, int version) {
+        require(profileId, "profileId", 128);
+        if (version < 1) throw new BadRequestException("version must be positive");
+        String sql = """
+                SELECT action, actor_id, occurred_at, reason, evidence_digest
+                FROM camera_calibration_registry_event
+                WHERE profile_id=? AND profile_version=?
+                ORDER BY occurred_at ASC, event_id ASC
+                """;
+        try (Connection connection = dataSource.getConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, profileId);
+            statement.setInt(2, version);
+            try (ResultSet rows = statement.executeQuery()) {
+                java.util.List<RegistryEvent> events = new java.util.ArrayList<>();
+                while (rows.next()) events.add(new RegistryEvent(rows.getString(1), rows.getString(2),
+                        rows.getTimestamp(3).toInstant(), rows.getString(4), rows.getString(5)));
+                if (events.isEmpty()) throw new NotFoundException("Calibration profile history not found");
+                return java.util.List.copyOf(events);
+            }
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Unable to read calibration registry history", exception);
+        }
+    }
+
     @Transactional
     public RegistryResult revoke(String profileId, int version, RevokeRequest request, String actorId) {
         if (profileId == null || profileId.isBlank() || version < 1 || request == null
                 || request.reason() == null || request.reason().isBlank()
-                || request.reason().length() > 500 || actorId == null || actorId.isBlank()) {
+                || request.reason().length() > 500 || request.reason().contains("|")
+                || request.publisherKeyId() == null || request.publisherKeyId().isBlank()
+                || actorId == null || actorId.isBlank() || actorId.contains("|")) {
             throw new BadRequestException("A profile version, actor and bounded revocation reason are required");
         }
         CalibrationSignatureVerifier trust = trust();
@@ -246,7 +274,10 @@ public class CalibrationProfileService {
                 || request.reviewedAt() == null || !request.validUntil().isAfter(request.calibratedAt())
                 || request.reviewedAt().isBefore(request.calibratedAt())
                 || request.reviewedAt().isAfter(Instant.now().plusSeconds(300))
-                || actorId == null || actorId.isBlank()) {
+                || request.calibratedAt().isAfter(Instant.now())
+                || !request.validUntil().isAfter(Instant.now())
+                || !request.validUntil().isAfter(request.reviewedAt())
+                || actorId == null || actorId.isBlank() || actorId.contains("|")) {
             throw new BadRequestException("Calibration validity, digest, review timestamp or actor is invalid");
         }
     }
