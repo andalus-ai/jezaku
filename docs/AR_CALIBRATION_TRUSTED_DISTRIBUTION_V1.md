@@ -10,7 +10,7 @@ A package is publishable only when all of these conditions hold:
 
 1. The publisher key ID is present in the operator-managed Ed25519 publisher trust store.
 2. The publisher signature verifies over the raw 32-byte SHA-256 digest of the exact UTF-8 `profilePayload` string.
-3. The configured reviewer key ID is distinct from the publisher key ID and is present in the independent reviewer trust store.
+3. The reviewer key is cryptographically distinct from the publisher public key and is present in the independent reviewer trust store; aliasing the same public key under two IDs is rejected.
 4. The reviewer signature verifies an approval attestation binding profile ID/version, platform, exact device model, camera, lens, sensor and camera frame IDs, image-geometry fingerprint, calibration and expiry timestamps, payload digest, S23 validation-session ID, reviewer ID and review timestamp.
 5. The payload is valid JSON object text, the digest matches, and the calibration/review/expiry times are valid.
 
@@ -50,7 +50,7 @@ Timestamps use Java `Instant.toString()` form. All attestation text fields rejec
 
 ## Persistence and lifecycle
 
-Flyway creates a durable PostgreSQL profile table and an event table. A partial unique index allows only one ACTIVE profile for an exact hardware/frame/image identity. A version can be revoked before another version for the same identity is published. Profile rows retain publisher and reviewer signatures, payload digest and validity metadata. The audit event table rejects UPDATE and DELETE through a database trigger; production DB roles must not own the schema or have DDL/trigger-disabling privileges.
+Flyway creates a durable PostgreSQL profile table and an event table. A partial unique index allows only one ACTIVE profile for an exact hardware/frame/image identity. A version can be revoked before another version for the same identity is published. Profile rows retain publisher and reviewer signatures, payload digest and validity metadata. The audit event table rejects UPDATE and DELETE through a database trigger, and published profile identity/payload/signatures are immutable (only ACTIVE → REVOKED is allowed); production DB roles must not own the schema or have DDL/trigger-disabling privileges. Publication and revocation signatures are retained in the ordered audit history.
 
 Publication and its audit event share the same JTA transaction. Revocation and its event also share one transaction. Expired rows remain historical but cannot resolve. Audit events are append-only against ordinary DML, not cryptographically chained or externally anchored; database administrators and backup/restore controls remain in the threat model.
 
