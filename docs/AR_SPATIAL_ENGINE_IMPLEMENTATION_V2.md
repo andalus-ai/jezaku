@@ -394,3 +394,12 @@ S24 adds `ARCalibrationProfileRegistry`, versioned `ARCalibrationProfileRecord` 
 Runtime resolution returns both calibration components atomically. It requires one exact active candidate, exact image geometry/pipeline, matching sensor sample frame, current validity, maximum calibration age and reprojection thresholds. Missing, mismatched, expired, revoked, or ambiguous profiles fail closed; no closest/newest/family fallback exists. The profile expiry deadline is exclusive.
 
 The registry is not a production registry service: its state and event list are in memory and are not tamper-evident. The host/backend must implement durable persistence, authentication and authorization, immutable audit storage, concurrent update semantics, signed distribution and revocation propagation. No production device profiles or physical accuracy are claimed. See `docs/AR_CALIBRATION_PROFILE_REGISTRY_V1.md` and SEN-84..90.
+
+
+## S25 — trusted calibration distribution service
+
+S25 adds a durable Quarkus service in `Backend/camera` for publishing, resolving and revoking signed calibration packages. Publication requires an Ed25519 publisher signature over the SHA-256 digest of the exact UTF-8 package payload and a separate trusted reviewer signature over an attestation binding the complete device/camera/frame/image identity, validity interval, digest, S23 validation session and reviewer decision. Empty trust stores fail closed. The raw signed payload is stored as TEXT so database normalization cannot invalidate signatures.
+
+The service uses PostgreSQL/Flyway, service-only scopes (`camera:calibration-registry-publish` and `camera:calibration-registry-read`), a partial unique index enforcing one active package per exact identity, bounded max-age resolution, signed revocation and append-only lifecycle events protected against ordinary UPDATE/DELETE. Publish/revoke and audit writes share JTA transactions. It does not select approximate profiles.
+
+The reviewer attestation is a trusted approval assertion; the service does not rerun S23 calibration or authenticate the human reviewer independently of the configured reviewer key. The payload schema is opaque beyond JSON object and digest checks; S24 clients and the trusted review pipeline remain responsible for semantic S21/S22 validation. No key material, marketplace, CDN, offline cache, revocation push, physical profiles or accuracy claims are included. See `docs/AR_CALIBRATION_TRUSTED_DISTRIBUTION_V1.md` and SEN-91..97.
