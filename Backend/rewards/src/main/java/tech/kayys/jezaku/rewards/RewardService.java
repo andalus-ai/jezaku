@@ -1,8 +1,11 @@
 package tech.kayys.jezaku.rewards;
 
 import io.smallrye.mutiny.Uni;
+import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import tech.kayys.jezaku.rewards.RewardDtos.BadgeCatalogResponse;
 import tech.kayys.jezaku.rewards.RewardDtos.BadgeDefinitionResponse;
 import tech.kayys.jezaku.rewards.RewardDtos.BadgeResponse;
@@ -20,12 +23,11 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static tech.kayys.jezaku.taxonomy.JezakuTargetTypes.REWARD_SOURCE_TYPES;
 import static tech.kayys.jezaku.validation.RequestParams.normalizeBoundedInt;
@@ -45,13 +47,28 @@ public class RewardService {
             "safety_report_resolved", 25,
             "daily_presence", 10);
 
-    private final Map<String, RewardEventRecord> events = new ConcurrentHashMap<>();
+    // The catalog is code, filled once at start and only read afterwards.
     private final Map<String, BadgeDefinition> badgeCatalog = new LinkedHashMap<>();
-    private final Map<String, BadgeRecord> badges = new ConcurrentHashMap<>();
 
-    public RewardService() {
+    @Inject
+    RewardRepository repository;
+
+    /**
+     * Demo XP events are loaded unless {@code jezaku.rewards.seed-demo-data} says otherwise. When it is not set they
+     * go only into the in-memory store: a real database must not receive demo users on every start.
+     */
+    @ConfigProperty(name = "jezaku.rewards.seed-demo-data")
+    Optional<Boolean> seedDemoData;
+
+    @ConfigProperty(name = "quarkus.datasource.active", defaultValue = "false")
+    boolean databaseActive;
+
+    @PostConstruct
+    void initialize() {
         seedCatalog();
-        seedEvents();
+        if (seedDemoData.orElse(!databaseActive)) {
+            seedEvents();
+        }
     }
 
     public Uni<RewardEventResponse> recordEvent(RewardEventRequest request) {
@@ -61,12 +78,9 @@ public class RewardService {
             String action = normalizeAction(request.action());
             String sourceType = normalizeSourceType(request.sourceType());
             String sourceId = requireText(request.sourceId(), "sourceId");
-            Instant occurredAt = request.occurredAt() == null ? Instant.now() : request.occurredAt();
-            String key = eventKey(userId, action, sourceType, sourceId);
-            RewardEventRecord existing = events.get(key);
-            if (existing != null) {
-                return toEventResponse(existing.withXpAwarded(0), List.of(), true);
-            }
+            Instant occurredAt = request.occurredAt() == null
+                    ? now()
+                    : request.occurredAt().truncatedTo(ChronoUnit.MICROS);
             RewardEventRecord record = new RewardEventRecord(
                     "reward_event_" + UUID.randomUUID(),
                     userId,
@@ -75,8 +89,12 @@ public class RewardService {
                     sourceId,
                     XP_BY_ACTION.get(action),
                     occurredAt,
-                    Instant.now());
-            events.put(key, record);
+                    now());
+            if (!repository.saveEventIfAbsent(record)) {
+                // The same source event was reported before (possibly a moment ago by a concurrent request).
+                RewardEventRecord existing = repository.findEvent(userId, action, sourceType, sourceId);
+                return toEventResponse(existing.withXpAwarded(0), List.of(), true);
+            }
             List<BadgeRecord> newlyAwarded = evaluateBadges(userId, record.createdAt());
             return toEventResponse(record, newlyAwarded, false);
         });
@@ -89,7 +107,7 @@ public class RewardService {
     public Uni<UserBadgesResponse> userBadges(String userId) {
         return Uni.createFrom().item(() -> {
             String normalizedUserId = requireText(userId, "userId");
-            List<BadgeResponse> result = userBadgeRecords(normalizedUserId).stream()
+            List<BadgeResponse> result = repository.findBadgesByUser(normalizedUserId).stream()
                     .map(this::toBadgeResponse)
                     .toList();
             return new UserBadgesResponse(normalizedUserId, result.size(), result);
@@ -100,19 +118,12 @@ public class RewardService {
         return Uni.createFrom().item(() -> {
             String normalizedScope = normalizeScope(scope);
             int normalizedLimit = normalizeLimit(limit);
-            Set<String> userIds = new LinkedHashSet<>();
-            events.values().forEach(event -> userIds.add(event.userId()));
-            List<LeaderboardEntry> entries = userIds.stream()
-                    .map(userId -> leaderboardEntry(userId, normalizedScope))
-                    .filter(entry -> entry.xp() > 0)
-                    .sorted(Comparator.comparingInt(LeaderboardEntry::xp).reversed()
-                            .thenComparing(LeaderboardEntry::userId))
-                    .limit(normalizedLimit)
-                    .toList();
+            Instant since = "weekly".equals(normalizedScope) ? Instant.now().minus(7, ChronoUnit.DAYS) : null;
+            // Only the users on the board are loaded in full, for their level, badges and streak.
+            List<RewardUserXp> top = repository.topUsersByXp(since, normalizedLimit);
             List<LeaderboardEntry> ranked = new ArrayList<>();
-            for (int i = 0; i < entries.size(); i++) {
-                LeaderboardEntry entry = entries.get(i);
-                ranked.add(new LeaderboardEntry(i + 1, entry.userId(), entry.xp(), entry.level(), entry.badgeCount(), entry.streakDays()));
+            for (int i = 0; i < top.size(); i++) {
+                ranked.add(leaderboardEntry(i + 1, top.get(i)));
             }
             return new LeaderboardResponse(normalizedScope, ranked.size(), ranked);
         });
@@ -143,7 +154,7 @@ public class RewardService {
     }
 
     private void seedEvents() {
-        Instant now = Instant.now();
+        Instant now = now();
         seedEvent("user_current", "memory_created", "memory", "memory_seed_courtyard", now.minusSeconds(3_600));
         seedEvent("user_current", "event_checkin", "event", "event_seed_campus_walk", now.minusSeconds(2_800));
         seedEvent("user_current", "helpful_comment", "comment", "comment_seed_courtyard", now.minusSeconds(1_900));
@@ -165,7 +176,7 @@ public class RewardService {
                 XP_BY_ACTION.get(action),
                 occurredAt,
                 occurredAt);
-        events.put(eventKey(userId, action, sourceType, sourceId), record);
+        repository.saveEventIfAbsent(record);
         evaluateBadges(userId, occurredAt);
     }
 
@@ -180,14 +191,15 @@ public class RewardService {
     }
 
     private RewardProfileResponse profileResponse(String userId) {
-        int totalXp = totalXp(userId);
-        List<BadgeResponse> badgeResponses = userBadgeRecords(userId).stream()
+        List<RewardEventRecord> history = repository.findEventsByUser(userId);
+        int totalXp = totalXp(history);
+        List<BadgeResponse> badgeResponses = repository.findBadgesByUser(userId).stream()
                 .map(this::toBadgeResponse)
                 .toList();
-        List<RewardEventResponse> recentEvents = userEvents(userId).stream()
+        List<RewardEventResponse> recentEvents = history.stream()
                 .sorted(Comparator.comparing(RewardEventRecord::occurredAt).reversed())
                 .limit(10)
-                .map(event -> toEventResponse(event, List.of(), false))
+                .map(event -> toEventResponse(event, totalXp, List.of(), false))
                 .toList();
         return new RewardProfileResponse(
                 userId,
@@ -195,49 +207,45 @@ public class RewardService {
                 level(totalXp),
                 totalXp % XP_PER_LEVEL,
                 XP_PER_LEVEL,
-                streakDays(userId),
-                lastActivityDate(userId),
+                streakDays(history),
+                lastActivityDate(history),
                 badgeResponses.size(),
                 badgeResponses,
                 recentEvents);
     }
 
-    private LeaderboardEntry leaderboardEntry(String userId, String scope) {
-        int xp = "weekly".equals(scope) ? weeklyXp(userId) : totalXp(userId);
-        return new LeaderboardEntry(0, userId, xp, level(totalXp(userId)), userBadgeRecords(userId).size(), streakDays(userId));
+    private LeaderboardEntry leaderboardEntry(int rank, RewardUserXp scored) {
+        List<RewardEventRecord> history = repository.findEventsByUser(scored.userId());
+        return new LeaderboardEntry(rank, scored.userId(), scored.xp(), level(totalXp(history)),
+                repository.findBadgesByUser(scored.userId()).size(), streakDays(history));
     }
 
     private List<BadgeRecord> evaluateBadges(String userId, Instant earnedAt) {
+        List<RewardEventRecord> history = repository.findEventsByUser(userId);
         List<BadgeRecord> awarded = new ArrayList<>();
-        if (actionCount(userId, "memory_created") >= 1) {
-            awarded.add(awardIfAbsent(userId, "badge_first_memory", earnedAt));
+        if (actionCount(history, "memory_created") >= 1) {
+            awardIfAbsent(userId, "badge_first_memory", earnedAt, awarded);
         }
-        if (hasEvent(userId, "journey_completed", "journey_seed_anchor_loop")) {
-            awarded.add(awardIfAbsent(userId, "badge_anchor_loop", earnedAt));
+        if (hasEvent(history, "journey_completed", "journey_seed_anchor_loop")) {
+            awardIfAbsent(userId, "badge_anchor_loop", earnedAt, awarded);
         }
-        if (actionCount(userId, "event_checkin") >= 3) {
-            awarded.add(awardIfAbsent(userId, "badge_event_regular", earnedAt));
+        if (actionCount(history, "event_checkin") >= 3) {
+            awardIfAbsent(userId, "badge_event_regular", earnedAt, awarded);
         }
-        if (streakDays(userId) >= 7) {
-            awarded.add(awardIfAbsent(userId, "badge_week_streak", earnedAt));
+        if (streakDays(history) >= 7) {
+            awardIfAbsent(userId, "badge_week_streak", earnedAt, awarded);
         }
-        if (actionCount(userId, "helpful_comment") >= 3) {
-            awarded.add(awardIfAbsent(userId, "badge_helpful_neighbor", earnedAt));
+        if (actionCount(history, "helpful_comment") >= 3) {
+            awardIfAbsent(userId, "badge_helpful_neighbor", earnedAt, awarded);
         }
-        if (actionCount(userId, "safety_report_resolved") >= 1) {
-            awarded.add(awardIfAbsent(userId, "badge_safety_helper", earnedAt));
+        if (actionCount(history, "safety_report_resolved") >= 1) {
+            awardIfAbsent(userId, "badge_safety_helper", earnedAt, awarded);
         }
-        return awarded.stream()
-                .filter(badge -> badge.earnedAt().equals(earnedAt))
-                .toList();
+        return awarded;
     }
 
-    private BadgeRecord awardIfAbsent(String userId, String badgeId, Instant earnedAt) {
-        String key = badgeKey(userId, badgeId);
-        BadgeRecord existing = badges.get(key);
-        if (existing != null) {
-            return existing;
-        }
+    /** Awards the badge and adds it to {@code awarded} only when the user did not have it yet. */
+    private void awardIfAbsent(String userId, String badgeId, Instant earnedAt, List<BadgeRecord> awarded) {
         BadgeDefinition definition = badgeCatalog.get(badgeId);
         BadgeRecord record = new BadgeRecord(
                 userId,
@@ -246,12 +254,17 @@ public class RewardService {
                 definition.description(),
                 definition.category(),
                 earnedAt);
-        badges.put(key, record);
-        return record;
+        if (repository.saveBadgeIfAbsent(record)) {
+            awarded.add(record);
+        }
     }
 
     private RewardEventResponse toEventResponse(RewardEventRecord event, List<BadgeRecord> badgesAwarded, boolean duplicate) {
-        int totalXp = totalXp(event.userId());
+        return toEventResponse(event, totalXp(repository.findEventsByUser(event.userId())), badgesAwarded, duplicate);
+    }
+
+    private RewardEventResponse toEventResponse(RewardEventRecord event, int totalXp, List<BadgeRecord> badgesAwarded,
+            boolean duplicate) {
         return new RewardEventResponse(
                 event.eventId(),
                 event.userId(),
@@ -277,48 +290,30 @@ public class RewardService {
                 badge.earnedAt());
     }
 
-    private List<RewardEventRecord> userEvents(String userId) {
-        return events.values().stream()
-                .filter(event -> event.userId().equals(userId))
-                .toList();
+    private static Instant now() {
+        // The database keeps microseconds; keeping them here makes what we answer equal to what is stored.
+        return Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 
-    private List<BadgeRecord> userBadgeRecords(String userId) {
-        return badges.values().stream()
-                .filter(badge -> badge.userId().equals(userId))
-                .sorted(Comparator.comparing(BadgeRecord::earnedAt).reversed())
-                .toList();
-    }
-
-    private int totalXp(String userId) {
-        return userEvents(userId).stream().mapToInt(RewardEventRecord::xpAwarded).sum();
-    }
-
-    private int weeklyXp(String userId) {
-        Instant cutoff = Instant.now().minus(7, ChronoUnit.DAYS);
-        return userEvents(userId).stream()
-                .filter(event -> !event.occurredAt().isBefore(cutoff))
-                .mapToInt(RewardEventRecord::xpAwarded)
-                .sum();
+    private int totalXp(List<RewardEventRecord> history) {
+        return history.stream().mapToInt(RewardEventRecord::xpAwarded).sum();
     }
 
     private int level(int totalXp) {
         return (totalXp / XP_PER_LEVEL) + 1;
     }
 
-    private int actionCount(String userId, String action) {
-        return (int) userEvents(userId).stream()
-                .filter(event -> event.action().equals(action))
-                .count();
+    private int actionCount(List<RewardEventRecord> history, String action) {
+        return (int) history.stream().filter(event -> event.action().equals(action)).count();
     }
 
-    private boolean hasEvent(String userId, String action, String sourceId) {
-        return userEvents(userId).stream()
+    private boolean hasEvent(List<RewardEventRecord> history, String action, String sourceId) {
+        return history.stream()
                 .anyMatch(event -> event.action().equals(action) && event.sourceId().equals(sourceId));
     }
 
-    private int streakDays(String userId) {
-        List<LocalDate> dates = userEvents(userId).stream()
+    private int streakDays(List<RewardEventRecord> history) {
+        List<LocalDate> dates = history.stream()
                 .map(event -> event.occurredAt().atZone(ZoneOffset.UTC).toLocalDate())
                 .distinct()
                 .sorted(Comparator.reverseOrder())
@@ -340,8 +335,8 @@ public class RewardService {
         return streak;
     }
 
-    private LocalDate lastActivityDate(String userId) {
-        return userEvents(userId).stream()
+    private LocalDate lastActivityDate(List<RewardEventRecord> history) {
+        return history.stream()
                 .map(RewardEventRecord::occurredAt)
                 .max(Instant::compareTo)
                 .map(instant -> instant.atZone(ZoneOffset.UTC).toLocalDate())
@@ -364,42 +359,11 @@ public class RewardService {
         return normalizeBoundedInt(limit, 20, 1, 100, "limit");
     }
 
-    private String eventKey(String userId, String action, String sourceType, String sourceId) {
-        return userId + "|" + action + "|" + sourceType + "|" + sourceId;
-    }
-
-    private String badgeKey(String userId, String badgeId) {
-        return userId + "|" + badgeId;
-    }
-
-    private record RewardEventRecord(
-            String eventId,
-            String userId,
-            String action,
-            String sourceType,
-            String sourceId,
-            int xpAwarded,
-            Instant occurredAt,
-            Instant createdAt) {
-        private RewardEventRecord withXpAwarded(int xpAwarded) {
-            return new RewardEventRecord(eventId, userId, action, sourceType, sourceId, xpAwarded, occurredAt, createdAt);
-        }
-    }
-
     private record BadgeDefinition(
             String badgeId,
             String title,
             String description,
             String category,
             int priority) {
-    }
-
-    private record BadgeRecord(
-            String userId,
-            String badgeId,
-            String title,
-            String description,
-            String category,
-            Instant earnedAt) {
     }
 }
