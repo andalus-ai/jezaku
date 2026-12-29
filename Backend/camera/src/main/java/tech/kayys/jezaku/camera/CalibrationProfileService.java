@@ -255,7 +255,12 @@ public class CalibrationProfileService {
         }
     }
 
-    private static jakarta.ws.rs.WebApplicationException conflict(String message) {\n        return new jakarta.ws.rs.WebApplicationException(\n                message, jakarta.ws.rs.core.Response.Status.CONFLICT);\n    }\n\n    private CalibrationSignatureVerifier trust() {
+    private static jakarta.ws.rs.WebApplicationException conflict(String message) {\n        return new jakarta.ws.rs.WebApplicationException(\n                message, jakarta.ws.rs.core.Response.Status.CONFLICT);\n    }\n\n    private static jakarta.ws.rs.WebApplicationException conflict(String message) {
+        return new jakarta.ws.rs.WebApplicationException(
+                message, jakarta.ws.rs.core.Response.Status.CONFLICT);
+    }
+
+    private CalibrationSignatureVerifier trust() {
         return new CalibrationSignatureVerifier(publisherKeys, reviewerKeys);
     }
 
