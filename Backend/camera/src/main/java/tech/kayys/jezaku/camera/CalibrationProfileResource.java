@@ -45,7 +45,7 @@ public class CalibrationProfileResource {
     @Path("/{profileId}/versions/{version}/revoke")
     public CalibrationProfileService.RegistryResult revoke(@PathParam("profileId") String profileId,
             @PathParam("version") int version, CalibrationProfileService.RevokeRequest request) {
-        AuthContext.requireService(requestContext, "camera:calibration-registry-publish");
+        AuthContext.requireService(requestContext, ServiceScopes.CAMERA_CALIBRATION_REGISTRY_PUBLISH);
         return service.revoke(profileId, version, request, actorId());
     }
 
