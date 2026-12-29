@@ -88,7 +88,7 @@ public class CalibrationProfileService {
                     valid_until, evidence_digest, validation_session_id, reviewer_id, reviewed_at,
                     reviewer_key_id, review_signature, publisher_key_id, publisher_signature,
                     profile_payload, status, published_at, published_by
-                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, ?)
+                  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, ?)
                 """;
         try (Connection connection = dataSource.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
