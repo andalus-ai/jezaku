@@ -411,3 +411,18 @@ SEN-74..78 require independently measured target-board fixtures, actual camera i
 | SEN-83 | Human approval lifecycle | Exercise pending, approved, rejected and revoked decisions; attempt publication with missing reviewer, wrong digest/session and stale validation. | Only authenticated, audited approval for the exact validated profile/session can publish; rejection/revocation blocks use. |
 
 SEN-79..83 require real image artifacts, a calibration solver, independent target-board measurements, authenticated review and backend enforcement. The S23 contract and unit tests do not claim these physical/security checks passed.
+
+
+## 23. Calibration profile registry and runtime resolver (S24)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-84 | Exact identity lookup | Register and activate a profile, then vary platform, exact device model, camera ID, lens/module, sensor frame and camera frame independently. | Only the complete exact identity resolves; no family, prefix or nearest-profile fallback occurs. |
+| SEN-85 | Atomic calibration bundle | Mix intrinsics and extrinsics from different camera frames, lenses, device models, calibration times or validity deadlines. | Incompatible bundles are rejected at construction; runtime never returns one component without the other. |
+| SEN-86 | Review and evidence binding | Attempt registration with pending/rejected review, wrong profile digest, wrong validation session or unaccepted residual report. | Only accepted S23 validation plus explicit digest/session-bound approval can be registered. |
+| SEN-87 | Activation, expiry and revocation | Exercise draft, active, expired and revoked entries; test exact validity deadline and revocation immediately before resolution. | Draft/revoked/expired profiles never resolve; deadline is exclusive; revocation takes effect immediately in the registry instance. |
+| SEN-88 | Ambiguous active versions | Activate two exact-identity versions simultaneously and request resolution. | Resolver returns an ambiguity failure; it never chooses newest, highest version or insertion order. |
+| SEN-89 | Image pipeline and quality gates | Change crop, resize, output dimensions, pipeline ID and reprojection thresholds. | Any mismatch or excessive residual fails closed without returning partial calibration. |
+| SEN-90 | Registry audit integration | Persist lifecycle events, restart registry, tamper with event history and test actor authentication/authorization. | Backend provides durable, authenticated and tamper-evident audit; in-memory event records alone are not treated as a security boundary. |
+
+SEN-84..90 require backend persistence/security integration and physical per-device calibration fixtures. Unit tests cover the Dart contract only; they do not establish hardware accuracy, authenticated actors, durable audit or marketplace distribution.

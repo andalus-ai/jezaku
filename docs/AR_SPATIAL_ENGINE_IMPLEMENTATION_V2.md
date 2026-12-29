@@ -385,3 +385,12 @@ S22 adds `ARCameraIntrinsics`, `ARCameraLensDistortion`, `ARCameraImageGeometry`
 ## S23 — camera calibration capture and validation pipeline
 
 S23 adds immutable `ARCalibrationCaptureSession` and `ARCalibrationFrameEvidence` provenance for exact platform/device/camera/camera-frame/lens and image pipeline; per-frame quality gates via `ARCalibrationCapturePolicy`; solver-supplied per-frame residual summaries; aggregate weighted RMS and maximum-error validation; and `ARCalibrationProfileReview` to separate approval from validation. The report requires completed capture, minimum accepted frames, complete one-to-one residual evidence, valid calibration time and configured reprojection thresholds. An accepted report is explicitly pending human review. This is a contract only: image capture, target detection, pixel-derived quality metrics, solver execution, digest verification, reviewer authentication and publication authorization are not implemented. See `docs/AR_CAMERA_CALIBRATION_CAPTURE_V1.md` and SEN-79..83.
+
+
+## S24 — calibration profile registry and runtime resolver
+
+S24 adds `ARCalibrationProfileRegistry`, versioned `ARCalibrationProfileRecord` and exact `ARCalibrationDeviceIdentity` contracts. A bundle binds S21 sensor-to-camera extrinsics and S22 camera intrinsics to one platform/device/camera/lens/sensor-frame/camera-frame identity and one calibration validity interval. Registration requires an accepted S23 validation report and human approval whose profile digest and validation session match exactly. Activation and revocation produce actor/time/reason lifecycle events in the in-memory reference registry.
+
+Runtime resolution returns both calibration components atomically. It requires one exact active candidate, exact image geometry/pipeline, matching sensor sample frame, current validity, maximum calibration age and reprojection thresholds. Missing, mismatched, expired, revoked, or ambiguous profiles fail closed; no closest/newest/family fallback exists. The profile expiry deadline is exclusive.
+
+The registry is not a production registry service: its state and event list are in memory and are not tamper-evident. The host/backend must implement durable persistence, authentication and authorization, immutable audit storage, concurrent update semantics, signed distribution and revocation propagation. No production device profiles or physical accuracy are claimed. See `docs/AR_CALIBRATION_PROFILE_REGISTRY_V1.md` and SEN-84..90.
