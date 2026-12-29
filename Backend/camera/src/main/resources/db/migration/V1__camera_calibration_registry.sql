@@ -29,8 +29,8 @@ CREATE TABLE camera_calibration_profile (
     CHECK (valid_until > calibrated_at),
     CHECK (reviewed_at >= calibrated_at),
     CHECK (reviewer_key_id <> publisher_key_id),
-    CHECK ((status = 'REVOKED' AND revoked_at IS NOT NULL AND revoked_by IS NOT NULL
-            AND revocation_reason IS NOT NULL)
+    CHECK ((status = 'REVOKED' AND revoked_at IS NOT NULL AND revoked_at >= published_at
+            AND revoked_by IS NOT NULL AND revocation_reason IS NOT NULL)
         OR (status = 'ACTIVE' AND revoked_at IS NULL AND revoked_by IS NULL
             AND revocation_reason IS NULL))
 );
