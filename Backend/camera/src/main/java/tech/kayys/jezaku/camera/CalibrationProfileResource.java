@@ -11,6 +11,7 @@ import tech.kayys.jezaku.auth.AuthenticatedService;
 import tech.kayys.jezaku.auth.ServiceScopes;
 
 import java.time.Instant;
+import jakarta.ws.rs.DefaultValue;
 
 @Path("/camera/calibration-profiles")
 @Consumes(MediaType.APPLICATION_JSON)
@@ -35,10 +36,12 @@ public class CalibrationProfileResource {
             @QueryParam("lensId") String lensId,
             @QueryParam("sensorFrameId") String sensorFrameId,
             @QueryParam("cameraFrameId") String cameraFrameId,
-            @QueryParam("imageGeometryFingerprint") String imageGeometryFingerprint) {
+            @QueryParam("imageGeometryFingerprint") String imageGeometryFingerprint,
+            @QueryParam("maxCalibrationAgeSeconds") @DefaultValue("2592000") long maxCalibrationAgeSeconds) {
         AuthContext.requireService(requestContext, ServiceScopes.CAMERA_CALIBRATION_REGISTRY_READ);
         return service.resolve(new CalibrationProfileService.ExactIdentity(platformId, deviceModelId,
-                cameraId, lensId, sensorFrameId, cameraFrameId, imageGeometryFingerprint), Instant.now());
+                cameraId, lensId, sensorFrameId, cameraFrameId, imageGeometryFingerprint),
+                Instant.now(), maxCalibrationAgeSeconds);
     }
 
     @POST
