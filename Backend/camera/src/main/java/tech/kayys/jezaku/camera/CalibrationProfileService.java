@@ -91,8 +91,25 @@ public class CalibrationProfileService {
                     profile_payload, status, published_at, published_by
                   ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', ?, ?)
                 """;
-        try (Connection connection = dataSource.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (Connection connection = dataSource.getConnection()) {
+            try (PreparedStatement lock = connection.prepareStatement(
+                    "SELECT pg_advisory_xact_lock(hashtext(?))")) {
+                lock.setString(1, request.profileId());
+                try (ResultSet ignored = lock.executeQuery()) {
+                    ignored.next();
+                }
+            }
+            try (PreparedStatement latest = connection.prepareStatement(
+                    "SELECT COALESCE(MAX(profile_version), 0) FROM camera_calibration_profile WHERE profile_id=?")) {
+                latest.setString(1, request.profileId());
+                try (ResultSet row = latest.executeQuery()) {
+                    row.next();
+                    if (request.version() <= row.getInt(1)) {
+                        throw new ConflictException("Profile versions must increase monotonically");
+                    }
+                }
+            }
+            try (PreparedStatement statement = connection.prepareStatement(sql)) {
             int i = 1;
             statement.setString(i++, request.profileId()); statement.setInt(i++, request.version());
             statement.setString(i++, request.platformId()); statement.setString(i++, request.deviceModelId());
@@ -111,6 +128,7 @@ public class CalibrationProfileService {
             appendEvent(connection, request.profileId(), request.version(), "PUBLISHED",
                     actorId, now, null, actualDigest, request.publisherKeyId(), request.publisherSignature());
             return new RegistryResult("ACTIVE", request.profileId(), request.version(), now);
+            }
         } catch (SQLException exception) {
             if ("23505".equals(exception.getSQLState())) {
                 throw new ConflictException("Profile version exists or an exact identity already has an active profile");
@@ -184,13 +202,14 @@ public class CalibrationProfileService {
 
     @Transactional
     public RegistryResult revoke(String profileId, int version, RevokeRequest request, String actorId) {
-        if (profileId == null || profileId.isBlank() || version < 1 || request == null
+        if (version < 1 || request == null
                 || request.reason() == null || request.reason().isBlank()
                 || request.reason().length() > 500 || request.reason().contains("|")
                 || request.publisherKeyId() == null || request.publisherKeyId().isBlank()
                 || actorId == null || actorId.isBlank() || actorId.contains("|")) {
             throw new BadRequestException("A profile version, actor and bounded revocation reason are required");
         }
+        require(profileId, "profileId", 128);
         CalibrationSignatureVerifier trust = trust();
         String attestation = String.join("|", "JEZAKU-CALIBRATION-REVOKE-V1",
                 profileId, Integer.toString(version), request.reason().trim(), actorId);
