@@ -27,7 +27,7 @@ All endpoints are internal service-to-service operations. A user token is not ac
 | POST | `/camera/calibration-profiles/{profileId}/versions/{version}/revoke` | `camera:calibration-registry-publish` | Revoke an active version using a publisher-signed reason. |
 | GET | `/camera/calibration-profiles/{profileId}/versions/{version}/history` | `camera:calibration-registry-read` | Read ordered publication/revocation events. |
 
-Resolve requires platform, exact device-model, camera, lens/module, sensor-frame, camera-frame and image-geometry fingerprint query values. It also accepts `maxCalibrationAgeSeconds`, defaulting to 30 days and bounded to ten years. The calibration validity deadline is exclusive. No approximate or newest-profile fallback exists.
+Resolve requires platform, exact device-model, camera, lens/module, sensor-frame, camera-frame and image-geometry fingerprint query values. The S24 client computes the fingerprint as lowercase SHA-256 of UTF-8 `JZ-CAMERA-IMAGE-GEOMETRY-V1|sensorWidth|sensorHeight|cropLeft|cropTop|cropWidth|cropHeight|outputWidth|outputHeight|pipelineId`; the pipeline ID cannot contain `|`. The reviewer/publisher pipeline must bind this fingerprint to the S22 geometry represented in the signed payload. It also accepts `maxCalibrationAgeSeconds`, defaulting to 30 days and bounded to ten years. The calibration validity deadline is exclusive. No approximate or newest-profile fallback exists.
 
 ## Signature wire format
 
