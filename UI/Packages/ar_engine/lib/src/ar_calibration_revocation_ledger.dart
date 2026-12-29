@@ -128,8 +128,11 @@ class ARCalibrationRevocationLedger {
     required DateTime synchronizedAt,
     required ARCalibrationRegistryEventVerifier verifier,
   }) {
+    final previousSynchronizedAt = lastSynchronizedAt;
     if (page.nextCursor < cursor || page.highWatermark < cursor ||
-        synchronizedAt.isUtc == false) {
+        synchronizedAt.isUtc == false ||
+        (previousSynchronizedAt != null &&
+            synchronizedAt.isBefore(previousSynchronizedAt))) {
       throw StateError('Calibration registry cursor or synchronization time regressed.');
     }
     var previousSequence = cursor;
