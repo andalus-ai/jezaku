@@ -445,3 +445,10 @@ The engine exports `ARCalibrationCaptureSession`, `ARCalibrationFrameEvidence`, 
 `resolve` returns intrinsics and extrinsics together from exactly one active profile version. It rejects absent or ambiguous matches, identity/frame/image-pipeline mismatch, future/stale/expired calibration, and caller-defined reprojection limits. It never selects a nearby model, camera family, lens, frame prefix or newest candidate. Revoked entries are immediately excluded. Expiration is a runtime decision, not a mutation of stored state.
 
 This registry is an in-memory contract/reference, not a remote marketplace or secure audit service. The host/backend must provide durable storage, authentication/authorization, tamper-evident audit, distribution/signing, revocation propagation and concurrency controls. No production device profile is bundled. See [S24 registry and resolver](../../../docs/AR_CALIBRATION_PROFILE_REGISTRY_V1.md).
+
+
+## Calibration revocation ledger (S26)
+
+The engine exports `ARCalibrationRevocationLedger`, ordered sync page/event contracts and an injected `ARCalibrationRegistryEventVerifier`. The immutable ledger validates page ordering, verifies every event before advancing its cursor, and stores profile/version/digest-bound revocation tombstones. Its runtime trust decision rejects revoked packages, digest conflicts, missing/stale synchronization and local clock rollback.
+
+The verifier is an interface, not a built-in Ed25519 implementation. The host must inject a real verifier using independently managed trust roots and atomically persist the ledger snapshot and cursor in secure storage. Hosts must call the trust gate before using cached calibration; this slice does not automatically wire the gate into the S24 resolver or implement durable cache storage. See [S26 revocation synchronization](../../../docs/AR_CALIBRATION_REVOCATION_SYNC_V1.md).
