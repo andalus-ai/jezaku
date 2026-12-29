@@ -24,8 +24,9 @@ class CalibrationSignatureVerifierTest {
         byte[] digest = CalibrationSignatureVerifier.sha256("{\"fx\":900}");
         String publisherSignature = sign(publisher, digest);
         String attestation = CalibrationSignatureVerifier.reviewAttestation(
-                "rear-wide", 3, "a".repeat(64), "session-1", "reviewer-user-1",
-                "2026-12-29T10:00:00Z");
+                "rear-wide", 3, "android", "model-a", "0", "wide", "sensor-a",
+                "camera-a", "crop-0", "2026-12-01T00:00:00Z", "2027-01-01T00:00:00Z",
+                "a".repeat(64), "session-1", "reviewer-user-1", "2026-12-29T10:00:00Z");
         String reviewSignature = sign(reviewer,
                 attestation.getBytes(java.nio.charset.StandardCharsets.UTF_8));
 
