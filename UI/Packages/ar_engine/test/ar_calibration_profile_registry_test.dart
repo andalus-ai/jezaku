@@ -28,7 +28,7 @@ void main() {
     final evidenceDigest = profileDigest ?? digest;
     final frame = ARCalibrationFrameEvidence(
       frameId: 'frame-1', capturedAt: started.add(const Duration(minutes: 1)),
-      imageReference: 'capture://session/frame-1', sha256: 'a' * 64,
+      imageReference: 'capture://session/frame-1', sha256: List.filled(64, 'a').join(),
       imageWidth: 1920, imageHeight: 1080, expectedCornerCount: 20,
       detectedCornerCount: 20, targetCoverageFraction: 0.2,
       sharpnessScore: 100, saturatedPixelFraction: 0,
@@ -102,6 +102,7 @@ void main() {
     String cameraFrame = 'android.camera.back.wide',
     ARCameraImageGeometry? imageGeometry,
     DateTime? at,
+    Duration maxAge = const Duration(days: 365),
   }) => ARCalibrationResolutionRequest(
     identity: ARCalibrationDeviceIdentity(
       platformId: 'android', deviceModelId: model, cameraId: camera,
@@ -115,7 +116,7 @@ void main() {
       coordinateFrameId: sensorFrame,
     ),
     now: at ?? now,
-    maxCalibrationAge: const Duration(days: 365),
+    maxCalibrationAge: maxAge,
     maxRmsReprojectionErrorPixels: 1,
     maxMaxReprojectionErrorPixels: 2,
   );
@@ -164,6 +165,8 @@ void main() {
     final registry = activeRegistry(profile());
     expect(ARCalibrationProfileRegistry().resolve(request()).failure,
         ARCalibrationResolutionFailure.noExactActiveProfile);
+    expect(registry.resolve(request(maxAge: const Duration(minutes: 1))).failure,
+        ARCalibrationResolutionFailure.calibrationTooOld);
     expect(registry.resolve(request(at: DateTime.utc(2027, 6, 1))).failure,
         ARCalibrationResolutionFailure.profileExpired);
     expect(registry.resolve(request(at: now.add(const Duration(days: 200)))).failure,
