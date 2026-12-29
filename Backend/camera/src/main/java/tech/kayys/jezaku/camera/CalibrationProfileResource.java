@@ -8,6 +8,7 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import tech.kayys.jezaku.auth.AuthContext;
 import tech.kayys.jezaku.auth.AuthenticatedService;
+import tech.kayys.jezaku.auth.ServiceScopes;
 
 import java.time.Instant;
 
@@ -20,7 +21,7 @@ public class CalibrationProfileResource {
 
     @POST
     public Response publish(CalibrationProfileService.PublishRequest request) {
-        AuthContext.requireService(requestContext, "camera:calibration-registry-publish");
+        AuthContext.requireService(requestContext, ServiceScopes.CAMERA_CALIBRATION_REGISTRY_PUBLISH);
         var result = service.publish(request, actorId());
         return Response.status(Response.Status.CREATED).entity(result).build();
     }
@@ -35,7 +36,7 @@ public class CalibrationProfileResource {
             @QueryParam("sensorFrameId") String sensorFrameId,
             @QueryParam("cameraFrameId") String cameraFrameId,
             @QueryParam("imageGeometryFingerprint") String imageGeometryFingerprint) {
-        AuthContext.requireService(requestContext, "camera:calibration-registry-read");
+        AuthContext.requireService(requestContext, ServiceScopes.CAMERA_CALIBRATION_REGISTRY_READ);
         return service.resolve(new CalibrationProfileService.ExactIdentity(platformId, deviceModelId,
                 cameraId, lensId, sensorFrameId, cameraFrameId, imageGeometryFingerprint), Instant.now());
     }
