@@ -18,7 +18,7 @@ CREATE TABLE camera_calibration_profile (
     review_signature TEXT NOT NULL,
     publisher_key_id VARCHAR(128) NOT NULL,
     publisher_signature TEXT NOT NULL,
-    profile_payload JSONB NOT NULL,
+    profile_payload TEXT NOT NULL,
     status VARCHAR(16) NOT NULL CHECK (status IN ('ACTIVE','REVOKED')),
     published_at TIMESTAMPTZ NOT NULL,
     published_by VARCHAR(128) NOT NULL,
