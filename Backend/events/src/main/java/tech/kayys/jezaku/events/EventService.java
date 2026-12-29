@@ -9,6 +9,7 @@ import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.core.Response;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import tech.kayys.jezaku.events.EventDtos.CheckInRequest;
 import tech.kayys.jezaku.events.EventDtos.CheckInResponse;
 import tech.kayys.jezaku.events.EventDtos.EventActivityHistoryResponse;
@@ -26,6 +27,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -52,9 +54,21 @@ public class EventService {
     @Inject
     EventRepository repository;
 
+    /**
+     * Demo events are loaded unless {@code jezaku.events.seed-demo-data} says otherwise. When it is not set they go
+     * only into the in-memory store: a real database must not receive demo events on every start.
+     */
+    @ConfigProperty(name = "jezaku.events.seed-demo-data")
+    Optional<Boolean> seedDemoData;
+
+    @ConfigProperty(name = "quarkus.datasource.active", defaultValue = "false")
+    boolean databaseActive;
+
     @PostConstruct
     void initialize() {
-        seed();
+        if (seedDemoData.orElse(!databaseActive)) {
+            seed();
+        }
     }
 
     public Uni<EventResponse> create(EventCreateRequest request) {
@@ -103,11 +117,7 @@ public class EventService {
                 normalizedCategory = normalizeCategory(normalizedCategory);
             }
             String categoryFilter = normalizedCategory;
-            return repository.findAllEvents().stream()
-                    .filter(event -> "scheduled".equals(event.status()))
-                    .filter(event -> "public".equals(event.visibility()))
-                    .filter(event -> event.endsAt().isAfter(Instant.now()))
-                    .filter(event -> categoryFilter == null || event.category().equals(categoryFilter))
+            return repository.findOpenPublicEvents(Instant.now(), categoryFilter).stream()
                     .map(event -> toResponse(event, viewer))
                     .filter(event -> event.distanceMeters() <= radius)
                     .sorted(Comparator.comparingDouble(EventResponse::distanceMeters)
@@ -119,11 +129,7 @@ public class EventService {
     public Uni<EventFeedResponse> userEvents(String userId) {
         return Uni.createFrom().item(() -> {
             String normalizedUserId = requireText(userId, "userId");
-            List<EventResponse> result = repository.findAllEvents().stream()
-                    .filter(event -> event.organizerId().equals(normalizedUserId)
-                            || repository.findRsvp(event.id(), normalizedUserId) != null
-                            || repository.findAllInvites().stream().anyMatch(invite -> invite.eventId().equals(event.id())
-                            && invite.inviteeUserId().equals(normalizedUserId)))
+            List<EventResponse> result = repository.findEventsInvolving(normalizedUserId).stream()
                     .sorted(Comparator.comparing(EventRecord::startsAt))
                     .map(event -> toResponse(event, event.center()))
                     .toList();
@@ -144,7 +150,8 @@ public class EventService {
             String status = normalizeRsvpStatus(request.status());
             RsvpRecord existing = repository.findRsvp(event.id(), userId);
             boolean alreadyGoing = existing != null && "going".equals(existing.status());
-            if ("going".equals(status) && !alreadyGoing && goingCount(event.id()) >= event.capacity()) {
+            if ("going".equals(status) && !alreadyGoing
+                    && repository.countParticipation(event.id()).going() >= event.capacity()) {
                 throw conflict("Event is full");
             }
             Instant now = Instant.now();
@@ -238,8 +245,7 @@ public class EventService {
     public Uni<List<InviteResponse>> invitations(String userId) {
         return Uni.createFrom().item(() -> {
             String normalizedUserId = requireText(userId, "userId");
-            return repository.findAllInvites().stream()
-                    .filter(invite -> invite.inviteeUserId().equals(normalizedUserId))
+            return repository.findInvitesByInvitee(normalizedUserId).stream()
                     .sorted(Comparator.comparing(InviteRecord::createdAt).reversed())
                     .map(this::toResponse)
                     .toList();
@@ -332,6 +338,7 @@ public class EventService {
     }
 
     private EventResponse toResponse(EventRecord event, GeoPoint viewer) {
+        EventCounts counts = repository.countParticipation(event.id());
         return new EventResponse(
                 event.id(),
                 event.organizerId(),
@@ -348,10 +355,10 @@ public class EventService {
                 event.tags(),
                 event.anchorIds(),
                 event.status(),
-                goingCount(event.id()),
-                interestedCount(event.id()),
-                checkedInCount(event.id()),
-                invitationCount(event.id()),
+                counts.going(),
+                counts.interested(),
+                counts.checkedIn(),
+                counts.invitations(),
                 round2(distanceMeters(
                         viewer.latitude(),
                         viewer.longitude(),
@@ -445,32 +452,6 @@ public class EventService {
 
     private List<String> normalizeStrings(List<String> values) {
         return normalizeUniqueStrings(values);
-    }
-
-    private int goingCount(String eventId) {
-        return (int) repository.findAllRsvps().stream()
-                .filter(rsvp -> rsvp.eventId().equals(eventId))
-                .filter(rsvp -> "going".equals(rsvp.status()))
-                .count();
-    }
-
-    private int interestedCount(String eventId) {
-        return (int) repository.findAllRsvps().stream()
-                .filter(rsvp -> rsvp.eventId().equals(eventId))
-                .filter(rsvp -> "interested".equals(rsvp.status()))
-                .count();
-    }
-
-    private int checkedInCount(String eventId) {
-        return (int) repository.findAllCheckIns().stream()
-                .filter(checkIn -> checkIn.eventId().equals(eventId))
-                .count();
-    }
-
-    private int invitationCount(String eventId) {
-        return (int) repository.findAllInvites().stream()
-                .filter(invite -> invite.eventId().equals(eventId))
-                .count();
     }
 
     private WebApplicationException conflict(String message) {
