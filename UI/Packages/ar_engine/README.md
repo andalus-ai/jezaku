@@ -436,3 +436,12 @@ This contract does not implement camera intrinsics, distortion correction, rolli
 ## Camera calibration capture and validation (S23)
 
 The engine exports `ARCalibrationCaptureSession`, `ARCalibrationFrameEvidence`, `ARCalibrationCapturePolicy`, `ARCalibrationFrameResidual`, `ARCalibrationValidationPolicy`, `ARCalibrationValidationReport` and `ARCalibrationProfileReview`. These provider-neutral contracts bind capture evidence to exact camera/image geometry, gate per-frame quality, validate solver-provided reprojection summaries and keep human approval separate from mathematical validation. They do not acquire images, detect targets, run a calibration solver, verify stored image digests or provide access control. See [S23 capture and validation](../../../docs/AR_CAMERA_CALIBRATION_CAPTURE_V1.md).
+
+
+## Calibration profile registry and runtime resolution (S24)
+
+`ARCalibrationProfileRegistry` is the provider-neutral in-memory reference implementation for versioned camera calibration bundles. A record binds exact platform/device/camera/lens/sensor-frame/camera-frame identity, S22 intrinsics, S21 extrinsics, the S23 validation report, human review and one evidence digest. Registration, activation and revocation carry actor/time/reason metadata; expiry is evaluated at resolution time.
+
+`resolve` returns intrinsics and extrinsics together from exactly one active profile version. It rejects absent or ambiguous matches, identity/frame/image-pipeline mismatch, future/stale/expired calibration, and caller-defined reprojection limits. It never selects a nearby model, camera family, lens, frame prefix or newest candidate. Revoked entries are immediately excluded. Expiration is a runtime decision, not a mutation of stored state.
+
+This registry is an in-memory contract/reference, not a remote marketplace or secure audit service. The host/backend must provide durable storage, authentication/authorization, tamper-evident audit, distribution/signing, revocation propagation and concurrency controls. No production device profile is bundled. See [S24 registry and resolver](../../../docs/AR_CALIBRATION_PROFILE_REGISTRY_V1.md).
