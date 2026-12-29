@@ -125,4 +125,33 @@ void main() {
       maxReprojectionErrorPixels: 0.4,
     ), throwsArgumentError);
   });
+  test('image geometry fingerprint is stable and binds every pipeline field', () {
+    final original = ARCameraImageGeometry(
+      sensorWidth: 1920, sensorHeight: 1080, cropLeft: 0, cropTop: 0,
+      cropWidth: 1920, cropHeight: 1080, outputWidth: 1920, outputHeight: 1080,
+      pipelineId: 'camera-pipeline-v1',
+    );
+    final same = ARCameraImageGeometry(
+      sensorWidth: 1920, sensorHeight: 1080, cropLeft: 0, cropTop: 0,
+      cropWidth: 1920, cropHeight: 1080, outputWidth: 1920, outputHeight: 1080,
+      pipelineId: 'camera-pipeline-v1',
+    );
+    final cropped = ARCameraImageGeometry(
+      sensorWidth: 1920, sensorHeight: 1080, cropLeft: 8, cropTop: 0,
+      cropWidth: 1912, cropHeight: 1080, outputWidth: 1920, outputHeight: 1080,
+      pipelineId: 'camera-pipeline-v1',
+    );
+    expect(original.fingerprint, same.fingerprint);
+    expect(original.fingerprint, hasLength(64));
+    expect(original.fingerprint, isNot(cropped.fingerprint));
+  });
+
+  test('image geometry fingerprint rejects delimiter in pipeline identity', () {
+    expect(() => ARCameraImageGeometry(
+      sensorWidth: 1920, sensorHeight: 1080, cropLeft: 0, cropTop: 0,
+      cropWidth: 1920, cropHeight: 1080, outputWidth: 1920, outputHeight: 1080,
+      pipelineId: 'camera|pipeline',
+    ), throwsArgumentError);
+  });
+
 }

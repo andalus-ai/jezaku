@@ -28,6 +28,11 @@ public final class ServiceScopes {
     /** Hand a delivery to the notification service. */
     public static final String NOTIFICATION_INTAKE = "notification:intake";
 
+    /** Publish or revoke signed, independently reviewed calibration profiles. */
+    public static final String CAMERA_CALIBRATION_REGISTRY_PUBLISH = "camera:calibration-registry-publish";
+    /** Resolve exact-identity active calibration profiles. */
+    public static final String CAMERA_CALIBRATION_REGISTRY_READ = "camera:calibration-registry-read";
+
     private ServiceScopes() {
     }
 }
