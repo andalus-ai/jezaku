@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'package:crypto/crypto.dart';
+
 /// Explicit camera intrinsics and lens-distortion calibration contracts.
 ////
 //// Intrinsics map camera-frame points to pixels for one exact image pipeline.
@@ -26,7 +29,7 @@ class ARCameraImageGeometry {
         cropLeft < 0 || cropTop < 0 ||
         cropLeft + cropWidth > sensorWidth ||
         cropTop + cropHeight > sensorHeight ||
-        pipelineId.trim().isEmpty) {
+        pipelineId.trim().isEmpty || pipelineId.contains('|')) {
       throw ArgumentError('Camera image geometry must be positive and within sensor bounds.');
     }
   }
@@ -40,6 +43,14 @@ class ARCameraImageGeometry {
   final int outputWidth;
   final int outputHeight;
   final String pipelineId;
+
+  String get fingerprint {
+    final canonical = [
+      'JZ-CAMERA-IMAGE-GEOMETRY-V1', sensorWidth, sensorHeight, cropLeft,
+      cropTop, cropWidth, cropHeight, outputWidth, outputHeight, pipelineId,
+    ].join('|');
+    return sha256.convert(utf8.encode(canonical)).toString();
+  }
 
   double get scaleX => outputWidth / cropWidth;
   double get scaleY => outputHeight / cropHeight;
