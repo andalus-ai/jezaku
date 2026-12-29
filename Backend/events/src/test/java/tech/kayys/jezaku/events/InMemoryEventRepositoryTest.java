@@ -58,12 +58,53 @@ class InMemoryEventRepositoryTest {
         repository.saveActivity(activity);
 
         assertEquals(event, repository.findEventById("event_repo"));
-        assertEquals(List.of(event), repository.findAllEvents());
         assertEquals(rsvp, repository.findRsvp("event_repo", "guest_repo"));
-        assertEquals(List.of(rsvp), repository.findAllRsvps());
-        assertEquals(List.of(checkIn), repository.findAllCheckIns());
         assertEquals(invite, repository.findInvite("event_repo", "guest_repo"));
-        assertEquals(List.of(invite), repository.findAllInvites());
+        assertEquals(List.of(invite), repository.findInvitesByInvitee("guest_repo"));
+        assertEquals(List.of(), repository.findInvitesByInvitee("someone_else"));
         assertEquals(List.of(activity), repository.findActivityByEventId("event_repo"));
+        assertEquals(new EventCounts(1, 0, 1, 1), repository.countParticipation("event_repo"));
+        assertEquals(EventCounts.NONE, repository.countParticipation("event_missing"));
+    }
+
+    @Test
+    void openPublicEventsExcludeCancelledPrivatePastAndOtherCategories() {
+        InMemoryEventRepository repository = new InMemoryEventRepository();
+        Instant now = Instant.parse("2026-05-30T00:00:00Z");
+        EventRecord open = event("open", "public", "meetup", "scheduled", now.plusSeconds(600));
+        repository.saveEvent(open);
+        repository.saveEvent(event("private", "private", "meetup", "scheduled", now.plusSeconds(600)));
+        repository.saveEvent(event("cancelled", "public", "meetup", "cancelled", now.plusSeconds(600)));
+        repository.saveEvent(event("past", "public", "meetup", "scheduled", now.minusSeconds(600)));
+        repository.saveEvent(event("trail", "public", "trail", "scheduled", now.plusSeconds(600)));
+
+        assertEquals(2, repository.findOpenPublicEvents(now, null).size());
+        assertEquals(List.of(open), repository.findOpenPublicEvents(now, "meetup"));
+    }
+
+    @Test
+    void eventsInvolvingAUserCoverOrganizerRsvpAndInvitation() {
+        InMemoryEventRepository repository = new InMemoryEventRepository();
+        Instant now = Instant.parse("2026-05-30T00:00:00Z");
+        repository.saveEvent(event("organized", "public", "meetup", "scheduled", now.plusSeconds(600)));
+        repository.saveEvent(event("rsvped", "public", "meetup", "scheduled", now.plusSeconds(600)));
+        repository.saveEvent(event("invited", "private", "meetup", "scheduled", now.plusSeconds(600)));
+        repository.saveEvent(event("unrelated", "public", "meetup", "scheduled", now.plusSeconds(600)));
+        repository.saveRsvp(new RsvpRecord("event_rsvped", "guest", "interested", now));
+        repository.saveInvite(new InviteRecord("invite_1", "event_invited", "organizer_x", "guest", "", "pending",
+                now, now));
+
+        assertEquals(List.of("event_invited", "event_rsvped"), ids(repository.findEventsInvolving("guest")));
+        assertEquals(4, repository.findEventsInvolving("organizer_x").size());
+    }
+
+    private static List<String> ids(List<EventRecord> events) {
+        return events.stream().map(EventRecord::id).sorted().toList();
+    }
+
+    private static EventRecord event(String name, String visibility, String category, String status, Instant endsAt) {
+        return new EventRecord("event_" + name, "organizer_x", "Title " + name, "", category, visibility, null,
+                new GeoPoint(-6.89, 107.61, null), 50.0, endsAt.minusSeconds(300), endsAt, 10, List.of(), List.of(),
+                status, endsAt.minusSeconds(900), endsAt.minusSeconds(900));
     }
 }
