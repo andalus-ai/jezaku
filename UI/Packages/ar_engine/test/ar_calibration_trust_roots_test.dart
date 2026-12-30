@@ -204,3 +204,16 @@ void main() {
     ), throwsStateError);
   });
 }
+
+
+  test('rejects newline injection in trust-manifest fields', () {
+    final injected = ARCalibrationSigningKey(
+      keyId: 'publisher\nsecond-row',
+      publicKeyBase64: 'cHVi',
+      purpose: ARCalibrationSigningKeyPurpose.publisher,
+      status: ARCalibrationSigningKeyStatus.active,
+      validFrom: issued,
+      validUntil: now,
+    );
+    expect(injected.isStructurallyValid, isFalse);
+  });
