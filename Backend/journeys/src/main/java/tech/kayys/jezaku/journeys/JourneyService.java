@@ -2,6 +2,7 @@ package tech.kayys.jezaku.journeys;
 
 import io.smallrye.mutiny.Uni;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
@@ -20,9 +21,9 @@ import tech.kayys.jezaku.journeys.JourneyDtos.UserBadgesResponse;
 import tech.kayys.jezaku.journeys.JourneyDtos.UserJourneysResponse;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -45,12 +46,15 @@ public class JourneyService {
     private static final double MAX_RADIUS_METERS = 5_000.0;
     private static final Set<String> CATEGORIES = Set.of("trail", "photo", "safety", "event", "explore");
 
+    // The catalog is defined in code (there is no authoring API) and is the same in every deployment; what users do
+    // with it (sessions, completed checkpoints, badges) lives in the repository.
     private final Map<String, JourneyRecord> journeys = new ConcurrentHashMap<>();
-    private final Map<String, SessionRecord> sessions = new ConcurrentHashMap<>();
-    private final Map<String, BadgeRecord> badges = new ConcurrentHashMap<>();
+
+    @Inject
+    JourneyRepository repository;
 
     public JourneyService() {
-        seed();
+        loadCatalog();
     }
 
     public Uni<JourneyListResponse> list(double lat, double lng, Double radiusMeters, String viewerId, String category) {
@@ -103,17 +107,17 @@ public class JourneyService {
                 throw new BadRequestException("Request body is required");
             }
             String userId = requireText(request.userId(), "userId");
-            Instant now = Instant.now();
+            Instant now = now();
             SessionRecord session = new SessionRecord(
                     "journey_session_" + UUID.randomUUID(),
                     journey.journeyId(),
                     userId,
                     "active",
-                    new LinkedHashMap<>(),
+                    Map.of(),
                     now,
                     now,
                     null);
-            sessions.put(session.sessionId(), session);
+            repository.saveSession(session);
             return toProgress(session);
         });
     }
@@ -146,22 +150,22 @@ public class JourneyService {
             if (distance > checkpoint.radiusMeters()) {
                 throw new ForbiddenException("User is outside checkpoint radius");
             }
-            Instant now = Instant.now();
-            Map<String, Instant> completed = new LinkedHashMap<>(session.completedCheckpoints());
-            completed.putIfAbsent(checkpoint.checkpointId(), now);
+            Instant now = now();
+            // Completing a checkpoint again keeps its first completion time.
+            repository.saveCheckpointCompletion(session.sessionId(), checkpoint.checkpointId(), now);
+            SessionRecord current = repository.findSession(session.sessionId());
             boolean journeyComplete = journey.checkpoints().stream()
                     .filter(JourneyCheckpoint::required)
-                    .allMatch(item -> completed.containsKey(item.checkpointId()));
-            SessionRecord updated = session.withProgress(
-                    completed,
-                    journeyComplete ? "completed" : "active",
-                    now,
-                    journeyComplete ? now : null);
-            sessions.put(updated.sessionId(), updated);
-            if (journeyComplete) {
-                awardBadge(updated.userId(), journey, now);
+                    .allMatch(item -> current.completedCheckpoints().containsKey(item.checkpointId()));
+            if (!repository.updateActiveSession(session.sessionId(), journeyComplete ? "completed" : "active", now,
+                    journeyComplete ? now : null)) {
+                // Abandoned or completed by another request in the meantime.
+                throw conflict("Journey session is no longer active");
             }
-            return toProgress(updated);
+            if (journeyComplete) {
+                awardBadge(session.userId(), journey, now);
+            }
+            return toProgress(repository.findSession(session.sessionId()));
         });
     }
 
@@ -175,18 +179,19 @@ public class JourneyService {
             if (!"active".equals(session.status())) {
                 throw conflict("Journey session is " + session.status());
             }
-            SessionRecord updated = session.withStatus("abandoned", Instant.now());
-            sessions.put(updated.sessionId(), updated);
-            return toProgress(updated);
+            if (!repository.updateActiveSession(session.sessionId(), "abandoned", now(), null)) {
+                throw conflict("Journey session is no longer active");
+            }
+            return toProgress(repository.findSession(session.sessionId()));
         });
     }
 
     public Uni<UserJourneysResponse> userJourneys(String userId) {
         return Uni.createFrom().item(() -> {
             String normalizedUserId = requireText(userId, "userId");
-            List<JourneyProgressResponse> result = sessions.values().stream()
-                    .filter(session -> session.userId().equals(normalizedUserId))
-                    .sorted(Comparator.comparing(SessionRecord::startedAt).reversed())
+            // Sessions of a journey that has since left the catalog are not shown.
+            List<JourneyProgressResponse> result = repository.findSessionsByUser(normalizedUserId).stream()
+                    .filter(session -> journeys.containsKey(session.journeyId()))
                     .map(this::toProgress)
                     .toList();
             return new UserJourneysResponse(normalizedUserId, result.size(), result);
@@ -196,16 +201,14 @@ public class JourneyService {
     public Uni<UserBadgesResponse> userBadges(String userId) {
         return Uni.createFrom().item(() -> {
             String normalizedUserId = requireText(userId, "userId");
-            List<BadgeResponse> result = badges.values().stream()
-                    .filter(badge -> badge.userId().equals(normalizedUserId))
-                    .sorted(Comparator.comparing(BadgeRecord::awardedAt).reversed())
+            List<BadgeResponse> result = repository.findBadgesByUser(normalizedUserId).stream()
                     .map(this::toBadgeResponse)
                     .toList();
             return new UserBadgesResponse(normalizedUserId, result.size(), result);
         });
     }
 
-    private void seed() {
+    private void loadCatalog() {
         Instant now = Instant.now();
         add(new JourneyRecord(
                 "journey_seed_anchor_loop",
@@ -338,7 +341,7 @@ public class JourneyService {
 
     private SessionRecord requireSession(String sessionId) {
         String normalizedSessionId = requireText(sessionId, "sessionId");
-        SessionRecord session = sessions.get(normalizedSessionId);
+        SessionRecord session = repository.findSession(normalizedSessionId);
         if (session == null) {
             throw new NotFoundException("Journey session not found: " + normalizedSessionId);
         }
@@ -421,13 +424,12 @@ public class JourneyService {
             return null;
         }
         JourneyRecord journey = requireJourney(session.journeyId());
-        BadgeRecord badge = badges.get(badgeKey(session.userId(), journey.rewardBadgeId()));
+        BadgeRecord badge = repository.findBadge(session.userId(), journey.rewardBadgeId());
         return badge == null ? null : toBadgeResponse(badge);
     }
 
     private void awardBadge(String userId, JourneyRecord journey, Instant awardedAt) {
-        String key = badgeKey(userId, journey.rewardBadgeId());
-        badges.putIfAbsent(key, new BadgeRecord(
+        repository.saveBadgeIfAbsent(new BadgeRecord(
                 userId,
                 journey.rewardBadgeId(),
                 journey.rewardBadgeTitle(),
@@ -465,8 +467,9 @@ public class JourneyService {
         return requireChoice(value, JOURNEY_TARGET_TYPES, "targetType");
     }
 
-    private String badgeKey(String userId, String badgeId) {
-        return userId + "|" + badgeId;
+    private static Instant now() {
+        // The database keeps microseconds; keeping them here makes what we answer equal to what is stored.
+        return Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 
     private WebApplicationException conflict(String message) {
@@ -489,51 +492,5 @@ public class JourneyService {
             String status,
             Instant createdAt,
             Instant updatedAt) {
-    }
-
-    private record SessionRecord(
-            String sessionId,
-            String journeyId,
-            String userId,
-            String status,
-            Map<String, Instant> completedCheckpoints,
-            Instant startedAt,
-            Instant updatedAt,
-            Instant completedAt) {
-        private SessionRecord withProgress(
-                Map<String, Instant> completedCheckpoints,
-                String status,
-                Instant updatedAt,
-                Instant completedAt) {
-            return new SessionRecord(
-                    sessionId,
-                    journeyId,
-                    userId,
-                    status,
-                    completedCheckpoints,
-                    startedAt,
-                    updatedAt,
-                    completedAt == null ? this.completedAt : completedAt);
-        }
-
-        private SessionRecord withStatus(String status, Instant updatedAt) {
-            return new SessionRecord(
-                    sessionId,
-                    journeyId,
-                    userId,
-                    status,
-                    completedCheckpoints,
-                    startedAt,
-                    updatedAt,
-                    completedAt);
-        }
-    }
-
-    private record BadgeRecord(
-            String userId,
-            String badgeId,
-            String title,
-            String journeyId,
-            Instant awardedAt) {
     }
 }
