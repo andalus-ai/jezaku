@@ -1,6 +1,11 @@
 import 'package:ar_engine/ar_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+class _EventVerifier implements ARCalibrationRegistryEventVerifier {
+  @override
+  bool verify(ARCalibrationRegistrySyncEvent event) => true;
+}
+
 class _ManifestVerifier implements ARCalibrationTrustManifestVerifier {
   _ManifestVerifier({this.accept = true});
   final bool accept;
@@ -162,7 +167,34 @@ void main() {
     ), ARCalibrationSigningKeyDecision.clockInvalid);
   });
 
-  test('rejects manifests issued before the currently accepted generation', () {
+
+  test('trust-aware event verifier blocks a compromised publisher key', () {
+    final compromised = store(keys: [key(
+      status: ARCalibrationSigningKeyStatus.revoked,
+      revoked: now,
+    )]);
+    final event = ARCalibrationRegistrySyncEvent(
+      sequence: 1,
+      eventId: 'event-1',
+      profileId: 'rear-camera',
+      version: 1,
+      action: ARCalibrationRegistrySyncAction.revoked,
+      actorId: 'security-service',
+      occurredAt: issued,
+      reason: 'compromise',
+      evidenceDigest: List.filled(64, 'a').join(),
+      signingKeyId: 'publisher-2026',
+      signature: 'valid-but-compromised-signature',
+    );
+    final verifier = ARCalibrationTrustAwareRegistryEventVerifier(
+      trustRoots: compromised,
+      cryptographicVerifier: _EventVerifier(),
+      now: () => now,
+      maximumManifestAge: const Duration(days: 2),
+    );
+    expect(verifier.verify(event), isFalse);
+  });
+\n  test('rejects manifests issued before the currently accepted generation', () {
     final current = store(generation: 2);
     expect(() => current.applyManifest(
       manifest(generation: 3, manifestIssued: issued.subtract(const Duration(days: 1))),
