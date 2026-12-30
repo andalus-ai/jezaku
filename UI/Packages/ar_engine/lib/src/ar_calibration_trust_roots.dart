@@ -43,9 +43,9 @@ class ARCalibrationSigningKey {
   bool get isStructurallyValid =>
       keyId.trim().isNotEmpty &&
       keyId == keyId.trim() &&
-      !keyId.contains('|') && !keyId.contains('\\n') && !keyId.contains('\\r') &&
+      !keyId.contains('|') && !keyId.contains('\n') && !keyId.contains('\r') &&
       publicKeyBase64.trim().isNotEmpty &&
-      !publicKeyBase64.contains('|') && !publicKeyBase64.contains('\\n') && !publicKeyBase64.contains('\\r') &&
+      !publicKeyBase64.contains('|') && !publicKeyBase64.contains('\n') && !publicKeyBase64.contains('\r') &&
       validFrom.isUtc &&
       validUntil.isUtc &&
       validFrom.isBefore(validUntil) &&
@@ -81,7 +81,7 @@ class ARCalibrationTrustManifest {
         !issuedAt.isBefore(expiresAt) ||
         rootKeyId.trim().isEmpty ||
         rootKeyId != rootKeyId.trim() || rootKeyId.contains('|') ||
-        rootKeyId.contains('\\n') || rootKeyId.contains('\\r') ||
+        rootKeyId.contains('\n') || rootKeyId.contains('\r') ||
         signature.trim().isEmpty ||
         keys.isEmpty ||
         keys.any((key) => !key.isStructurallyValid)) {
