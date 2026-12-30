@@ -33,6 +33,9 @@ public final class ServiceScopes {
     /** Resolve exact-identity active calibration profiles. */
     public static final String CAMERA_CALIBRATION_REGISTRY_READ = "camera:calibration-registry-read";
 
+    /** Publish offline-root-signed calibration trust manifests. */
+    public static final String CAMERA_CALIBRATION_TRUST_MANIFEST_PUBLISH = "camera:calibration-trust-manifest-publish";
+
     private ServiceScopes() {
     }
 }
