@@ -468,3 +468,16 @@ SEN-98..102 require authenticated PostgreSQL integration, concrete Ed25519 verif
 | SEN-108 | Offline manifest freshness | Disconnect past manifest max age and roll local clock backwards. | Runtime trust rejects key verification when manifest is stale or clock is invalid. |
 
 SEN-103..108 require concrete Ed25519 interoperability, secure-storage anti-rollback testing, backend trust-manifest distribution and device-level restart tests. The provider-neutral tests do not establish those production integrations.
+
+
+## 27. Atomic calibration trust runtime (S26c)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-109 | Restore-before-use | Start with no snapshot, a valid snapshot and a malformed/pinned-root-mismatched snapshot. Attempt updates before restore. | Updates are rejected before restore; valid state restores as one snapshot; malformed or wrong-root state fails closed. |
+| SEN-110 | Atomic manifest commit | Inject storage failure while applying a newer signed manifest. | Manifest generation and keys remain unchanged in memory and storage; no partially updated trust state is visible. |
+| SEN-111 | Atomic revocation commit | Apply a page containing revocations and inject failure between serialization and durable commit. | Cursor and all tombstones remain at the previous revision; no cursor-only advancement occurs. |
+| SEN-112 | Concurrent writers | Race two updates using the same expected snapshot revision. | At most one compare-and-swap succeeds; losing runtime does not publish its candidate state. |
+| SEN-113 | Restart and anti-rollback | Restart after a manifest update and revocation page; restore an older revision, generation or cursor. | Complete state restores consistently; rollback-resistant host storage rejects any older snapshot before calibration use. |
+
+SEN-109..113 require platform storage adapters, durable crash-injection tests and rollback-resistant device validation. Dart contract tests do not establish secure-storage guarantees or complete S24/cache interception.
