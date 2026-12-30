@@ -60,6 +60,7 @@ class ARCalibrationTrustRuntime {
   ARCalibrationTrustRuntime({
     required this.store,
     required ARCalibrationTrustRootStore initialTrustRoots,
+    this.maximumManifestAge = const Duration(days: 30),
     ARCalibrationRevocationLedger? initialLedger,
   }) : _snapshot = ARCalibrationTrustRuntimeSnapshot(
           revision: 0,
@@ -68,6 +69,7 @@ class ARCalibrationTrustRuntime {
         );
 
   final ARCalibrationTrustRuntimeStore store;
+  final Duration maximumManifestAge;
   ARCalibrationTrustRuntimeSnapshot _snapshot;
   bool _restored = false;
 
@@ -126,7 +128,7 @@ class ARCalibrationTrustRuntime {
           trustRoots: _snapshot.trustRoots,
           cryptographicVerifier: verifier,
           now: () => synchronizedAt,
-          maximumManifestAge: const Duration(days: 30),
+          maximumManifestAge: maximumManifestAge,
         ),
       );
       return await _commit(_snapshot.next(revocationLedger: nextLedger));
@@ -157,7 +159,9 @@ class ARCalibrationTrustRuntime {
     required String evidenceDigest,
     required DateTime now,
     required Duration maximumOfflineAge,
-  }) => _snapshot.revocationLedger.evaluate(
+  }) => !_restored
+      ? ARCalibrationTrustDecision.synchronizationStale
+      : _snapshot.revocationLedger.evaluate(
     profileId: profileId,
     version: version,
     evidenceDigest: evidenceDigest,
