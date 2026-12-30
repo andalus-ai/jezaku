@@ -12,9 +12,19 @@ class DiscoverySpatialSafetyTest {
     private static final double LAT = -6.890620;
     private static final double LNG = 107.610790;
 
+    /** The service as the container wires it without a database: in-memory feedback and the demo catalog. */
+    private static DiscoveryService newService() {
+        DiscoveryService service = new DiscoveryService();
+        service.repository = new InMemoryDiscoveryRepository();
+        service.seedDemoData = Optional.empty();
+        service.databaseActive = false;
+        service.initialize();
+        return service;
+    }
+
     @Test
     void nearbyFiltersProhibitedCandidatesBeforeReturningThem() {
-        DiscoveryService service = new DiscoveryService();
+        DiscoveryService service = newService();
         AtomicInteger calls = new AtomicInteger();
         service.spatialSafety = positions -> {
             calls.incrementAndGet();
@@ -34,7 +44,7 @@ class DiscoverySpatialSafetyTest {
 
     @Test
     void searchAndTrendingAlsoApplySpatialPolicy() {
-        DiscoveryService service = new DiscoveryService();
+        DiscoveryService service = newService();
         service.spatialSafety = positions -> positions.stream().map(ignored -> "PROHIBITED").toList();
 
         var search = service.search("compass", LAT, LNG, 500.0).await().indefinitely();
@@ -46,7 +56,7 @@ class DiscoverySpatialSafetyTest {
 
     @Test
     void forYouAppliesSpatialPolicyAndRetainsCautionOutcome() {
-        DiscoveryService service = new DiscoveryService();
+        DiscoveryService service = newService();
         service.spatialSafety = positions -> positions.stream().map(ignored -> "CAUTION").toList();
 
         var response = service.forYou("viewer", LAT, LNG, 500.0).await().indefinitely();
@@ -57,7 +67,7 @@ class DiscoverySpatialSafetyTest {
 
     @Test
     void emptyCandidateSetDoesNotCallPolicyService() {
-        DiscoveryService service = new DiscoveryService();
+        DiscoveryService service = newService();
         AtomicInteger calls = new AtomicInteger();
         service.spatialSafety = positions -> {
             calls.incrementAndGet();
@@ -72,7 +82,7 @@ class DiscoverySpatialSafetyTest {
 
     @Test
     void incompletePolicyResponseFailsClosed() {
-        DiscoveryService service = new DiscoveryService();
+        DiscoveryService service = newService();
         service.spatialSafety = positions -> List.of();
 
         assertThrows(jakarta.ws.rs.WebApplicationException.class,
@@ -81,7 +91,7 @@ class DiscoverySpatialSafetyTest {
 
     @Test
     void unknownPolicyOutcomeFailsClosed() {
-        DiscoveryService service = new DiscoveryService();
+        DiscoveryService service = newService();
         service.spatialSafety = positions -> positions.stream().map(ignored -> "UNKNOWN").toList();
 
         assertThrows(jakarta.ws.rs.WebApplicationException.class,
