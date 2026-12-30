@@ -452,3 +452,10 @@ This registry is an in-memory contract/reference, not a remote marketplace or se
 The engine exports `ARCalibrationRevocationLedger`, ordered sync page/event contracts and an injected `ARCalibrationRegistryEventVerifier`. The immutable ledger validates page ordering, verifies every event before advancing its cursor, and stores profile/version/digest-bound revocation tombstones. Its runtime trust decision rejects revoked packages, digest conflicts, missing/stale synchronization and local clock rollback.
 
 The verifier is an interface, not a built-in Ed25519 implementation. The host must inject a real verifier using independently managed trust roots and atomically persist the ledger snapshot and cursor in secure storage. Hosts must call the trust gate before using cached calibration; this slice does not automatically wire the gate into the S24 resolver or implement durable cache storage. See [S26 revocation synchronization](../../../docs/AR_CALIBRATION_REVOCATION_SYNC_V1.md).
+
+
+## Calibration signing-key lifecycle (S26b)
+
+`ARCalibrationTrustRootStore` applies root-signed, monotonically versioned trust manifests. Publisher and reviewer keys have separate purposes and active/retiring/revoked lifecycle states. Retirement permits only signatures created before the cutoff; emergency revocation rejects all signatures from that key immediately. `ARCalibrationTrustAwareRegistryEventVerifier` combines this policy with the host's concrete event-signature verifier before S26 ledger advancement.
+
+The offline manifest-signing root is pinned out-of-band and cannot be self-rotated by a manifest. Hosts must persist manifest generation and the full key set atomically with the revocation ledger using rollback-resistant secure storage. No Ed25519 implementation, backend manifest endpoint or secure-storage adapter is bundled. See [S26b trust-key lifecycle](../../../docs/AR_CALIBRATION_TRUST_KEY_LIFECYCLE_V1.md).
