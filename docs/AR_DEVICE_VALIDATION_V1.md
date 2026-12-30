@@ -468,3 +468,16 @@ SEN-98..102 require authenticated PostgreSQL integration, concrete Ed25519 verif
 | SEN-108 | Offline manifest freshness | Disconnect past manifest max age and roll local clock backwards. | Runtime trust rejects key verification when manifest is stale or clock is invalid. |
 
 SEN-103..108 require concrete Ed25519 interoperability, secure-storage anti-rollback testing, backend trust-manifest distribution and device-level restart tests. The provider-neutral tests do not establish those production integrations.
+
+
+## 28. Calibration trust-manifest distribution (S26d)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-114 | Manifest envelope integrity | Submit canonical payload with mismatched generation, root ID, issue/expiry timestamp, malformed key row or unsorted key IDs. | API rejects the request; no manifest generation is persisted. |
+| SEN-115 | Monotonic publication | Concurrently publish the same or lower generation after a higher generation is committed. | Only a strictly higher generation is accepted; concurrent lower/equal writes conflict. |
+| SEN-116 | Immutable manifest history | Attempt UPDATE or DELETE on a published manifest using the application DB role. | Trigger rejects mutation; exact prior payload and signature remain available. |
+| SEN-117 | Client-side root verification | Serve a tampered payload/signature or a manifest signed by an unpinned root. | Client pinned-root verifier rejects it and does not advance trust generation. |
+| SEN-118 | Expiry and distribution outage | Withhold a newer manifest or serve an expired generation. | Client freshness/expiry policy rejects high-assurance use; server availability is not treated as trust evidence. |
+
+SEN-114..118 require backend PostgreSQL integration tests and client pinned-root verification tests. Registry storage does not establish signature validity.
