@@ -454,3 +454,17 @@ SEN-91..97 require deployed key management, PostgreSQL integration, service-toke
 | SEN-102 | Durable ledger recovery | Persist cursor and tombstones, restart, replay the last page and simulate partial storage failure. | Cursor and tombstones restore atomically; duplicate replay is idempotent at the storage boundary and no revoked cache entry reappears. |
 
 SEN-98..102 require authenticated PostgreSQL integration, concrete Ed25519 verification, secure-storage transaction tests, server restore/cursor rollback tests and physical-device runtime wiring. The provider-neutral ledger tests do not claim those integrations are complete.
+
+
+## 26. Calibration signing-key lifecycle and compromise recovery (S26b)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-103 | Manifest signature and canonicalization | Sign manifests with reordered key rows; alter a field, signature or pinned root ID. | Canonical bytes are stable across key order; tampering, unknown root and invalid signature reject the entire manifest. |
+| SEN-104 | Manifest anti-rollback | Replay an older generation, regress issue time or restore an old persisted snapshot. | Generation and issue time never regress; host persistence rejects rollback before verification resumes. |
+| SEN-105 | Planned key rotation | Publish replacement key and retiring old key with a cutoff; sign before and after cutoff. | Pre-cutoff signatures remain valid during overlap; signatures at/after cutoff are rejected. |
+| SEN-106 | Emergency compromise | Mark an active or retiring key revoked while presenting otherwise valid old signatures. | Revocation overrides all overlap and all signatures from that key are rejected immediately after manifest acceptance. |
+| SEN-107 | Purpose and validity isolation | Use publisher key for reviewer signature, unknown key, not-yet-valid and expired key. | Every wrong-purpose, unknown or out-of-window key is rejected. |
+| SEN-108 | Offline manifest freshness | Disconnect past manifest max age and roll local clock backwards. | Runtime trust rejects key verification when manifest is stale or clock is invalid. |
+
+SEN-103..108 require concrete Ed25519 interoperability, secure-storage anti-rollback testing, backend trust-manifest distribution and device-level restart tests. The provider-neutral tests do not establish those production integrations.

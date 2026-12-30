@@ -123,3 +123,8 @@ The `Backend/camera` Quarkus module now contains a durable PostgreSQL/Flyway reg
 ### S26 calibration revocation ledger
 
 The `ar_engine` package exports ordered registry event/page contracts, an injected signature-verifier boundary and an immutable revocation ledger. It validates event ordering and digest-bound tombstones, and fails closed when synchronization is missing/stale or the device clock rolls back. Secure persistence, a concrete Ed25519 verifier and resolver/cache wiring remain host responsibilities. See `docs/AR_CALIBRATION_REVOCATION_SYNC_V1.md`.
+
+
+### S26b calibration trust-key lifecycle
+
+The `ar_engine` package exports signed trust-manifest contracts, an immutable trust-root store, publisher/reviewer key-purpose isolation, active/retiring/revoked policy and a trust-aware event verifier. Compromised keys are rejected immediately; planned retirement permits only pre-cutoff signatures. Offline root rotation remains out-of-band. Concrete cryptography, backend manifest distribution and rollback-resistant storage are host responsibilities. See `docs/AR_CALIBRATION_TRUST_KEY_LIFECYCLE_V1.md`.
