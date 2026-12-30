@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:crypto/crypto.dart';
 import 'ar_calibration_profile_registry.dart';
 import 'ar_calibration_trust_runtime.dart';
 import 'ar_calibration_trust_roots.dart';
@@ -9,8 +8,9 @@ abstract interface class ARCalibrationPackageSignatureVerifier {
 }
 
 class ARCalibrationProfileTrustProof {
-  const ARCalibrationProfileTrustProof({required this.publisherKeyId, required this.publisherSignatureBase64, required this.reviewerKeyId, required this.reviewerSignatureBase64, required this.reviewerAttestationPayload});
+  const ARCalibrationProfileTrustProof({required this.publisherKeyId, required this.publisherSignedAt, required this.publisherSignatureBase64, required this.reviewerKeyId, required this.reviewerSignatureBase64, required this.reviewerAttestationPayload});
   final String publisherKeyId;
+  final DateTime publisherSignedAt;
   final String publisherSignatureBase64;
   final String reviewerKeyId;
   final String reviewerSignatureBase64;
@@ -51,12 +51,12 @@ class ARTrustedCalibrationProfileResolver {
     final publisherSignature = _decode64(proof.publisherSignatureBase64, 64);
     final reviewerSignature = _decode64(proof.reviewerSignatureBase64, 64);
     final digest = _decodeHex(profile.evidenceDigest);
-    if (publisherKey == null || reviewerKey == null || publisherSignature == null || reviewerSignature == null || digest == null || proof.reviewerAttestationPayload.isEmpty || !proof.reviewerAttestationPayload.contains(profile.profileId) || !proof.reviewerAttestationPayload.contains(profile.version.toString()) || !proof.reviewerAttestationPayload.contains(profile.evidenceDigest.toLowerCase())) {
+    if (publisherKey == null || reviewerKey == null || publisherSignature == null || reviewerSignature == null || digest == null || proof.reviewerAttestationPayload.isEmpty || !proof.publisherSignedAt.isUtc) {
       return const ARTrustedCalibrationResolution.failure(ARCalibrationProfileTrustFailure.malformedProof);
     }
     final instant = now();
     final roots = trustRuntime.snapshot.trustRoots;
-    if (roots.evaluate(keyId: proof.publisherKeyId, purpose: ARCalibrationSigningKeyPurpose.publisher, signedAt: profile.intrinsics.calibratedAt, now: instant, maximumManifestAge: maximumManifestAge) != ARCalibrationSigningKeyDecision.trusted) return const ARTrustedCalibrationResolution.failure(ARCalibrationProfileTrustFailure.publisherKeyUntrusted);
+    if (roots.evaluate(keyId: proof.publisherKeyId, purpose: ARCalibrationSigningKeyPurpose.publisher, signedAt: proof.publisherSignedAt, now: instant, maximumManifestAge: maximumManifestAge) != ARCalibrationSigningKeyDecision.trusted) return const ARTrustedCalibrationResolution.failure(ARCalibrationProfileTrustFailure.publisherKeyUntrusted);
     if (roots.evaluate(keyId: proof.reviewerKeyId, purpose: ARCalibrationSigningKeyPurpose.reviewer, signedAt: profile.review.reviewedAt!, now: instant, maximumManifestAge: maximumManifestAge) != ARCalibrationSigningKeyDecision.trusted) return const ARTrustedCalibrationResolution.failure(ARCalibrationProfileTrustFailure.reviewerKeyUntrusted);
     List<int> publisherBytes;
     List<int> reviewerBytes;
