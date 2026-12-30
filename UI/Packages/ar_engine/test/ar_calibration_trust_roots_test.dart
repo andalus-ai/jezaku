@@ -203,8 +203,6 @@ void main() {
       verifier: _ManifestVerifier(),
     ), throwsStateError);
   });
-}
-
 
   test('rejects newline injection in trust-manifest fields', () {
     final injected = ARCalibrationSigningKey(
@@ -217,3 +215,5 @@ void main() {
     );
     expect(injected.isStructurallyValid, isFalse);
   });
+
+}
