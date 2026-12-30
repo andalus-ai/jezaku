@@ -112,9 +112,13 @@ public class CalibrationTrustManifestService {
         }
         require(request.rootKeyId(), "rootKeyId", 128);
         require(request.signature(), "signature", 1024);
-        require(request.canonicalPayload(), "canonicalPayload", maxPayloadBytes);
         if (maxPayloadBytes < 1) {
             throw new IllegalStateException("Trust manifest payload limit must be positive");
+        }
+        if (request.canonicalPayload() == null || request.canonicalPayload().isBlank()
+                || request.canonicalPayload().getBytes(java.nio.charset.StandardCharsets.UTF_8).length
+                        > maxPayloadBytes) {
+            throw new BadRequestException("canonicalPayload is required and exceeds the configured byte limit");
         }
         String[] lines = request.canonicalPayload().split("\\n", -1);
         if (lines.length < 6 || !lines[0].equals("JEZAKU-CALIBRATION-TRUST-MANIFEST-V1")
@@ -136,6 +140,7 @@ public class CalibrationTrustManifestService {
             }
             previousKeyId = fields[0];
             try {
+                java.util.Base64.getDecoder().decode(fields[1]);
                 Instant from = Instant.parse(fields[4]);
                 Instant until = Instant.parse(fields[5]);
                 if (!from.isBefore(until)) throw new IllegalArgumentException();
