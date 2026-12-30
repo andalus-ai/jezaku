@@ -194,7 +194,8 @@ void main() {
     );
     expect(verifier.verify(event), isFalse);
   });
-\n  test('rejects manifests issued before the currently accepted generation', () {
+
+  test('rejects manifests issued before the currently accepted generation', () {
     final current = store(generation: 2);
     expect(() => current.applyManifest(
       manifest(generation: 3, manifestIssued: issued.subtract(const Duration(days: 1))),
