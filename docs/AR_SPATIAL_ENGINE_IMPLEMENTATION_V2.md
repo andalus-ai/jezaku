@@ -410,3 +410,8 @@ The reviewer attestation is a trusted approval assertion; the service does not r
 S26 adds a global monotonically ordered PostgreSQL event cursor and authenticated `/camera/calibration-profiles/sync` pagination. Registry events retain their publisher signatures; revocation signatures now bind profile ID, version, lowercase evidence digest, reason and authenticated service actor using the V2 attestation. Sequence values may have gaps after rolled-back transactions and are not timestamps.
 
 The engine exports an immutable `ARCalibrationRevocationLedger` and a verifier interface. The ledger verifies all events before advancing the cursor, tracks digest-bound revocation tombstones, and evaluates maximum offline age and clock rollback. Hosts must persist ledger snapshots atomically and provide a concrete Ed25519 verifier. No secure-storage adapter, key-rotation manifest, signed feed checkpoint or automatic resolver/cache integration is included yet. See `docs/AR_CALIBRATION_REVOCATION_SYNC_V1.md` and SEN-98..102.
+
+
+## S26b — calibration signing-key lifecycle
+
+S26b adds a signed trust-manifest contract with generation and time anti-rollback, deterministic canonicalization, publisher/reviewer key-purpose separation, active/retiring/revoked states and emergency compromise rejection. The trust-aware registry event verifier checks key lifecycle and manifest freshness before delegating to the host cryptographic verifier. The offline root remains pinned out-of-band; it cannot be replaced by a manifest it signs. See `docs/AR_CALIBRATION_TRUST_KEY_LIFECYCLE_V1.md` and SEN-103..108.
