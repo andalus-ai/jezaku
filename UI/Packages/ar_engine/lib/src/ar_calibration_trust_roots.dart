@@ -214,3 +214,34 @@ class ARCalibrationTrustRootStore {
     return ARCalibrationSigningKeyDecision.trusted;
   }
 }
+
+/// Composes key-lifecycle policy with the host's actual Ed25519 event verifier.
+/// This prevents a cryptographically valid signature from a retired or
+/// compromised publisher key from advancing the revocation cursor.
+class ARCalibrationTrustAwareRegistryEventVerifier
+    implements ARCalibrationRegistryEventVerifier {
+  ARCalibrationTrustAwareRegistryEventVerifier({
+    required this.trustRoots,
+    required this.cryptographicVerifier,
+    required this.now,
+    required this.maximumManifestAge,
+  });
+
+  final ARCalibrationTrustRootStore trustRoots;
+  final ARCalibrationRegistryEventVerifier cryptographicVerifier;
+  final DateTime Function() now;
+  final Duration maximumManifestAge;
+
+  @override
+  bool verify(ARCalibrationRegistrySyncEvent event) {
+    final decision = trustRoots.evaluate(
+      keyId: event.signingKeyId,
+      purpose: ARCalibrationSigningKeyPurpose.publisher,
+      signedAt: event.occurredAt,
+      now: now(),
+      maximumManifestAge: maximumManifestAge,
+    );
+    return decision == ARCalibrationSigningKeyDecision.trusted &&
+        cryptographicVerifier.verify(event);
+  }
+}
