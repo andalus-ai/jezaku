@@ -1,7 +1,5 @@
 package tech.kayys.jezaku.camera;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -23,7 +21,6 @@ import java.util.Optional;
 @ApplicationScoped
 public class CalibrationTrustManifestService {
     @Inject DataSource dataSource;
-    @Inject ObjectMapper mapper;
     @ConfigProperty(name = "jezaku.camera.trust-manifest.max-payload-bytes", defaultValue = "262144")
     int maxPayloadBytes;
 
@@ -116,27 +113,44 @@ public class CalibrationTrustManifestService {
         require(request.rootKeyId(), "rootKeyId", 128);
         require(request.signature(), "signature", 1024);
         require(request.canonicalPayload(), "canonicalPayload", maxPayloadBytes);
+        if (maxPayloadBytes < 1) {
+            throw new IllegalStateException("Trust manifest payload limit must be positive");
+        }
         String[] lines = request.canonicalPayload().split("\\n", -1);
         if (lines.length < 6 || !lines[0].equals("JEZAKU-CALIBRATION-TRUST-MANIFEST-V1")
                 || !lines[1].equals(Long.toString(request.generation()))
                 || !lines[2].equals(request.issuedAt().toString())
                 || !lines[3].equals(request.expiresAt().toString())
                 || !lines[4].equals(request.rootKeyId())
-                || java.util.Arrays.stream(lines).anyMatch(line -> line.contains("\\r"))) {
+                || java.util.Arrays.stream(lines).anyMatch(line -> line.indexOf(13) >= 0)) {
             throw new BadRequestException("Canonical payload header does not match manifest envelope");
         }
-        try {
-            JsonNode parsed = mapper.readTree(mapper.writeValueAsString(
-                    java.util.Map.of("payload", request.canonicalPayload())));
-            if (parsed == null || !parsed.isObject()) throw new IllegalArgumentException();
-        } catch (Exception exception) {
-            throw new BadRequestException("Canonical manifest payload is invalid");
+        String previousKeyId = null;
+        for (int i = 5; i < lines.length; i++) {
+            String[] fields = lines[i].split("\\|", -1);
+            if (fields.length != 8 || fields[0].isBlank() || fields[1].isBlank()
+                    || !java.util.Set.of("publisher", "reviewer").contains(fields[2])
+                    || !java.util.Set.of("active", "retiring", "revoked").contains(fields[3])
+                    || (previousKeyId != null && previousKeyId.compareTo(fields[0]) >= 0)) {
+                throw new BadRequestException("Canonical manifest key rows are malformed or unsorted");
+            }
+            previousKeyId = fields[0];
+            try {
+                Instant from = Instant.parse(fields[4]);
+                Instant until = Instant.parse(fields[5]);
+                if (!from.isBefore(until)) throw new IllegalArgumentException();
+                if (!fields[6].isEmpty()) Instant.parse(fields[6]);
+                if (!fields[7].isEmpty()) Instant.parse(fields[7]);
+            } catch (RuntimeException exception) {
+                throw new BadRequestException("Canonical manifest key validity is malformed");
+            }
         }
+
     }
 
     private static void require(String value, String name, int max) {
         if (value == null || value.isBlank() || value.length() > max
-                || value.contains("|") || value.contains("\\n") || value.contains("\\r")) {
+                || value.contains("|") || value.indexOf(10) >= 0 || value.indexOf(13) >= 0) {
             throw new BadRequestException(name + " is required and must not contain delimiters");
         }
     }
