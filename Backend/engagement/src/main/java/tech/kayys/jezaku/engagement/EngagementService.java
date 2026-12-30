@@ -2,11 +2,13 @@ package tech.kayys.jezaku.engagement;
 
 import io.smallrye.mutiny.Uni;
 import io.smallrye.mutiny.infrastructure.Infrastructure;
+import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import tech.kayys.jezaku.engagement.EngagementDtos.BookmarkListResponse;
 import tech.kayys.jezaku.engagement.EngagementDtos.BookmarkRequest;
 import tech.kayys.jezaku.engagement.EngagementDtos.BookmarkResponse;
@@ -18,13 +20,13 @@ import tech.kayys.jezaku.engagement.EngagementDtos.ReactionRequest;
 import tech.kayys.jezaku.engagement.EngagementDtos.ReactionResponse;
 
 import java.time.Instant;
-import java.util.Comparator;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static tech.kayys.jezaku.taxonomy.JezakuTargetTypes.ENGAGEABLE_TARGET_TYPES;
 import static tech.kayys.jezaku.validation.TextParams.optionalTrim;
@@ -37,46 +39,48 @@ public class EngagementService {
     private static final Set<String> REACTIONS = Set.of("like", "love", "wow", "cheer");
     private static final int MAX_COMMENT_LENGTH = 500;
 
-    private final Map<String, ReactionRecord> reactions = new ConcurrentHashMap<>();
-    private final Map<String, CommentRecord> comments = new ConcurrentHashMap<>();
-    private final Map<String, BookmarkRecord> bookmarks = new ConcurrentHashMap<>();
+    @Inject
+    EngagementRepository repository;
+
+    /**
+     * Demo engagement is loaded unless {@code jezaku.engagement.seed-demo-data} says otherwise. When it is not set it
+     * goes only into the in-memory store: a real database must not receive demo reactions and comments on every start.
+     */
+    @ConfigProperty(name = "jezaku.engagement.seed-demo-data")
+    Optional<Boolean> seedDemoData;
+
+    @ConfigProperty(name = "quarkus.datasource.active", defaultValue = "false")
+    boolean databaseActive;
 
     /** Friends-only rules for comments on photo frames; absent when the service is built without CDI. */
     @Inject
     FrameCommentAccess frameAccess;
 
-    public EngagementService() {
-        seed();
+    @PostConstruct
+    void initialize() {
+        if (seedDemoData.orElse(!databaseActive)) {
+            seed();
+        }
     }
 
     public Uni<ReactionResponse> react(ReactionRequest request) {
         return Uni.createFrom().item(() -> {
             validateReaction(request);
-            Instant now = Instant.now();
+            Instant now = now();
             String userId = requireText(request.userId(), "userId");
             String targetType = normalizeTargetType(request.targetType());
             String targetId = requireText(request.targetId(), "targetId");
             String reaction = normalizeReaction(request.reaction());
-            String key = key(userId, targetType, targetId);
-            ReactionRecord existing = reactions.get(key);
-            ReactionRecord record = new ReactionRecord(
-                    userId,
-                    targetType,
-                    targetId,
-                    reaction,
-                    existing == null ? now : existing.createdAt(),
-                    now);
-            reactions.put(key, record);
-            return toResponse(record);
+            return toResponse(repository.upsertReaction(userId, targetType, targetId, reaction, now));
         });
     }
 
     public Uni<Void> removeReaction(String userId, String targetType, String targetId) {
         return Uni.createFrom().item(() -> {
-            reactions.remove(key(
+            repository.deleteReaction(
                     requireText(userId, "userId"),
                     normalizeTargetType(targetType),
-                    requireText(targetId, "targetId")));
+                    requireText(targetId, "targetId"));
             return null;
         });
     }
@@ -87,7 +91,7 @@ public class EngagementService {
             if (framesApply(request.targetType())) {
                 frameAccess.requireMayComment(request.userId().trim(), request.targetId().trim());
             }
-            Instant now = Instant.now();
+            Instant now = now();
             CommentRecord record = new CommentRecord(
                     "comment_" + UUID.randomUUID(),
                     requireText(request.userId(), "userId"),
@@ -97,7 +101,7 @@ public class EngagementService {
                     "active",
                     now,
                     now);
-            comments.put(record.commentId(), record);
+            repository.saveComment(record);
             return toResponse(record);
         }));
     }
@@ -111,11 +115,8 @@ public class EngagementService {
         return blockingWhenFrame(targetType, Uni.createFrom().item(() -> {
             String normalizedTargetType = normalizeTargetType(targetType);
             String normalizedTargetId = requireText(targetId, "targetId");
-            List<CommentResponse> result = comments.values().stream()
-                    .filter(comment -> comment.targetType().equals(normalizedTargetType))
-                    .filter(comment -> comment.targetId().equals(normalizedTargetId))
-                    .filter(comment -> "active".equals(comment.status()))
-                    .sorted(Comparator.comparing(CommentRecord::createdAt))
+            List<CommentResponse> result = repository.findActiveComments(normalizedTargetType, normalizedTargetId)
+                    .stream()
                     .map(this::toResponse)
                     .toList();
             if (framesApply(normalizedTargetType)) {
@@ -142,7 +143,8 @@ public class EngagementService {
             if (!comment.userId().equals(normalizedUserId)) {
                 throw new ForbiddenException("Comment author mismatch");
             }
-            comments.put(comment.commentId(), comment.withStatus("deleted", Instant.now()));
+            // False when another request deleted it first: the comment is gone either way.
+            repository.markCommentDeleted(comment.commentId(), now());
             return null;
         });
     }
@@ -150,29 +152,20 @@ public class EngagementService {
     public Uni<BookmarkResponse> bookmark(BookmarkRequest request) {
         return Uni.createFrom().item(() -> {
             validateBookmark(request);
-            Instant now = Instant.now();
+            Instant now = now();
             String userId = requireText(request.userId(), "userId");
             String targetType = normalizeTargetType(request.targetType());
             String targetId = requireText(request.targetId(), "targetId");
-            String key = key(userId, targetType, targetId);
-            BookmarkRecord existing = bookmarks.get(key);
-            BookmarkRecord record = new BookmarkRecord(
-                    userId,
-                    targetType,
-                    targetId,
-                    existing == null ? now : existing.createdAt(),
-                    now);
-            bookmarks.put(key, record);
-            return toResponse(record);
+            return toResponse(repository.upsertBookmark(userId, targetType, targetId, now));
         });
     }
 
     public Uni<Void> removeBookmark(String userId, String targetType, String targetId) {
         return Uni.createFrom().item(() -> {
-            bookmarks.remove(key(
+            repository.deleteBookmark(
                     requireText(userId, "userId"),
                     normalizeTargetType(targetType),
-                    requireText(targetId, "targetId")));
+                    requireText(targetId, "targetId"));
             return null;
         });
     }
@@ -180,9 +173,7 @@ public class EngagementService {
     public Uni<BookmarkListResponse> bookmarks(String userId) {
         return Uni.createFrom().item(() -> {
             String normalizedUserId = requireText(userId, "userId");
-            List<BookmarkResponse> result = bookmarks.values().stream()
-                    .filter(bookmark -> bookmark.userId().equals(normalizedUserId))
-                    .sorted(Comparator.comparing(BookmarkRecord::createdAt).reversed())
+            List<BookmarkResponse> result = repository.findBookmarksByUser(normalizedUserId).stream()
                     .map(this::toResponse)
                     .toList();
             return new BookmarkListResponse(normalizedUserId, result.size(), result);
@@ -198,17 +189,10 @@ public class EngagementService {
             String viewerReaction = normalizedViewerId.isEmpty()
                     ? ""
                     : reactionOf(normalizedViewerId, normalizedTargetType, normalizedTargetId);
-            int commentCount = (int) comments.values().stream()
-                    .filter(comment -> comment.targetType().equals(normalizedTargetType))
-                    .filter(comment -> comment.targetId().equals(normalizedTargetId))
-                    .filter(comment -> "active".equals(comment.status()))
-                    .count();
-            int bookmarkCount = (int) bookmarks.values().stream()
-                    .filter(bookmark -> bookmark.targetType().equals(normalizedTargetType))
-                    .filter(bookmark -> bookmark.targetId().equals(normalizedTargetId))
-                    .count();
+            int commentCount = repository.countActiveComments(normalizedTargetType, normalizedTargetId);
+            int bookmarkCount = repository.countBookmarks(normalizedTargetType, normalizedTargetId);
             boolean viewerBookmarked = !normalizedViewerId.isEmpty()
-                    && bookmarks.containsKey(key(normalizedViewerId, normalizedTargetType, normalizedTargetId));
+                    && repository.isBookmarked(normalizedViewerId, normalizedTargetType, normalizedTargetId);
             return new EngagementSummaryResponse(
                     normalizedTargetType,
                     normalizedTargetId,
@@ -223,7 +207,7 @@ public class EngagementService {
     }
 
     private void seed() {
-        Instant now = Instant.now();
+        Instant now = now();
         addReaction(new ReactionRecord(
                 "user_current",
                 "memory",
@@ -245,7 +229,7 @@ public class EngagementService {
                 "cheer",
                 now.minusSeconds(520),
                 now.minusSeconds(510)));
-        comments.put("comment_seed_courtyard", new CommentRecord(
+        repository.saveComment(new CommentRecord(
                 "comment_seed_courtyard",
                 "user_rooftop",
                 "memory",
@@ -269,11 +253,12 @@ public class EngagementService {
     }
 
     private void addReaction(ReactionRecord record) {
-        reactions.put(key(record.userId(), record.targetType(), record.targetId()), record);
+        repository.upsertReaction(record.userId(), record.targetType(), record.targetId(), record.reaction(),
+                record.createdAt());
     }
 
     private void addBookmark(BookmarkRecord record) {
-        bookmarks.put(key(record.userId(), record.targetType(), record.targetId()), record);
+        repository.upsertBookmark(record.userId(), record.targetType(), record.targetId(), record.createdAt());
     }
 
     private void validateReaction(ReactionRequest request) {
@@ -307,7 +292,7 @@ public class EngagementService {
 
     private CommentRecord requireComment(String commentId) {
         String normalizedCommentId = requireText(commentId, "commentId");
-        CommentRecord comment = comments.get(normalizedCommentId);
+        CommentRecord comment = repository.findComment(normalizedCommentId);
         if (comment == null || "deleted".equals(comment.status())) {
             throw new NotFoundException("Comment not found: " + normalizedCommentId);
         }
@@ -319,15 +304,13 @@ public class EngagementService {
         for (String reaction : List.of("like", "love", "wow", "cheer")) {
             result.put(reaction, 0);
         }
-        reactions.values().stream()
-                .filter(record -> record.targetType().equals(targetType))
-                .filter(record -> record.targetId().equals(targetId))
-                .forEach(record -> result.put(record.reaction(), result.getOrDefault(record.reaction(), 0) + 1));
+        repository.countReactions(targetType, targetId)
+                .forEach((reaction, total) -> result.merge(reaction, total, Integer::sum));
         return result;
     }
 
     private String reactionOf(String userId, String targetType, String targetId) {
-        ReactionRecord record = reactions.get(key(userId, targetType, targetId));
+        ReactionRecord record = repository.findReaction(userId, targetType, targetId);
         return record == null ? "" : record.reaction();
     }
 
@@ -374,46 +357,8 @@ public class EngagementService {
         return requireTextMaxLength(value, "body", MAX_COMMENT_LENGTH);
     }
 
-    private String key(String userId, String targetType, String targetId) {
-        return userId + "|" + targetType + "|" + targetId;
-    }
-
-    private record ReactionRecord(
-            String userId,
-            String targetType,
-            String targetId,
-            String reaction,
-            Instant createdAt,
-            Instant updatedAt) {
-    }
-
-    private record CommentRecord(
-            String commentId,
-            String userId,
-            String targetType,
-            String targetId,
-            String body,
-            String status,
-            Instant createdAt,
-            Instant updatedAt) {
-        private CommentRecord withStatus(String status, Instant updatedAt) {
-            return new CommentRecord(
-                    commentId,
-                    userId,
-                    targetType,
-                    targetId,
-                    body,
-                    status,
-                    createdAt,
-                    updatedAt);
-        }
-    }
-
-    private record BookmarkRecord(
-            String userId,
-            String targetType,
-            String targetId,
-            Instant createdAt,
-            Instant updatedAt) {
+    private static Instant now() {
+        // The database keeps microseconds; keeping them here makes what we answer equal to what is stored.
+        return Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 }
