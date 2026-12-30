@@ -464,3 +464,8 @@ The offline manifest-signing root is pinned out-of-band and cannot be self-rotat
 ## Atomic calibration trust runtime (S26c)
 
 `ARCalibrationTrustRuntime` coordinates the S26b trust-root store and S26 revocation ledger through one immutable snapshot. The host-provided `ARCalibrationTrustRuntimeStore` must atomically compare-and-swap the complete manifest/key set, cursor and tombstones. The runtime publishes updates in memory only after durable commit succeeds, and restore must complete before trust updates or profile use. This is a persistence contract, not a secure-storage adapter; the host must provide authenticated, rollback-resistant storage and call the profile trust gate before serving cached calibration. Backend manifest distribution, concrete Ed25519 verification and automatic S24 cache interception remain separate. See [S26c runtime persistence](../../../docs/AR_CALIBRATION_TRUST_RUNTIME_V1.md).
+
+
+## Calibration trust enforcement (S26e)
+
+Use ARTrustedCalibrationProfileResolver for precision-sensitive calibration resolution. It wraps S24 exact matching with publisher/reviewer signature verification, S26b key lifecycle checks and S26c revocation evaluation. Direct calls to ARCalibrationProfileRegistry.resolve bypass these controls. Hosts must supply a vetted Ed25519 verifier and immutable per-version signature proof; see docs/AR_CALIBRATION_PROFILE_RUNTIME_TRUST_GATE_V1.md.
