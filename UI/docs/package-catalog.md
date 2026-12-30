@@ -128,3 +128,8 @@ The `ar_engine` package exports ordered registry event/page contracts, an inject
 ### S26b calibration trust-key lifecycle
 
 The `ar_engine` package exports signed trust-manifest contracts, an immutable trust-root store, publisher/reviewer key-purpose isolation, active/retiring/revoked policy and a trust-aware event verifier. Compromised keys are rejected immediately; planned retirement permits only pre-cutoff signatures. Offline root rotation remains out-of-band. Concrete cryptography, backend manifest distribution and rollback-resistant storage are host responsibilities. See `docs/AR_CALIBRATION_TRUST_KEY_LIFECYCLE_V1.md`.
+
+
+### S26c calibration trust runtime persistence
+
+The engine exports `ARCalibrationTrustRuntime` and `ARCalibrationTrustRuntimeSnapshot` to coordinate S26b trust roots and the S26 revocation ledger. Host persistence uses an atomic revision compare-and-swap over the complete manifest/key set, event cursor and tombstones; memory is updated only after commit. Restore is required before trust updates and profile use. This is a host adapter contract, not secure storage, concrete cryptography, backend manifest distribution or automatic S24 cache interception. See [S26c runtime persistence](../../docs/AR_CALIBRATION_TRUST_RUNTIME_V1.md).
