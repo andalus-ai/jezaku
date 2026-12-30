@@ -1,3 +1,5 @@
+import 'ar_calibration_revocation_ledger.dart';
+
 /// Signed publisher/reviewer trust-key lifecycle for calibration packages.
 ///
 /// The host supplies an Ed25519 manifest verifier backed by an independently
