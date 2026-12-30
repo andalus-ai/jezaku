@@ -415,3 +415,8 @@ The engine exports an immutable `ARCalibrationRevocationLedger` and a verifier i
 ## S26b — calibration signing-key lifecycle
 
 S26b adds a signed trust-manifest contract with generation and time anti-rollback, deterministic canonicalization, publisher/reviewer key-purpose separation, active/retiring/revoked states and emergency compromise rejection. The trust-aware registry event verifier checks key lifecycle and manifest freshness before delegating to the host cryptographic verifier. The offline root remains pinned out-of-band; it cannot be replaced by a manifest it signs. See `docs/AR_CALIBRATION_TRUST_KEY_LIFECYCLE_V1.md` and SEN-103..108.
+
+
+## S26d — Calibration trust-manifest distribution
+
+The camera backend now exposes an append-only registry for S26b canonical trust manifests. A dedicated publisher service scope controls writes; existing calibration registry read scope controls exact-generation and latest reads. The service validates envelope/header consistency, key-row shape/order, bounded payload size and strictly increasing generations under a PostgreSQL advisory lock. It stores the exact canonical payload and detached signature. The offline root remains external: clients must verify the signature against their independently pinned root before applying the manifest. This endpoint does not rotate roots, provide client secure storage or automatically gate S24 profile caches. See [S26d registry specification](AR_CALIBRATION_TRUST_MANIFEST_REGISTRY_V1.md).
