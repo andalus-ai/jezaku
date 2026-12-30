@@ -123,11 +123,17 @@ public class CalibrationTrustManifestService {
         String[] lines = request.canonicalPayload().split("\\n", -1);
         if (lines.length < 6 || !lines[0].equals("JEZAKU-CALIBRATION-TRUST-MANIFEST-V1")
                 || !lines[1].equals(Long.toString(request.generation()))
-                || !lines[2].equals(request.issuedAt().toString())
-                || !lines[3].equals(request.expiresAt().toString())
                 || !lines[4].equals(request.rootKeyId())
                 || java.util.Arrays.stream(lines).anyMatch(line -> line.indexOf(13) >= 0)) {
             throw new BadRequestException("Canonical payload header does not match manifest envelope");
+        }
+        try {
+            if (!Instant.parse(lines[2]).equals(request.issuedAt())
+                    || !Instant.parse(lines[3]).equals(request.expiresAt())) {
+                throw new BadRequestException("Canonical payload timestamps do not match manifest envelope");
+            }
+        } catch (java.time.format.DateTimeParseException exception) {
+            throw new BadRequestException("Canonical payload timestamps are malformed");
         }
         String previousKeyId = null;
         for (int i = 5; i < lines.length; i++) {
