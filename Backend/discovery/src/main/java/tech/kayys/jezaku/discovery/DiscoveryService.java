@@ -1,10 +1,12 @@
 package tech.kayys.jezaku.discovery;
 
 import io.smallrye.mutiny.Uni;
+import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.WebApplicationException;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import tech.kayys.jezaku.discovery.DiscoveryDtos.DiscoveryItem;
 import tech.kayys.jezaku.discovery.DiscoveryDtos.DiscoveryListResponse;
 import tech.kayys.jezaku.discovery.DiscoveryDtos.FeedbackRequest;
@@ -13,10 +15,12 @@ import tech.kayys.jezaku.discovery.DiscoveryDtos.GeoPoint;
 import tech.kayys.jezaku.discovery.DiscoveryDtos.SearchResponse;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -38,13 +42,29 @@ public class DiscoveryService {
             "ALLOWED", "CAUTION", "RESTRICTED", "PROHIBITED", "EMERGENCY_LOCKDOWN");
 
     private final Map<String, CatalogItem> catalog = new ConcurrentHashMap<>();
-    private final Map<String, FeedbackRecord> feedback = new ConcurrentHashMap<>();
 
     @Inject
     DiscoverySpatialSafety spatialSafety;
 
-    public DiscoveryService() {
-        seed();
+    @Inject
+    DiscoveryRepository repository;
+
+    /**
+     * The catalog below is demo content (there is no ingestion from the memory, event and media services yet), so it is
+     * loaded unless {@code jezaku.discovery.seed-demo-data} says otherwise. When it is not set it is loaded only without
+     * a database: a real deployment must not show users invented places.
+     */
+    @ConfigProperty(name = "jezaku.discovery.seed-demo-data")
+    Optional<Boolean> seedDemoData;
+
+    @ConfigProperty(name = "quarkus.datasource.active", defaultValue = "false")
+    boolean databaseActive;
+
+    @PostConstruct
+    void initialize() {
+        if (seedDemoData.orElse(!databaseActive)) {
+            seed();
+        }
     }
 
     public Uni<DiscoveryListResponse> nearby(double lat, double lng, Double radiusMeters, String viewerId, String type) {
@@ -57,12 +77,13 @@ public class DiscoveryService {
                 targetType = normalizeTargetType(targetType);
             }
             String typeFilter = targetType;
-            List<CatalogItem> candidates = visibleCatalog(normalizedViewerId).stream()
+            Map<String, String> actions = userActions(normalizedViewerId);
+            List<CatalogItem> candidates = visibleCatalog(actions).stream()
                     .filter(item -> typeFilter.isEmpty() || item.targetType().equals(typeFilter))
                     .filter(item -> distanceMeters(origin.latitude(), origin.longitude(),
                             item.position().latitude(), item.position().longitude()) <= radius)
                     .toList();
-            List<DiscoveryItem> items = safeItems(candidates, origin, normalizedViewerId, false).stream()
+            List<DiscoveryItem> items = safeItems(candidates, origin, actions, false).stream()
                     .sorted(Comparator.comparingDouble(DiscoveryItem::score).reversed()
                             .thenComparing(DiscoveryItem::distanceMeters))
                     .toList();
@@ -85,7 +106,7 @@ public class DiscoveryService {
                     .filter(item -> lat == null || distanceMeters(origin.latitude(), origin.longitude(),
                             item.position().latitude(), item.position().longitude()) <= radius)
                     .toList();
-            List<DiscoveryItem> items = safeItems(candidates, origin, "", false).stream()
+            List<DiscoveryItem> items = safeItems(candidates, origin, Map.of(), false).stream()
                     .sorted(Comparator.comparingDouble(DiscoveryItem::score).reversed())
                     .toList();
             return new SearchResponse(normalizedQuery, items.size(), items);
@@ -102,7 +123,7 @@ public class DiscoveryService {
                     .filter(item -> distanceMeters(origin.latitude(), origin.longitude(),
                             item.position().latitude(), item.position().longitude()) <= radius)
                     .toList();
-            List<DiscoveryItem> items = safeItems(candidates, origin, "", true).stream()
+            List<DiscoveryItem> items = safeItems(candidates, origin, Map.of(), true).stream()
                     .sorted(Comparator.comparingDouble(DiscoveryItem::score).reversed())
                     .limit(20)
                     .toList();
@@ -115,11 +136,12 @@ public class DiscoveryService {
             String normalizedUserId = requireText(userId, "userId");
             GeoPoint origin = origin(lat, lng);
             double radius = normalizeRadius(radiusMeters);
-            List<CatalogItem> candidates = visibleCatalog(normalizedUserId).stream()
+            Map<String, String> actions = userActions(normalizedUserId);
+            List<CatalogItem> candidates = visibleCatalog(actions).stream()
                     .filter(item -> distanceMeters(origin.latitude(), origin.longitude(),
                             item.position().latitude(), item.position().longitude()) <= radius)
                     .toList();
-            List<DiscoveryItem> items = safeItems(candidates, origin, normalizedUserId, false).stream()
+            List<DiscoveryItem> items = safeItems(candidates, origin, actions, false).stream()
                     .sorted(Comparator.comparingDouble(DiscoveryItem::score).reversed()
                             .thenComparing(DiscoveryItem::distanceMeters))
                     .limit(30)
@@ -137,18 +159,7 @@ public class DiscoveryService {
             String targetType = normalizeTargetType(request.targetType());
             String targetId = requireText(request.targetId(), "targetId");
             String action = normalizeFeedbackAction(request.action());
-            Instant now = Instant.now();
-            String key = feedbackKey(userId, targetType, targetId);
-            FeedbackRecord existing = feedback.get(key);
-            FeedbackRecord record = new FeedbackRecord(
-                    userId,
-                    targetType,
-                    targetId,
-                    action,
-                    existing == null ? now : existing.createdAt(),
-                    now);
-            feedback.put(key, record);
-            return toResponse(record);
+            return toResponse(repository.upsertFeedback(userId, targetType, targetId, action, now()));
         });
     }
 
@@ -306,16 +317,21 @@ public class DiscoveryService {
                 now.minusSeconds(1_000)));
     }
 
-    private List<CatalogItem> visibleCatalog(String userId) {
+    private List<CatalogItem> visibleCatalog(Map<String, String> actions) {
         return catalog.values().stream()
                 .filter(CatalogItem::discoverable)
                 .filter(item -> item.safetyStatus().equals("clear"))
-                .filter(item -> !isHidden(userId, item))
+                .filter(item -> !isHidden(actions, item))
                 .toList();
     }
 
+    /** The user's feedback, read once per request; nothing for anonymous viewers. */
+    private Map<String, String> userActions(String userId) {
+        return userId == null || userId.isEmpty() ? Map.of() : repository.findActionsByUser(userId);
+    }
+
     private List<DiscoveryItem> safeItems(List<CatalogItem> candidates, GeoPoint origin,
-            String userId, boolean trending) {
+            Map<String, String> actions, boolean trending) {
         if (candidates.isEmpty()) {
             return List.of();
         }
@@ -331,19 +347,19 @@ public class DiscoveryService {
                 throw new WebApplicationException("Spatial safety returned an unknown discovery outcome", 503);
             }
             if ("ALLOWED".equals(outcome) || "CAUTION".equals(outcome)) {
-                permitted.add(toItem(candidates.get(index), origin, userId, trending, outcome));
+                permitted.add(toItem(candidates.get(index), origin, actions, trending, outcome));
             }
         }
         return List.copyOf(permitted);
     }
 
-    private DiscoveryItem toItem(CatalogItem item, GeoPoint origin, String userId,
+    private DiscoveryItem toItem(CatalogItem item, GeoPoint origin, Map<String, String> actions,
             boolean trending, String safetyOutcome) {
         double distance = distanceMeters(origin.latitude(), origin.longitude(),
                 item.position().latitude(), item.position().longitude());
         double bearing = bearingDegrees(origin.latitude(), origin.longitude(),
                 item.position().latitude(), item.position().longitude());
-        double score = score(item, distance, userId, trending);
+        double score = score(item, distance, actions, trending);
         return new DiscoveryItem(
                 item.itemId(),
                 item.targetType(),
@@ -363,12 +379,12 @@ public class DiscoveryService {
                 safetyOutcome);
     }
 
-    private double score(CatalogItem item, double distanceMeters, String userId, boolean trending) {
+    private double score(CatalogItem item, double distanceMeters, Map<String, String> actions, boolean trending) {
         double proximity = Math.max(0.0, 100.0 - (distanceMeters / 8.0));
         double engagement = item.engagementScore() * (trending ? 2.0 : 1.4);
         double freshness = Math.max(0.0, 24.0 - Math.abs(item.updatedAt().until(Instant.now(), java.time.temporal.ChronoUnit.HOURS)));
         double eventBoost = item.startsAt() == null ? 0.0 : 18.0;
-        double savedBoost = isSaved(userId, item) ? 25.0 : 0.0;
+        double savedBoost = "saved".equals(actionOf(actions, item)) ? 25.0 : 0.0;
         return proximity + engagement + freshness + eventBoost + savedBoost;
     }
 
@@ -379,20 +395,18 @@ public class DiscoveryService {
                 || item.tags().stream().anyMatch(tag -> tag.toLowerCase(Locale.ROOT).contains(query));
     }
 
-    private boolean isHidden(String userId, CatalogItem item) {
-        if (userId == null || userId.isEmpty()) {
-            return false;
-        }
-        FeedbackRecord record = feedback.get(feedbackKey(userId, item.targetType(), item.targetId()));
-        return record != null && ("hidden".equals(record.action()) || "dismissed".equals(record.action()));
+    private boolean isHidden(Map<String, String> actions, CatalogItem item) {
+        String action = actionOf(actions, item);
+        return "hidden".equals(action) || "dismissed".equals(action);
     }
 
-    private boolean isSaved(String userId, CatalogItem item) {
-        if (userId == null || userId.isEmpty()) {
-            return false;
-        }
-        FeedbackRecord record = feedback.get(feedbackKey(userId, item.targetType(), item.targetId()));
-        return record != null && "saved".equals(record.action());
+    private static String actionOf(Map<String, String> actions, CatalogItem item) {
+        return actions.get(DiscoveryRepository.actionKey(item.targetType(), item.targetId()));
+    }
+
+    private static Instant now() {
+        // The database keeps microseconds; keeping them here makes what we answer equal to what is stored.
+        return Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
 
     private void add(CatalogItem item) {
@@ -430,10 +444,6 @@ public class DiscoveryService {
                 record.updatedAt());
     }
 
-    private String feedbackKey(String userId, String targetType, String targetId) {
-        return userId + "|" + targetType + "|" + targetId;
-    }
-
     private record CatalogItem(
             String itemId,
             String targetType,
@@ -448,15 +458,6 @@ public class DiscoveryService {
             Instant startsAt,
             String safetyStatus,
             boolean discoverable,
-            Instant updatedAt) {
-    }
-
-    private record FeedbackRecord(
-            String userId,
-            String targetType,
-            String targetId,
-            String action,
-            Instant createdAt,
             Instant updatedAt) {
     }
 }
