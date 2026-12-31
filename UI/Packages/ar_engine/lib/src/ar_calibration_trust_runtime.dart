@@ -1,5 +1,6 @@
 import 'ar_calibration_revocation_ledger.dart';
 import 'ar_calibration_root_anchor_lifecycle.dart';
+import 'ar_cryptography_calibration_trust_manifest_verifier.dart';
 import 'ar_calibration_trust_roots.dart';
 
 /// One durable trust state: root anchors, manifest keys and revocation ledger.
@@ -137,6 +138,32 @@ class ARCalibrationTrustRuntime {
         manifestExpiresAt: old.manifestExpiresAt,
         manifestSynchronizedAt: old.manifestSynchronizedAt, keys: old.keys);
       final next = rebased.applyManifest(manifest,
+        synchronizedAt: synchronizedAt, verifier: verifier);
+      return _commitLocked(_snapshot.next(trustRoots: next));
+    } catch (_) {
+      return ARCalibrationTrustRuntimeStatus.persistenceFailure;
+    } finally { _busy = false; }
+  }
+
+  /// Preferred downloaded-manifest path: verifies the exact canonical
+  /// payload with the concrete asynchronous pinned-root verifier before commit.
+  Future<ARCalibrationTrustRuntimeStatus> applyManifestVerified(
+    ARCalibrationTrustManifest manifest, {
+    required DateTime synchronizedAt,
+    required ARAsyncCalibrationTrustManifestVerifier verifier,
+  }) async {
+    if (!_restored) return ARCalibrationTrustRuntimeStatus.notRestored;
+    if (_busy) return ARCalibrationTrustRuntimeStatus.updateInProgress;
+    _busy = true;
+    try {
+      final old = _snapshot.trustRoots;
+      final rebased = ARCalibrationTrustRootStore(
+        pinnedRootKeyId: _snapshot.rootAnchors.activeRoot.keyId,
+        generation: old.generation, manifestIssuedAt: old.manifestIssuedAt,
+        manifestExpiresAt: old.manifestExpiresAt,
+        manifestSynchronizedAt: old.manifestSynchronizedAt, keys: old.keys);
+      final next = await applyCalibrationTrustManifestVerified(
+        current: rebased, manifest: manifest,
         synchronizedAt: synchronizedAt, verifier: verifier);
       return _commitLocked(_snapshot.next(trustRoots: next));
     } catch (_) {
