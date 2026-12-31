@@ -92,17 +92,9 @@ class ARTrustedCalibrationResolution {
       profile != null && failure == ARCalibrationProfileTrustFailure.none;
 }
 
-abstract interface class ARCalibrationTrustedProfileSource {
-  ARCalibrationTrustRuntime get trustRuntime;
-  Future<ARTrustedCalibrationResolution> resolve(
-    ARCalibrationResolutionRequest request,
-  );
-}
-
 /// Fail-closed decorator. Proofs must be associated with one immutable profile
 /// version. Precision-sensitive consumers should use ARCalibrationRuntimeAccess.
-class ARTrustedCalibrationProfileResolver
-    implements ARCalibrationTrustedProfileSource {
+class ARTrustedCalibrationProfileResolver {
   ARTrustedCalibrationProfileResolver({
     required this.registry,
     required this.trustRuntime,
@@ -114,7 +106,6 @@ class ARTrustedCalibrationProfileResolver
   });
 
   final ARCalibrationProfileRegistry registry;
-  @override
   final ARCalibrationTrustRuntime trustRuntime;
   final ARCalibrationPackageSignatureVerifier signatureVerifier;
   final ARCalibrationProfileTrustProof? Function(String profileId, int version)
@@ -123,7 +114,6 @@ class ARTrustedCalibrationProfileResolver
   final Duration maximumManifestAge;
   final Duration maximumRevocationOfflineAge;
 
-  @override
   Future<ARTrustedCalibrationResolution> resolve(
     ARCalibrationResolutionRequest request,
   ) async {
