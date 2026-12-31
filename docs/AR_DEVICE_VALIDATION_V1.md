@@ -515,3 +515,16 @@ Run RFC 8032 known-answer vectors for Ed25519 verification, plus modified-messag
 | SEN-125 | Cross-instance concurrency | Race manifest, revocation and root-transition commits from separate runtime instances using one durable store. | Store-level CAS permits at most one writer per revision; no losing candidate becomes visible in memory. |
 
 SEN-121..125 require crash-injection and cross-process host-storage tests, actual Ed25519 transition fixtures, secure-storage anti-rollback validation and restart testing. Provider-neutral contract tests do not establish those guarantees.
+
+
+## 30. Calibration runtime access enforcement (S26j)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-126 | Restore-before-resolution | Call the supported runtime access gateway before and after trust snapshot restore. | No calibration lease is returned before successful restore. |
+| SEN-127 | Reviewer attestation binding | Sign an otherwise valid but mismatched reviewer payload, changing profile ID/version, identity, geometry, digest, validation session or reviewer metadata. | The trusted resolver rejects the proof before returning a lease. |
+| SEN-128 | Trust-state race | Rotate root, update manifest or apply revocation while publisher/reviewer signature verification is awaiting. | No lease is returned if the trust snapshot revision changes during verification. |
+| SEN-129 | Cache revalidation | Re-read a remembered calibration request after key/profile revocation, root transition or manifest expiry. | Each read re-runs trust verification; no stale cached calibration object is returned. |
+| SEN-130 | Lease freshness | Change trust revision or advance time beyond manifest/key/profile/revocation freshness while holding a lease. | Lease validation returns false before calibration is applied. |
+
+SEN-126..130 require end-to-end S25 Java/Dart fixtures, cache-consumer audit, race tests and host integration tests. Provider-neutral contract tests do not establish application-wide bypass prevention.
