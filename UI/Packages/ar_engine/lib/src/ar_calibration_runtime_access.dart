@@ -77,7 +77,7 @@ class ARCalibrationRuntimeAccess {
   Future<ARTrustedCalibrationLease?> resolve(
     ARCalibrationResolutionRequest request,
   ) async {
-    if (!trustRuntime.isRestored) return null;
+    if (!identical(source.trustRuntime, trustRuntime) ||\n        !trustRuntime.isRestored) return null;
     final result = await source.resolve(request);
     final profile = result.profile;
     final revision = result.trustRevision;
@@ -85,7 +85,7 @@ class ARCalibrationRuntimeAccess {
     final publisherSignedAt = result.publisherSignedAt;
     final reviewerKeyId = result.reviewerKeyId;
     final reviewerSignedAt = result.reviewerSignedAt;
-    if (!result.isTrusted || profile == null || revision == null ||
+    if (!result.isTrusted || !identical(result.request, request) ||\n        profile == null || revision == null ||
         publisherKeyId == null || publisherSignedAt == null ||
         reviewerKeyId == null || reviewerSignedAt == null ||
         revision != trustRuntime.snapshot.revision) return null;
