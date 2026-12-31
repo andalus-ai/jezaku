@@ -135,3 +135,4 @@ export 'src/platform/ar_method_channel.dart';
 export 'src/exceptions/ar_exceptions.dart';
 
 export 'src/ar_cryptography_calibration_trust_manifest_verifier.dart';
+\nexport 'src/ar_calibration_root_anchor_lifecycle.dart';\n
