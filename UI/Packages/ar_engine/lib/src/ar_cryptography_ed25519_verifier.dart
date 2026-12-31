@@ -46,12 +46,17 @@ class ARCryptographyEd25519Verifier
     }
   }
 
-  /// Decodes a standard Base64 raw Ed25519 public key and rejects any
-  /// non-canonical length before it reaches the cryptographic implementation.
+  /// Decodes Base64 raw Ed25519 bytes or the exact 44-byte DER
+  /// SubjectPublicKeyInfo representation used by the S25 backend trust store.
   static List<int>? decodeRawPublicKey(String encoded) {
+    const spkiPrefix = [0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00];
     try {
       final bytes = base64.decode(encoded);
-      return bytes.length == 32 ? List<int>.unmodifiable(bytes) : null;
+      if (bytes.length == 32) return List<int>.unmodifiable(bytes);
+      if (bytes.length == 44 && List.generate(12, (i) => bytes[i] == spkiPrefix[i]).every((v) => v)) {
+        return List<int>.unmodifiable(bytes.sublist(12));
+      }
+      return null;
     } on FormatException {
       return null;
     }
