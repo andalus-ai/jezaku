@@ -130,11 +130,11 @@ class ARTrustedCalibrationProfileCache {
   ARTrustedCalibrationProfileCache(this.access);
 
   final ARCalibrationRuntimeAccess access;
-  final Map<String, ARCalibrationResolutionRequest> _requests = {};
+  final Map<String, ARCalibrationResolutionRequest Function()> _requestProviders = {};
 
-  void remember(String cacheKey, ARCalibrationResolutionRequest request) {
+  void remember(String cacheKey, ARCalibrationResolutionRequest Function() requestProvider) {
     if (cacheKey.trim().isEmpty) throw ArgumentError.value(cacheKey, 'cacheKey');
-    _requests[cacheKey] = request;
+    _requestProviders[cacheKey] = requestProvider;
   }
 
   Future<ARTrustedCalibrationLease?> read(String cacheKey) async {
@@ -143,7 +143,7 @@ class ARTrustedCalibrationProfileCache {
     return access.resolve(request);
   }
 
-  void invalidate(String cacheKey) => _requests.remove(cacheKey);
-  void clear() => _requests.clear();
-  int get length => _requests.length;
+  void invalidate(String cacheKey) => _requestProviders.remove(cacheKey);
+  void clear() => _requestProviders.clear();
+  int get length => _requestProviders.length;
 }
