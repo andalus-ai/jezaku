@@ -24,7 +24,7 @@ void main() {
 
   test('runtime access refuses resolution until trust restore', () async {
     final runtime = _runtime();
-    final source = _Source();
+    final source = _Source(runtime);
     final access = ARCalibrationRuntimeAccess(source: source, trustRuntime: runtime);
     expect(await access.resolve(request), isNull);
     expect(source.calls, 0);
