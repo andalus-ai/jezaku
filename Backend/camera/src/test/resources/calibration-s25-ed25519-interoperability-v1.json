@@ -1,0 +1,18 @@
+{
+  "format": "Jezaku S25 Ed25519 interoperability fixture v1",
+  "profilePayload": "{\"camera\":\"rear-wide\",\"fx\":910.25,\"fy\":909.75,\"cx\":960.0,\"cy\":540.0}",
+  "evidenceDigestSha256Hex": "e2e82be2caedff79e56fdbcb964485dc57b7e0dd8b42b80194896ddf0575f55b",
+  "publisherKeyId": "fixture-publisher-v1",
+  "publisherPublicKeySpkiBase64": "MCowBQYDK2VwAyEAA6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=",
+  "publisherSignatureBase64": "cqfujhE2bBrMjSOpT0IYNoC5yS7uQTzhfVh3CsH5zuqPJZGZIsdEUUmLws5UqiwrjtvbLJX057l+gYjGZvLvCA==",
+  "reviewerKeyId": "fixture-reviewer-v1",
+  "reviewerPublicKeySpkiBase64": "MCowBQYDK2VwAyEAKay64UG8yvCyLhqU000LxzYeUm0L/hLIl5S8kyKWbdc=",
+  "reviewerAttestationPayload": "JEZAKU-CALIBRATION-REVIEW-V1|rear-wide-v1|7|android|device-model-x|0|wide|android.sensor-event.device|android.camera.back.wide|geom-sha256-v1|2026-12-01T00:00:00Z|2027-06-01T00:00:00.123Z|e2e82be2caedff79e56fdbcb964485dc57b7e0dd8b42b80194896ddf0575f55b|validation-session-7|reviewer-ops-7|2026-12-01T00:05:00.123456Z|APPROVED",
+  "reviewerSignatureBase64": "HHqLPI5pcxhpId6hxhaew836e26SxcQlZD+i0GyE+CIcB8eQ4cOCCK1neBUUf5tRzABhpJlpnHkrTisYBJlCCQ==",
+  "timestamps": {
+    "calibratedAt": "2026-12-01T00:00:00Z",
+    "validUntil": "2027-06-01T00:00:00.123Z",
+    "reviewedAt": "2026-12-01T00:05:00.123456Z"
+  },
+  "notes": "Fixed test-only Ed25519 seeds; never use these keys outside interoperability tests."
+}
