@@ -209,7 +209,8 @@ class ARCalibrationRootAnchorStore {
   }) async {
     if (!authorization.isStructurallyValid ||
         !activeRoot.isStructurallyValid ||
-        !recoveryRoot.isStructurallyValid) {
+        !recoveryRoot.isStructurallyValid ||
+        generation < 0 || activeRoot.keyId == recoveryRoot.keyId) {
       return const ARCalibrationRootTransitionResult(
         decision: ARCalibrationRootTransitionDecision.invalidStructure);
     }
@@ -317,7 +318,7 @@ class ARCalibrationRootAnchorStore {
     ARCalibrationRootAnchor next,
     String payload,
     String signature,
-    ARAsyncCalibrationTrustManifestVerifier verifier,
+    ARCalibrationRootSignatureVerifier verifier,
   ) => verifier.verify(
     root: next,
     canonicalPayload: payload,
