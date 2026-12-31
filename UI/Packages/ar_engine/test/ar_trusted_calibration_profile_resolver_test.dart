@@ -126,27 +126,15 @@ void main() {
         observedAt: calibrated,
       ),
     );
-    final registry = ARCalibrationProfileRegistry();
-    registry.register(
-      ARCalibrationProfileRecord(
-        profileId: 'rear-wide-v1',
-        version: 1,
-        evidenceDigest: digest,
-        intrinsics: intrinsics,
-        extrinsics: extrinsics,
-        validationReport: report,
-        review: review,
-      ),
-      at: now.subtract(const Duration(seconds: 1)),
-      actorId: 'registry-admin',
-    );
-    registry.activate(
+    return ARCalibrationProfileRecord(
       profileId: 'rear-wide-v1',
       version: 1,
-      at: now,
-      actorId: 'calibration-admin',
+      evidenceDigest: digest,
+      intrinsics: intrinsics,
+      extrinsics: extrinsics,
+      validationReport: report,
+      review: review,
     );
-    return registry.profiles.single;
   }
 
   ARCalibrationResolutionRequest makeRequest() => ARCalibrationResolutionRequest(
