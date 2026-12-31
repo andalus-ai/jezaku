@@ -1,4 +1,6 @@
-// ignore_for_file: deprecated_member_use\n\nimport 'package:ar_engine/ar_engine.dart';
+// ignore_for_file: deprecated_member_use
+
+import 'package:ar_engine/ar_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
