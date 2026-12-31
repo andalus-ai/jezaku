@@ -74,6 +74,13 @@ void main() {
         ),
         hex(publicKeyHex),
       );
+      final spkiPrefix = [0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00];
+      expect(
+        ARCryptographyEd25519Verifier.decodeRawPublicKey(
+          base64.encode([...spkiPrefix, ...hex(publicKeyHex)]),
+        ),
+        hex(publicKeyHex),
+      );
       expect(ARCryptographyEd25519Verifier.decodeRawPublicKey('AA=='), isNull);
       expect(ARCryptographyEd25519Verifier.decodeRawPublicKey('not base64!'), isNull);
     });
