@@ -448,3 +448,12 @@ S26j adds `ARCalibrationRuntimeAccess` as the supported precision-sensitive entr
 
 
 Lease consumers must call `ARCalibrationRuntimeAccess.revalidate` with a fresh request immediately before applying calibration. `lease.isCurrentAt` is a fast trust-state check and does not independently query the mutable in-memory S24 registry. The resolver bounds request/current-clock skew to five seconds and checks calibration validity against its current clock.
+
+
+## S26k — S25 Java/Dart signature interoperability
+
+S26k adds a shared golden fixture verified by the Java camera backend and Dart ar_engine. Both runtimes hash the exact UTF-8 profile payload and verify the publisher signature over raw SHA-256 digest bytes, then reconstruct and verify the exact 17-field reviewer attestation. The fixture exercises S25 SPKI extraction and whole-second, millisecond and microsecond canonical timestamp forms.
+
+Because Java Instant supports nanoseconds and Dart DateTime supports microseconds, backend publication now rejects calibratedAt, validUntil or reviewedAt values with non-zero sub-microsecond precision. Dart also rejects non-canonical or lossy Java timestamp strings rather than silently truncating them. See docs/AR_CALIBRATION_S25_INTEROPERABILITY_V1.md and SEN-131..135.
+
+The golden fixture uses test-only keys and is not a production trust root. S26k does not complete app-wide migration: precision-sensitive hosts must audit every consumer/cache, use ARCalibrationRuntimeAccess, retain revision-bound leases, and revalidate immediately before applying calibration. The raw low-level S24 resolver remains callable for compatibility.
