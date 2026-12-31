@@ -28,34 +28,44 @@ class ARTrustedCalibrationLease {
     required Duration maximumManifestAge,
     required Duration maximumRevocationOfflineAge,
   }) {
-    if (!runtime.isRestored || !now.isUtc ||
+    if (!runtime.isRestored ||
+        !now.isUtc ||
         runtime.snapshot.revision != trustRevision ||
         runtime.snapshot.trustRoots.pinnedRootKeyId !=
             runtime.snapshot.rootAnchors.activeRoot.keyId ||
         now.isBefore(profile.intrinsics.calibratedAt) ||
-        !now.isBefore(profile.intrinsics.validUntil)) return false;
+        !now.isBefore(profile.intrinsics.validUntil)) {
+      return false;
+    }
     final roots = runtime.snapshot.trustRoots;
     if (roots.evaluate(
-      keyId: publisherKeyId,
-      purpose: ARCalibrationSigningKeyPurpose.publisher,
-      signedAt: publisherSignedAt,
-      now: now,
-      maximumManifestAge: maximumManifestAge,
-    ) != ARCalibrationSigningKeyDecision.trusted) return false;
+          keyId: publisherKeyId,
+          purpose: ARCalibrationSigningKeyPurpose.publisher,
+          signedAt: publisherSignedAt,
+          now: now,
+          maximumManifestAge: maximumManifestAge,
+        ) !=
+        ARCalibrationSigningKeyDecision.trusted) {
+      return false;
+    }
     if (roots.evaluate(
-      keyId: reviewerKeyId,
-      purpose: ARCalibrationSigningKeyPurpose.reviewer,
-      signedAt: reviewerSignedAt,
-      now: now,
-      maximumManifestAge: maximumManifestAge,
-    ) != ARCalibrationSigningKeyDecision.trusted) return false;
+          keyId: reviewerKeyId,
+          purpose: ARCalibrationSigningKeyPurpose.reviewer,
+          signedAt: reviewerSignedAt,
+          now: now,
+          maximumManifestAge: maximumManifestAge,
+        ) !=
+        ARCalibrationSigningKeyDecision.trusted) {
+      return false;
+    }
     return runtime.evaluateProfile(
-      profileId: profile.profileId,
-      version: profile.version,
-      evidenceDigest: profile.evidenceDigest,
-      now: now,
-      maximumOfflineAge: maximumRevocationOfflineAge,
-    ) == ARCalibrationTrustDecision.trusted;
+          profileId: profile.profileId,
+          version: profile.version,
+          evidenceDigest: profile.evidenceDigest,
+          now: now,
+          maximumOfflineAge: maximumRevocationOfflineAge,
+        ) ==
+        ARCalibrationTrustDecision.trusted;
   }
 }
 
@@ -77,7 +87,10 @@ class ARCalibrationRuntimeAccess {
   Future<ARTrustedCalibrationLease?> resolve(
     ARCalibrationResolutionRequest request,
   ) async {
-    if (!identical(source.trustRuntime, trustRuntime) ||\n        !trustRuntime.isRestored) return null;
+    if (!identical(source.trustRuntime, trustRuntime) ||
+        !trustRuntime.isRestored) {
+      return null;
+    }
     final result = await source.resolve(request);
     final profile = result.profile;
     final revision = result.trustRevision;
@@ -85,10 +98,17 @@ class ARCalibrationRuntimeAccess {
     final publisherSignedAt = result.publisherSignedAt;
     final reviewerKeyId = result.reviewerKeyId;
     final reviewerSignedAt = result.reviewerSignedAt;
-    if (!result.isTrusted || !identical(result.request, request) ||\n        profile == null || revision == null ||
-        publisherKeyId == null || publisherSignedAt == null ||
-        reviewerKeyId == null || reviewerSignedAt == null ||
-        revision != trustRuntime.snapshot.revision) return null;
+    if (!result.isTrusted ||
+        !identical(result.request, request) ||
+        profile == null ||
+        revision == null ||
+        publisherKeyId == null ||
+        publisherSignedAt == null ||
+        reviewerKeyId == null ||
+        reviewerSignedAt == null ||
+        revision != trustRuntime.snapshot.revision) {
+      return null;
+    }
     final lease = ARTrustedCalibrationLease._(
       profile: profile,
       trustRevision: revision,
@@ -122,18 +142,23 @@ class ARCalibrationRuntimeAccess {
   }
 }
 
-/// Safe cache facade. It retains resolution requests, not usable calibration
+/// Safe cache facade. It retains request providers, not usable calibration
 /// objects. Every read resolves and verifies again against the current trust
-/// runtime, so root rotation, manifest updates and revocations cannot leave a
-/// stale cached calibration usable through this API.
+/// runtime, so no stale resolved calibration is returned through this API.
 class ARTrustedCalibrationProfileCache {
   ARTrustedCalibrationProfileCache(this.access);
 
   final ARCalibrationRuntimeAccess access;
-  final Map<String, ARCalibrationResolutionRequest Function()> _requestProviders = {};
+  final Map<String, ARCalibrationResolutionRequest Function()> _requestProviders =
+      {};
 
-  void remember(String cacheKey, ARCalibrationResolutionRequest Function() requestProvider) {
-    if (cacheKey.trim().isEmpty) throw ArgumentError.value(cacheKey, 'cacheKey');
+  void remember(
+    String cacheKey,
+    ARCalibrationResolutionRequest Function() requestProvider,
+  ) {
+    if (cacheKey.trim().isEmpty) {
+      throw ArgumentError.value(cacheKey, 'cacheKey');
+    }
     _requestProviders[cacheKey] = requestProvider;
   }
 
