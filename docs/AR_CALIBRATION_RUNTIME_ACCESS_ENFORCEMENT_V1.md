@@ -30,3 +30,8 @@ The package cannot revoke a calibration object already copied by a caller. Consu
 ## Validation boundaries
 
 Contract tests cover restore gating and fresh re-resolution on every cache read. Full profile fixtures should additionally validate Java/Dart S25 signature interoperability and all timestamp precision cases. Flutter tests, analyzer, formatter and backend-generated interoperability fixtures must pass before merge. Host integration must audit every calibration cache and consumer for bypasses; no production application audit is claimed by this package change.
+
+
+### Timestamp interoperability boundary
+
+S25 reviewer attestations use Java `Instant.toString()`. The Flutter model currently carries `DateTime` values with microsecond precision. The resolver parses the three signed timestamp fields and requires canonical Java formatting plus exact equality to the profile's UTC `DateTime`. Attestations containing non-zero sub-microsecond nanoseconds cannot be represented losslessly by `DateTime` and are rejected. The backend-generated interoperability fixture must cover zero, millisecond, microsecond and nanosecond timestamps; if production timestamps need non-zero nanoseconds, the profile model must preserve their original canonical strings rather than weakening this comparison.
