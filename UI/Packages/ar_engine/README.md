@@ -477,3 +477,25 @@ Use ARTrustedCalibrationProfileResolver for precision-sensitive calibration reso
 
 
 The resolver also decodes the exact S25 44-byte Ed25519 SubjectPublicKeyInfo DER form to its raw 32-byte key, with strict prefix validation; it does not accept arbitrary ASN.1 variants. Hosts remain responsible for authenticating the manifest and key lifecycle before this decoding step.
+
+
+## Atomic calibration root runtime (S26i)
+
+ARCalibrationTrustRuntimeSnapshot now persists the active and recovery root anchors, root generation, trust-manifest key set and complete revocation ledger under one revision. rotateRoot and recoverRoot verify S26h authorizations and publish the new root only after the host's full-snapshot compare-and-swap commit succeeds. A failed commit leaves all in-memory trust state unchanged.
+
+After rotation, the old manifest cannot authorize registry events or profile use. A higher-generation manifest signed by the new root must be verified and committed before trust resumes. Restore and all trust updates share the runtime serialization boundary; cross-process safety still depends on the host store's atomic CAS, authenticated serialization and anti-rollback guarantees. See [S26i atomic root runtime](../../../docs/AR_CALIBRATION_ROOT_ATOMIC_RUNTIME_V1.md).
+
+
+## Calibration runtime access enforcement (S26j)
+
+Precision-sensitive consumers should use `ARCalibrationRuntimeAccess.resolve` and retain the returned `ARTrustedCalibrationLease`. The lease is bound to the atomic trust revision and rechecks root/manifest, publisher/reviewer key lifecycle, profile validity and revocation before use. The trusted resolver reconstructs the S25 reviewer attestation from the exact selected profile and rejects mismatched signed payloads. `ARTrustedCalibrationProfileCache` stores request providers and performs a fresh trusted resolution on every read; it never returns a stale cached calibration object. The raw `ARCalibrationProfileRegistry.resolve` remains available only for compatibility and is deprecated as an untrusted low-level selector. See [S26j access enforcement](../../../docs/AR_CALIBRATION_RUNTIME_ACCESS_ENFORCEMENT_V1.md).
+
+
+A lease's `isCurrentAt` method is a fast trust-state check, not a replacement for checking the mutable S24 registry. Call `ARCalibrationRuntimeAccess.revalidate` with a fresh request immediately before applying the calibration; this reruns exact profile selection, signatures and revocation policy. The resolver also rejects non-UTC or materially skewed request clocks and rechecks profile validity against its current clock.
+
+
+## S25 Java/Dart signature interoperability (S26k)
+
+The shared S25 golden fixture is verified by both the Java camera backend and Dart ar_engine: publisher signatures cover raw SHA-256 digest bytes and reviewer signatures cover the exact UTF-8 17-field attestation. Dart validates exact SPKI extraction and rejects Java timestamp strings that cannot be represented without loss. The backend now rejects sub-microsecond timestamp values before signing. See docs/AR_CALIBRATION_S25_INTEROPERABILITY_V1.md.
+
+This does not finish host consumer migration. Use ARCalibrationRuntimeAccess, retain a revision-bound lease, and call revalidate with a fresh request immediately before applying calibration. Audit and remove direct low-level registry bypasses in the host app.

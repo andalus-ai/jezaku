@@ -133,3 +133,18 @@ The `ar_engine` package exports signed trust-manifest contracts, an immutable tr
 ### S26c calibration trust runtime persistence
 
 The engine exports `ARCalibrationTrustRuntime` and `ARCalibrationTrustRuntimeSnapshot` to coordinate S26b trust roots and the S26 revocation ledger. Host persistence uses an atomic revision compare-and-swap over the complete manifest/key set, event cursor and tombstones; memory is updated only after commit. Restore is required before trust updates and profile use. This is a host adapter contract, not secure storage, concrete cryptography, backend manifest distribution or automatic S24 cache interception. See [S26c runtime persistence](../../docs/AR_CALIBRATION_TRUST_RUNTIME_V1.md).
+
+
+### S26i atomic calibration root runtime
+
+The ar_engine trust runtime snapshot now includes active/recovery offline root anchors and root-transition generation alongside the complete manifest and revocation ledger. Root rotation and emergency recovery become active only after a full-snapshot CAS commit; post-transition profile trust fails closed until a higher-generation manifest signed by the replacement root is applied. Host secure storage, anti-rollback and cross-process CAS remain integration requirements. See [S26i atomic root runtime](../../docs/AR_CALIBRATION_ROOT_ATOMIC_RUNTIME_V1.md).
+
+
+### S26j calibration runtime access enforcement
+
+`ar_engine` adds a precision-sensitive access gateway and revision-bound calibration leases, exact S25 reviewer-attestation binding, and a cache facade that re-resolves on every read. Direct low-level registry resolution is deprecated for migration but remains callable; application hosts must audit and remove bypass paths. See [S26j access enforcement](../../docs/AR_CALIBRATION_RUNTIME_ACCESS_ENFORCEMENT_V1.md).
+
+
+### S26k Java/Dart calibration signature interoperability
+
+The ar_engine and Backend/camera test suites share an S25 golden fixture for exact publisher-digest and reviewer-attestation Ed25519 verification, including SPKI decoding and timestamp precision boundaries. Backend publication rejects nanosecond values that Dart cannot preserve. This is test interoperability, not production key provisioning or app-wide consumer migration. See docs/AR_CALIBRATION_S25_INTEROPERABILITY_V1.md.

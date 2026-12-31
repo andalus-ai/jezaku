@@ -433,3 +433,27 @@ S26f adds `ARCryptographyEd25519Verifier` using the Dart `cryptography` package 
 
 
 The S26e resolver includes strict extraction of raw Ed25519 key bytes from the exact S25 44-byte X.509 SubjectPublicKeyInfo DER encoding; unsupported DER layouts fail closed. Trust in the manifest/key still comes from S26b policy, not from this decoder.
+
+
+## S26i — Atomic root-transition runtime
+
+S26i extends the S26c durable runtime snapshot to include active and emergency-recovery root anchors, root-transition generation, trust-manifest state and the complete revocation ledger under one compare-and-swap revision. Root rotation and emergency recovery are verified through the S26h lifecycle and become active in memory only after the full snapshot commits. Updates are serialized within a runtime instance and still rely on host-store CAS across instances.
+
+After a root transition, the old manifest remains retained but is no longer trusted for the active root. Profile trust and revocation-page application fail closed until a higher-generation manifest signed by the new root is verified and committed. Restore permits a previously committed active-root change only with the original independently provisioned recovery anchor and nonzero transition generation. Production anti-rollback, authenticated secure persistence and cross-process transaction guarantees remain host responsibilities. See [S26i atomic root runtime](AR_CALIBRATION_ROOT_ATOMIC_RUNTIME_V1.md) and SEN-121..125.
+
+
+## S26j — Calibration runtime access enforcement
+
+S26j adds `ARCalibrationRuntimeAccess` as the supported precision-sensitive entry point over the S24 exact-identity registry, S26e signature/proof gate and S26i atomic trust runtime. It returns a short-lived lease bound to one trust revision, verifies the publisher/reviewer key policy and signatures, reconstructs and compares the exact S25 reviewer attestation from profile metadata, applies the digest-bound revocation gate, and rejects trust-state changes during asynchronous verification. `ARTrustedCalibrationProfileCache` stores request providers rather than resolved calibration values and re-runs verification on each read. The low-level registry resolver is deprecated but remains callable for compatibility; host consumers must migrate and audit all caches/bypass paths. See [S26j access enforcement](AR_CALIBRATION_RUNTIME_ACCESS_ENFORCEMENT_V1.md) and SEN-126..130.
+
+
+Lease consumers must call `ARCalibrationRuntimeAccess.revalidate` with a fresh request immediately before applying calibration. `lease.isCurrentAt` is a fast trust-state check and does not independently query the mutable in-memory S24 registry. The resolver bounds request/current-clock skew to five seconds and checks calibration validity against its current clock.
+
+
+## S26k — S25 Java/Dart signature interoperability
+
+S26k adds a shared golden fixture verified by the Java camera backend and Dart ar_engine. Both runtimes hash the exact UTF-8 profile payload and verify the publisher signature over raw SHA-256 digest bytes, then reconstruct and verify the exact 17-field reviewer attestation. The fixture exercises S25 SPKI extraction and whole-second, millisecond and microsecond canonical timestamp forms.
+
+Because Java Instant supports nanoseconds and Dart DateTime supports microseconds, backend publication now rejects calibratedAt, validUntil or reviewedAt values with non-zero sub-microsecond precision. Dart also rejects non-canonical or lossy Java timestamp strings rather than silently truncating them. See docs/AR_CALIBRATION_S25_INTEROPERABILITY_V1.md and SEN-131..135.
+
+The golden fixture uses test-only keys and is not a production trust root. S26k does not complete app-wide migration: precision-sensitive hosts must audit every consumer/cache, use ARCalibrationRuntimeAccess, retain revision-bound leases, and revalidate immediately before applying calibration. The raw low-level S24 resolver remains callable for compatibility.

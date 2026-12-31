@@ -36,6 +36,7 @@ export 'src/ar_calibration_revocation_ledger.dart';
 export 'src/ar_calibration_trust_roots.dart';
 export 'src/ar_calibration_trust_runtime.dart';
 export 'src/ar_trusted_calibration_profile_resolver.dart';
+export 'src/ar_calibration_runtime_access.dart';
 export 'src/ar_cryptography_ed25519_verifier.dart';
 export 'src/ar_device_orientation_estimator.dart';
 export 'src/ar_orientation_quality_assessment.dart';
@@ -135,4 +136,5 @@ export 'src/platform/ar_method_channel.dart';
 export 'src/exceptions/ar_exceptions.dart';
 
 export 'src/ar_cryptography_calibration_trust_manifest_verifier.dart';
-\nexport 'src/ar_calibration_root_anchor_lifecycle.dart';\n
+
+export 'src/ar_calibration_root_anchor_lifecycle.dart';

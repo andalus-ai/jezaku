@@ -46,6 +46,11 @@ public final class CalibrationSignatureVerifier {
                 reviewedAt, "APPROVED");
     }
 
+    /** True when an Instant can be represented exactly by Dart DateTime. */
+    public static boolean isMicrosecondAligned(java.time.Instant value) {
+        return value != null && value.getNano() % 1_000 == 0;
+    }
+
     public static byte[] sha256(String payload) {
         try {
             return MessageDigest.getInstance("SHA-256")

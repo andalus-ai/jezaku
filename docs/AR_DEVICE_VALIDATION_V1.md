@@ -502,3 +502,42 @@ A calibration profile must not be returned to precision-sensitive consumers unti
 ### SEN-120 — Ed25519 primitive known-answer validation
 
 Run RFC 8032 known-answer vectors for Ed25519 verification, plus modified-message, modified-signature and malformed-key/signature cases. The concrete verifier must accept raw 32-byte public keys and 64-byte signatures and return false on malformed inputs/provider exceptions. A separate backend-generated S25 Java-to-Dart fixture must prove byte-for-byte publisher digest and reviewer attestation interoperability before production release. Validate trust-manifest SPKI extraction independently.
+
+
+## 29. Atomic root transition runtime (S26i)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-121 | Atomic root rotation | Apply a valid dual-signature root transition while injecting a durable-store failure. | The active root, manifest and revocation ledger remain unchanged until the full snapshot commits. |
+| SEN-122 | Root recovery preservation | Apply recovery using the independent recovery root after manifest and revocation state have advanced. | The replacement root is persisted while manifest generation, revocation cursor and tombstones are preserved exactly. |
+| SEN-123 | Restart after root transition | Restart with a committed nonzero root generation and the original recovery anchor provisioned. | The authenticated snapshot restores the rotated active root; an altered recovery anchor or generation-zero substitution fails closed. |
+| SEN-124 | Manifest re-bootstrap after rotation | Rotate the root, then submit a higher-generation manifest signed for the old root and one signed for the new root. | The old-root manifest is rejected; only the new active-root manifest can restore trust use. |
+| SEN-125 | Cross-instance concurrency | Race manifest, revocation and root-transition commits from separate runtime instances using one durable store. | Store-level CAS permits at most one writer per revision; no losing candidate becomes visible in memory. |
+
+SEN-121..125 require crash-injection and cross-process host-storage tests, actual Ed25519 transition fixtures, secure-storage anti-rollback validation and restart testing. Provider-neutral contract tests do not establish those guarantees.
+
+
+## 30. Calibration runtime access enforcement (S26j)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-126 | Restore-before-resolution | Call the supported runtime access gateway before and after trust snapshot restore. | No calibration lease is returned before successful restore. |
+| SEN-127 | Reviewer attestation binding | Sign an otherwise valid but mismatched reviewer payload, changing profile ID/version, identity, geometry, digest, validation session or reviewer metadata. | The trusted resolver rejects the proof before returning a lease. |
+| SEN-128 | Trust-state race | Rotate root, update manifest or apply revocation while publisher/reviewer signature verification is awaiting. | No lease is returned if the trust snapshot revision changes during verification. |
+| SEN-129 | Cache revalidation | Re-read a remembered calibration request after key/profile revocation, root transition or manifest expiry. | Each read re-runs trust verification; no stale cached calibration object is returned. |
+| SEN-130 | Lease freshness | Change trust revision or advance time beyond manifest/key/profile/revocation freshness while holding a lease. | Lease validation returns false before calibration is applied. |
+
+SEN-126..130 require end-to-end S25 Java/Dart fixtures, cache-consumer audit, race tests and host integration tests. Provider-neutral contract tests do not establish application-wide bypass prevention.
+
+
+## 31. S25 Java/Dart signature interoperability (S26k)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-131 | Shared publisher signature | Load the S25 golden fixture in Java and Dart, hash the exact UTF-8 profile payload and verify the publisher signature over raw digest bytes. | Both runtimes compute the same lowercase SHA-256 digest and accept the same 64-byte Ed25519 signature. |
+| SEN-132 | Shared reviewer attestation | Reconstruct the exact 17-field reviewer attestation in Java and Dart and verify the fixture signature. | The canonical UTF-8 payloads are byte-identical and both runtimes accept the signature. |
+| SEN-133 | Signature tampering | Change one reviewer-attestation field without re-signing. | Both runtimes reject the modified payload. |
+| SEN-134 | Timestamp precision boundary | Publish whole-second, millisecond, microsecond and non-zero sub-microsecond timestamps. | The first three are represented exactly by Dart; non-zero sub-microsecond precision is rejected by the backend before signing. |
+| SEN-135 | SPKI extraction | Load the S25 X.509 SubjectPublicKeyInfo fixture in Dart and verify signatures with the extracted raw key. | Only the exact 44-byte Ed25519 SPKI form is accepted; extracted key length is 32 bytes. |
+
+SEN-131..135 use test-only golden keys and do not establish production key custody, secure manifest provisioning, consumer migration or physical calibration accuracy. Application-wide bypass and cache audits remain release gates.
