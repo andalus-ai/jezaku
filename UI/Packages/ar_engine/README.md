@@ -477,3 +477,10 @@ Use ARTrustedCalibrationProfileResolver for precision-sensitive calibration reso
 
 
 The resolver also decodes the exact S25 44-byte Ed25519 SubjectPublicKeyInfo DER form to its raw 32-byte key, with strict prefix validation; it does not accept arbitrary ASN.1 variants. Hosts remain responsible for authenticating the manifest and key lifecycle before this decoding step.
+
+
+## Atomic calibration root runtime (S26i)
+
+ARCalibrationTrustRuntimeSnapshot now persists the active and recovery root anchors, root generation, trust-manifest key set and complete revocation ledger under one revision. rotateRoot and recoverRoot verify S26h authorizations and publish the new root only after the host's full-snapshot compare-and-swap commit succeeds. A failed commit leaves all in-memory trust state unchanged.
+
+After rotation, the old manifest cannot authorize registry events or profile use. A higher-generation manifest signed by the new root must be verified and committed before trust resumes. Restore and all trust updates share the runtime serialization boundary; cross-process safety still depends on the host store's atomic CAS, authenticated serialization and anti-rollback guarantees. See [S26i atomic root runtime](../../../docs/AR_CALIBRATION_ROOT_ATOMIC_RUNTIME_V1.md).
