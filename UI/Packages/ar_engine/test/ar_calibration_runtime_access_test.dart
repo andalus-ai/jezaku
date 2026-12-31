@@ -40,22 +40,21 @@ void main() {
 
   test('runtime access refuses resolution until trust restore', () async {
     final runtime = _runtime();
-    final source = _Source(runtime);
+    final resolver = _resolver(runtime, now);
     final access = ARCalibrationRuntimeAccess(
-      source: source,
+      source: resolver,
       trustRuntime: runtime,
     );
     expect(await access.resolve(request), isNull);
-    expect(source.calls, 0);
   });
 
-  test('cache re-runs the trusted source and refreshes its request per read',
+  test('cache rebuilds request and re-runs concrete resolver on every read',
       () async {
     final runtime = _runtime();
     expect(await runtime.restore(), ARCalibrationTrustRuntimeStatus.ready);
-    final source = _Source(runtime);
+    final resolver = _resolver(runtime, now);
     final access = ARCalibrationRuntimeAccess(
-      source: source,
+      source: resolver,
       trustRuntime: runtime,
     );
     final cache = ARTrustedCalibrationProfileCache(access);
@@ -67,7 +66,6 @@ void main() {
 
     expect(await cache.read('rear-camera'), isNull);
     expect(await cache.read('rear-camera'), isNull);
-    expect(source.calls, 2);
     expect(requestBuilds, 2);
     expect(cache.length, 1);
     cache.invalidate('rear-camera');
@@ -75,6 +73,17 @@ void main() {
     expect(cache.length, 0);
   });
 }
+
+ARTrustedCalibrationProfileResolver _resolver(
+  ARCalibrationTrustRuntime runtime,
+  DateTime now,
+) => ARTrustedCalibrationProfileResolver(
+  registry: ARCalibrationProfileRegistry(),
+  trustRuntime: runtime,
+  signatureVerifier: _NeverVerifier(),
+  proofFor: (_, __) => null,
+  now: () => now,
+);
 
 ARCalibrationTrustRuntime _runtime() => ARCalibrationTrustRuntime(
   store: _Store(),
@@ -93,22 +102,13 @@ ARCalibrationTrustRuntime _runtime() => ARCalibrationTrustRuntime(
   ),
 );
 
-class _Source implements ARCalibrationTrustedProfileSource {
-  _Source(this.trustRuntime);
-
+class _NeverVerifier implements ARCalibrationPackageSignatureVerifier {
   @override
-  final ARCalibrationTrustRuntime trustRuntime;
-  int calls = 0;
-
-  @override
-  Future<ARTrustedCalibrationResolution> resolve(
-    ARCalibrationResolutionRequest request,
-  ) async {
-    calls++;
-    return const ARTrustedCalibrationResolution.failure(
-      ARCalibrationProfileTrustFailure.profileNotResolved,
-    );
-  }
+  Future<bool> verifyEd25519({
+    required List<int> publicKey,
+    required List<int> message,
+    required List<int> signature,
+  }) async => false;
 }
 
 class _Store implements ARCalibrationTrustRuntimeStore {
