@@ -55,7 +55,7 @@ class ARTrustedCalibrationResolution {
     this.reviewerSignedAt,
   });
 
-  const ARTrustedCalibrationResolution.success(
+  const ARTrustedCalibrationResolution._success(
     ARResolvedCalibrationProfile value, {
     required int trustRevision,
     required String publisherKeyId,
@@ -82,7 +82,7 @@ class ARTrustedCalibrationResolution {
   final String? publisherKeyId;
   final DateTime? publisherSignedAt;
   final String? reviewerKeyId;
-  final DateTime? reviewerSignedAt;
+  final DateTime? reviewerSignedAt;\n  final ARCalibrationResolutionRequest? request;
   bool get isTrusted =>
       profile != null && failure == ARCalibrationProfileTrustFailure.none;
 }
@@ -260,7 +260,7 @@ class ARTrustedCalibrationProfileResolver
       );
     }
 
-    return ARTrustedCalibrationResolution.success(
+    return ARTrustedCalibrationResolution._success(
       profile,
       trustRevision: trustSnapshot.revision,
       publisherKeyId: proof.publisherKeyId,
