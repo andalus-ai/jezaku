@@ -430,3 +430,6 @@ S26e adds ARTrustedCalibrationProfileResolver, a fail-closed decorator over the 
 ## S26f — Concrete Ed25519 calibration proof verification
 
 S26f adds `ARCryptographyEd25519Verifier` using the Dart `cryptography` package and changes the S26e profile trust resolver to asynchronous verification. Publisher proofs are checked over raw SHA-256 digest bytes and reviewer proofs over exact UTF-8 S25 attestation bytes. RFC 8032 known-answer, tampering and malformed-input tests cover the primitive. Hosts must extract raw Ed25519 public-key bytes from authenticated S25 X.509 SubjectPublicKeyInfo trust keys. The S26b offline-root manifest verifier remains host-supplied; S26f does not close that separate trust-root boundary. See [S26f verification contract](AR_CALIBRATION_ED25519_VERIFICATION_V1.md).
+
+
+The S26e resolver includes strict extraction of raw Ed25519 key bytes from the exact S25 44-byte X.509 SubjectPublicKeyInfo DER encoding; unsupported DER layouts fail closed. Trust in the manifest/key still comes from S26b policy, not from this decoder.
