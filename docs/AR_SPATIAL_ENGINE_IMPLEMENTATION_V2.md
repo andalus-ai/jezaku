@@ -420,3 +420,16 @@ S26b adds a signed trust-manifest contract with generation and time anti-rollbac
 ## S26d — Calibration trust-manifest distribution
 
 The camera backend now exposes an append-only registry for S26b canonical trust manifests. A dedicated publisher service scope controls writes; existing calibration registry read scope controls exact-generation and latest reads. The service validates envelope/header consistency, key-row shape/order, bounded payload size and strictly increasing generations under a PostgreSQL advisory lock. It stores the exact canonical payload and detached signature. The offline root remains external: clients must verify the signature against their independently pinned root before applying the manifest. This endpoint does not rotate roots, provide client secure storage or automatically gate S24 profile caches. See [S26d registry specification](AR_CALIBRATION_TRUST_MANIFEST_REGISTRY_V1.md).
+
+
+## S26e — Runtime calibration profile trust gate
+
+S26e adds ARTrustedCalibrationProfileResolver, a fail-closed decorator over the S24 registry. It verifies publisher signatures over raw SHA-256 digest bytes and reviewer signatures over the exact UTF-8 S25 attestation payload, checks distinct publisher/reviewer key purposes and S26b key lifecycle policy, then checks S26c revocation state. Hosts must ensure all precision-sensitive callers use this decorator; direct registry calls bypass trust enforcement. The Ed25519 primitive remains injected and must be backed by a vetted implementation with Java/Dart interoperability vectors. See docs/AR_CALIBRATION_PROFILE_RUNTIME_TRUST_GATE_V1.md.
+
+
+## S26f — Concrete Ed25519 calibration proof verification
+
+S26f adds `ARCryptographyEd25519Verifier` using the Dart `cryptography` package and changes the S26e profile trust resolver to asynchronous verification. Publisher proofs are checked over raw SHA-256 digest bytes and reviewer proofs over exact UTF-8 S25 attestation bytes. RFC 8032 known-answer, tampering and malformed-input tests cover the primitive. Hosts must extract raw Ed25519 public-key bytes from authenticated S25 X.509 SubjectPublicKeyInfo trust keys. The S26b offline-root manifest verifier remains host-supplied; S26f does not close that separate trust-root boundary. See [S26f verification contract](AR_CALIBRATION_ED25519_VERIFICATION_V1.md).
+
+
+The S26e resolver includes strict extraction of raw Ed25519 key bytes from the exact S25 44-byte X.509 SubjectPublicKeyInfo DER encoding; unsupported DER layouts fail closed. Trust in the manifest/key still comes from S26b policy, not from this decoder.
