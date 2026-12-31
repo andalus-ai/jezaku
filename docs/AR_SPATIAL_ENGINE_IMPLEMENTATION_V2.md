@@ -433,3 +433,10 @@ S26f adds `ARCryptographyEd25519Verifier` using the Dart `cryptography` package 
 
 
 The S26e resolver includes strict extraction of raw Ed25519 key bytes from the exact S25 44-byte X.509 SubjectPublicKeyInfo DER encoding; unsupported DER layouts fail closed. Trust in the manifest/key still comes from S26b policy, not from this decoder.
+
+
+## S26i — Atomic root-transition runtime
+
+S26i extends the S26c durable runtime snapshot to include active and emergency-recovery root anchors, root-transition generation, trust-manifest state and the complete revocation ledger under one compare-and-swap revision. Root rotation and emergency recovery are verified through the S26h lifecycle and become active in memory only after the full snapshot commits. Updates are serialized within a runtime instance and still rely on host-store CAS across instances.
+
+After a root transition, the old manifest remains retained but is no longer trusted for the active root. Profile trust and revocation-page application fail closed until a higher-generation manifest signed by the new root is verified and committed. Restore permits a previously committed active-root change only with the original independently provisioned recovery anchor and nonzero transition generation. Production anti-rollback, authenticated secure persistence and cross-process transaction guarantees remain host responsibilities. See [S26i atomic root runtime](AR_CALIBRATION_ROOT_ATOMIC_RUNTIME_V1.md) and SEN-121..125.
