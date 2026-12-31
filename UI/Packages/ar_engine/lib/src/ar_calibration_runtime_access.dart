@@ -79,7 +79,7 @@ class ARCalibrationRuntimeAccess {
     this.maximumRevocationOfflineAge = const Duration(hours: 24),
   });
 
-  final ARCalibrationTrustedProfileSource source;
+  final ARTrustedCalibrationProfileResolver source;
   final ARCalibrationTrustRuntime trustRuntime;
   final Duration maximumManifestAge;
   final Duration maximumRevocationOfflineAge;
