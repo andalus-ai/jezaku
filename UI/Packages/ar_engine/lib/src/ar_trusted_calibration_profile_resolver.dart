@@ -64,7 +64,7 @@ abstract interface class ARCalibrationTrustedProfileSource {\n  Future<ARTrusted
     if (!await signatureVerifier.verifyEd25519(publicKey: publisherBytes, message: digest, signature: publisherSignature)) return const ARTrustedCalibrationResolution.failure(ARCalibrationProfileTrustFailure.publisherSignatureInvalid);
     if (!signatureVerifier.verifyEd25519(publicKey: reviewerBytes, message: utf8.encode(proof.reviewerAttestationPayload), signature: reviewerSignature)) return const ARTrustedCalibrationResolution.failure(ARCalibrationProfileTrustFailure.reviewerSignatureInvalid);
     if (trustRuntime.evaluateProfile(profileId: profile.profileId, version: profile.version, evidenceDigest: profile.evidenceDigest, now: instant, maximumOfflineAge: maximumRevocationOfflineAge) != ARCalibrationTrustDecision.trusted) return const ARTrustedCalibrationResolution.failure(ARCalibrationProfileTrustFailure.revocationRejected);
-    if (trustRuntime.snapshot.revision != trustSnapshot.revision) return const ARTrustedCalibrationResolution.failure(ARCalibrationProfileTrustFailure.trustStateChanged);\n    return ARTrustedCalibrationResolution.success(profile, trustRevision: trustSnapshot.revision);
+    if (trustRuntime.snapshot.revision != trustSnapshot.revision) return const ARTrustedCalibrationResolution.failure(ARCalibrationProfileTrustFailure.trustStateChanged);\n    return ARTrustedCalibrationResolution.success(profile, trustRevision: trustSnapshot.revision, publisherKeyId: proof.publisherKeyId, publisherSignedAt: proof.publisherSignedAt, reviewerKeyId: proof.reviewerKeyId, reviewerSignedAt: profile.review.reviewedAt!);
   }
 
 
