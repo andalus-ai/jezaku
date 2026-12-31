@@ -361,8 +361,10 @@ public class CalibrationProfileService {
         require(request.publisherSignature(), "publisherSignature", 1024);
         require(request.profilePayload(), "profilePayload", 1_000_000);
         if (!request.evidenceDigest().matches("(?i)[a-f0-9]{64}")
-                || request.calibratedAt() == null || request.validUntil() == null
-                || request.reviewedAt() == null || !request.validUntil().isAfter(request.calibratedAt())
+                || !CalibrationSignatureVerifier.isMicrosecondAligned(request.calibratedAt())
+                || !CalibrationSignatureVerifier.isMicrosecondAligned(request.validUntil())
+                || !CalibrationSignatureVerifier.isMicrosecondAligned(request.reviewedAt())
+                || !request.validUntil().isAfter(request.calibratedAt())
                 || request.reviewedAt().isBefore(request.calibratedAt())
                 || request.reviewedAt().isAfter(Instant.now().plusSeconds(300))
                 || request.calibratedAt().isAfter(Instant.now())
