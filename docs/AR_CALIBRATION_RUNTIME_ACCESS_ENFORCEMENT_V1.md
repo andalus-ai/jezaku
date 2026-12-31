@@ -40,3 +40,6 @@ S25 reviewer attestations use Java `Instant.toString()`. The Flutter model curre
 ### Lease use and request clocks
 
 `isCurrentAt` is a fast trust-state check; it does not independently query the mutable in-memory S24 registry. Before applying a lease, consumers should call `ARCalibrationRuntimeAccess.revalidate` with a freshly built request. That reruns exact profile selection, proof verification and revocation checks. The resolver also requires a UTC request time within five seconds of its injected current UTC clock and rechecks profile validity/calibration age against that current clock.
+
+
+The resolver contract test now includes a valid signed-profile fixture and a negative case where the reviewer signature is accepted by the test primitive but the attestation names a different profile. The binding layer must reject that payload before accepting the signature.
