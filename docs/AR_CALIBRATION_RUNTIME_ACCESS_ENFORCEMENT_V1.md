@@ -35,3 +35,8 @@ Contract tests cover restore gating and fresh re-resolution on every cache read.
 ### Timestamp interoperability boundary
 
 S25 reviewer attestations use Java `Instant.toString()`. The Flutter model currently carries `DateTime` values with microsecond precision. The resolver parses the three signed timestamp fields and requires canonical Java formatting plus exact equality to the profile's UTC `DateTime`. Attestations containing non-zero sub-microsecond nanoseconds cannot be represented losslessly by `DateTime` and are rejected. The backend-generated interoperability fixture must cover zero, millisecond, microsecond and nanosecond timestamps; if production timestamps need non-zero nanoseconds, the profile model must preserve their original canonical strings rather than weakening this comparison.
+
+
+### Lease use and request clocks
+
+`isCurrentAt` is a fast trust-state check; it does not independently query the mutable in-memory S24 registry. Before applying a lease, consumers should call `ARCalibrationRuntimeAccess.revalidate` with a freshly built request. That reruns exact profile selection, proof verification and revocation checks. The resolver also requires a UTC request time within five seconds of its injected current UTC clock and rechecks profile validity/calibration age against that current clock.
