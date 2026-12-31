@@ -138,3 +138,8 @@ The engine exports `ARCalibrationTrustRuntime` and `ARCalibrationTrustRuntimeSna
 ### S26i atomic calibration root runtime
 
 The ar_engine trust runtime snapshot now includes active/recovery offline root anchors and root-transition generation alongside the complete manifest and revocation ledger. Root rotation and emergency recovery become active only after a full-snapshot CAS commit; post-transition profile trust fails closed until a higher-generation manifest signed by the replacement root is applied. Host secure storage, anti-rollback and cross-process CAS remain integration requirements. See [S26i atomic root runtime](../../docs/AR_CALIBRATION_ROOT_ATOMIC_RUNTIME_V1.md).
+
+
+### S26j calibration runtime access enforcement
+
+`ar_engine` adds a precision-sensitive access gateway and revision-bound calibration leases, exact S25 reviewer-attestation binding, and a cache facade that re-resolves on every read. Direct low-level registry resolution is deprecated for migration but remains callable; application hosts must audit and remove bypass paths. See [S26j access enforcement](../../docs/AR_CALIBRATION_RUNTIME_ACCESS_ENFORCEMENT_V1.md).
