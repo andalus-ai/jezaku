@@ -78,14 +78,36 @@ void main() {
     );
   });
 
-  test('Java Instant timestamp precision is representable at microseconds', () {
-    DateTime parse(String value) => DateTime.parse(value);
-    expect(parse('2026-12-01T00:00:00Z').microsecond, 0);
-    expect(parse('2027-06-01T00:00:00.123Z').millisecond, 123);
-    expect(parse('2026-12-01T00:05:00.123456Z').microsecond, 456);
-    // A non-zero seventh-to-ninth fractional digit cannot be represented by
-    // Dart DateTime and must not be silently rounded by the trusted resolver.
-    final parsed = parse('2026-12-01T00:05:00.123456789Z');
-    expect(parsed.toIso8601String(), '2026-12-01T00:05:00.123456Z');
+  test('Java Instant precision is accepted only when Dart preserves it exactly', () {
+    expect(
+      ARTrustedCalibrationProfileResolver.isJavaInstantExactlyRepresentable(
+        '2026-12-01T00:00:00Z',
+      ),
+      isTrue,
+    );
+    expect(
+      ARTrustedCalibrationProfileResolver.isJavaInstantExactlyRepresentable(
+        '2027-06-01T00:00:00.123Z',
+      ),
+      isTrue,
+    );
+    expect(
+      ARTrustedCalibrationProfileResolver.isJavaInstantExactlyRepresentable(
+        '2026-12-01T00:05:00.123456Z',
+      ),
+      isTrue,
+    );
+    expect(
+      ARTrustedCalibrationProfileResolver.isJavaInstantExactlyRepresentable(
+        '2026-12-01T00:05:00.123456000Z',
+      ),
+      isFalse,
+    );
+    expect(
+      ARTrustedCalibrationProfileResolver.isJavaInstantExactlyRepresentable(
+        '2026-12-01T00:05:00.123456789Z',
+      ),
+      isFalse,
+    );
   });
 }
