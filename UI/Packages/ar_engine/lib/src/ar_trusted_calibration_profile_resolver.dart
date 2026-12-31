@@ -140,7 +140,7 @@ final class ARTrustedCalibrationProfileResolver {
         ARCalibrationProfileTrustFailure.malformedProof,
       );
     }
-    final resolved = registry.resolve(request);
+    // The trusted decorator adds the proof/runtime checks omitted by the raw selector.\n    // ignore: deprecated_member_use\n    final resolved = registry.resolve(request);
     final profile = resolved.profile;
     if (profile == null) {
       return const ARTrustedCalibrationResolution.failure(
