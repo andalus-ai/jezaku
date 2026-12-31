@@ -1,4 +1,6 @@
-import 'ar_cryptography_calibration_trust_manifest_verifier.dart';
+import 'dart:convert';
+
+import 'ar_cryptography_ed25519_verifier.dart';
 
 /// Immutable offline root anchor. Its key material must be provisioned and
 /// persisted by the host outside remotely delivered trust manifests.
@@ -21,6 +23,49 @@ class ARCalibrationRootAnchor {
       !publicKeyBase64.contains('|') &&
       !publicKeyBase64.contains('\n') &&
       !publicKeyBase64.contains('\r');
+}
+
+/// Verifies signatures against the public key bytes belonging to each exact
+/// root anchor. A single verifier instance can therefore validate old, new
+/// and recovery roots without conflating their identities.
+abstract interface class ARCalibrationRootSignatureVerifier {
+  Future<bool> verify({
+    required ARCalibrationRootAnchor root,
+    required String canonicalPayload,
+    required String signature,
+  });
+}
+
+class ARCryptographyCalibrationRootSignatureVerifier
+    implements ARCalibrationRootSignatureVerifier {
+  ARCryptographyCalibrationRootSignatureVerifier({
+    ARCryptographyEd25519Verifier? verifier,
+  }) : verifier = verifier ?? ARCryptographyEd25519Verifier();
+
+  final ARCryptographyEd25519Verifier verifier;
+
+  @override
+  Future<bool> verify({
+    required ARCalibrationRootAnchor root,
+    required String canonicalPayload,
+    required String signature,
+  }) async {
+    final publicKey = ARCryptographyEd25519Verifier.decodeRawPublicKey(
+      root.publicKeyBase64,
+    );
+    if (!root.isStructurallyValid || publicKey == null) return false;
+    try {
+      final signatureBytes = base64.decode(signature);
+      if (signatureBytes.length != 64) return false;
+      return verifier.verifyEd25519(
+        publicKey: publicKey,
+        message: utf8.encode(canonicalPayload),
+        signature: signatureBytes,
+      );
+    } on FormatException {
+      return false;
+    }
+  }
 }
 
 /// Root rotation requires signatures from both the currently pinned root and
@@ -160,7 +205,7 @@ class ARCalibrationRootAnchorStore {
   Future<ARCalibrationRootTransitionResult> rotate({
     required ARCalibrationRootRotationAuthorization authorization,
     required DateTime now,
-    required ARAsyncCalibrationTrustManifestVerifier verifier,
+    required ARCalibrationRootSignatureVerifier verifier,
   }) async {
     if (!authorization.isStructurallyValid ||
         !activeRoot.isStructurallyValid ||
@@ -190,7 +235,7 @@ class ARCalibrationRootAnchorStore {
     }
     final payload = authorization.canonicalPayload;
     if (!await verifier.verify(
-      pinnedRootKeyId: activeRoot.keyId,
+      root: activeRoot,
       canonicalPayload: payload,
       signature: authorization.currentRootSignature,
     )) {
@@ -215,7 +260,7 @@ class ARCalibrationRootAnchorStore {
   Future<ARCalibrationRootTransitionResult> recover({
     required ARCalibrationRootRecoveryAuthorization authorization,
     required DateTime now,
-    required ARAsyncCalibrationTrustManifestVerifier verifier,
+    required ARCalibrationRootSignatureVerifier verifier,
   }) async {
     if (!authorization.isStructurallyValid ||
         !activeRoot.isStructurallyValid ||
@@ -246,7 +291,7 @@ class ARCalibrationRootAnchorStore {
     }
     final payload = authorization.canonicalPayload;
     if (!await verifier.verify(
-      pinnedRootKeyId: recoveryRoot.keyId,
+      root: recoveryRoot,
       canonicalPayload: payload,
       signature: authorization.recoveryRootSignature,
     )) {
@@ -274,7 +319,7 @@ class ARCalibrationRootAnchorStore {
     String signature,
     ARAsyncCalibrationTrustManifestVerifier verifier,
   ) => verifier.verify(
-    pinnedRootKeyId: next.keyId,
+    root: next,
     canonicalPayload: payload,
     signature: signature,
   );
