@@ -2,91 +2,144 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:ar_engine/ar_engine.dart';
 
 void main() {
-  final issued = DateTime.utc(2026, 12, 1);
   final now = DateTime.utc(2026, 12, 2);
-
+  final issued = DateTime.utc(2026, 12, 1);
+  ARCalibrationRootAnchor root(String id) =>
+      ARCalibrationRootAnchor(keyId: id, publicKeyBase64: 'cHVi');
+  ARCalibrationRootAnchorStore anchors() => ARCalibrationRootAnchorStore(
+    activeRoot: root('offline-root'), recoveryRoot: root('recovery-root'));
   ARCalibrationTrustRootStore roots({int generation = 0}) =>
-      ARCalibrationTrustRootStore(pinnedRootKeyId: 'offline-root',
-        generation: generation);
+      ARCalibrationTrustRootStore(pinnedRootKeyId: 'offline-root', generation: generation);
 
-  test('requires restore before applying runtime trust updates', () async {
-    final runtime = ARCalibrationTrustRuntime(
-      store: _Store(), initialTrustRoots: roots());
-    expect(await runtime.applyManifest(_manifest(issued), synchronizedAt: now,
-      verifier: _ManifestVerifier()), ARCalibrationTrustRuntimeStatus.notRestored);
+  test('requires restore before root transitions', () async {
+    final runtime = _runtime(_Store(), anchors(), roots());
+    expect(await runtime.rotateRoot(authorization: _rotation(now), now: now,
+      verifier: _RootVerifier()), ARCalibrationTrustRuntimeStatus.notRestored);
   });
 
-  test('persists manifest generation before publishing it in memory', () async {
+  test('root rotation persists before becoming active and fails closed pending manifest', () async {
     final store = _Store();
-    final runtime = ARCalibrationTrustRuntime(store: store, initialTrustRoots: roots());
-    expect(await runtime.restore(), ARCalibrationTrustRuntimeStatus.ready);
+    final runtime = _runtime(store, anchors(), roots());
+    await runtime.restore();
     store.failNextCommit = true;
-    expect(await runtime.applyManifest(_manifest(issued), synchronizedAt: now,
-      verifier: _ManifestVerifier()), ARCalibrationTrustRuntimeStatus.persistenceFailure);
-    expect(runtime.snapshot.trustRoots.generation, 0);
+    expect(await runtime.rotateRoot(authorization: _rotation(now), now: now,
+      verifier: _RootVerifier()), ARCalibrationTrustRuntimeStatus.persistenceFailure);
+    expect(runtime.snapshot.rootAnchors.activeRoot.keyId, 'offline-root');
     expect(store.value, isNull);
-    expect(await runtime.applyManifest(_manifest(issued), synchronizedAt: now,
-      verifier: _ManifestVerifier()), ARCalibrationTrustRuntimeStatus.ready);
-    expect(runtime.snapshot.trustRoots.generation, 1);
-    expect(store.value!.trustRoots.generation, 1);
+    expect(await runtime.rotateRoot(authorization: _rotation(now), now: now,
+      verifier: _RootVerifier()), ARCalibrationTrustRuntimeStatus.ready);
+    expect(runtime.snapshot.rootAnchors.activeRoot.keyId, 'next-root');
+    expect(store.value!.rootAnchors.activeRoot.keyId, 'next-root');
+    expect(runtime.evaluateProfile(profileId: 'p', version: 1,
+      evidenceDigest: List.filled(64, 'a').join(), now: now,
+      maximumOfflineAge: const Duration(days: 1)),
+      ARCalibrationTrustDecision.synchronizationStale);
   });
 
-  test('restores manifest and revocation ledger as one snapshot', () async {
-    final original = ARCalibrationTrustRuntimeSnapshot(
-      revision: 4,
-      trustRoots: roots(generation: 3),
-      revocationLedger: ARCalibrationRevocationLedger(
-        cursor: 12, lastSynchronizedAt: now),
-    );
-    final store = _Store()..value = original;
-    final runtime = ARCalibrationTrustRuntime(store: store, initialTrustRoots: roots());
-    expect(await runtime.restore(), ARCalibrationTrustRuntimeStatus.ready);
-    expect(runtime.snapshot.revision, 4);
-    expect(runtime.snapshot.trustRoots.generation, 3);
-    expect(runtime.snapshot.revocationLedger.cursor, 12);
-  });
-
-  test('CAS conflict leaves in-memory cursor and tombstones unchanged', () async {
+  test('CAS conflict leaves root and other state unchanged', () async {
     final store = _Store();
-    final runtime = ARCalibrationTrustRuntime(store: store, initialTrustRoots: roots());
+    final runtime = _runtime(store, anchors(), roots());
     await runtime.restore();
     store.rejectNextCommit = true;
-    final result = await runtime.applyRevocationPage(
-      ARCalibrationRegistrySyncPage(nextCursor: 0, highWatermark: 0,
-        hasMore: false, events: const []),
-      synchronizedAt: now, verifier: _EventVerifier());
-    expect(result, ARCalibrationTrustRuntimeStatus.concurrentUpdate);
+    expect(await runtime.rotateRoot(authorization: _rotation(now), now: now,
+      verifier: _RootVerifier()), ARCalibrationTrustRuntimeStatus.concurrentUpdate);
     expect(runtime.snapshot.revision, 0);
+    expect(runtime.snapshot.rootAnchors.activeRoot.keyId, 'offline-root');
     expect(runtime.snapshot.revocationLedger.cursor, 0);
   });
 
-  test('runtime profile gate rejects missing or stale revocation sync', () async {
-    final runtime = ARCalibrationTrustRuntime(store: _Store(), initialTrustRoots: roots());
-    await runtime.restore();
-    expect(runtime.evaluateProfile(profileId: 'rear', version: 1,
+  test('recovery preserves manifest generation and revocation cursor', () async {
+    final original = ARCalibrationTrustRuntimeSnapshot(revision: 5,
+      rootAnchors: anchors(), trustRoots: roots(generation: 4),
+      revocationLedger: ARCalibrationRevocationLedger(cursor: 17, lastSynchronizedAt: now));
+    final store = _Store()..value = original;
+    final runtime = _runtime(store, anchors(), roots());
+    expect(await runtime.restore(), ARCalibrationTrustRuntimeStatus.ready);
+    final auth = ARCalibrationRootRecoveryAuthorization(
+      generation: 2, compromisedRootKeyId: 'offline-root',
+      recoveryRootKeyId: 'recovery-root', nextRoot: root('recovered-root'),
+      activationAt: now.subtract(const Duration(minutes: 1)),
+      expiresAt: now.add(const Duration(days: 1)), reason: 'Emergency recovery',
+      recoveryRootSignature: 'recovery-root:payload',
+      nextRootSignature: 'recovered-root:payload');
+    expect(await runtime.recoverRoot(authorization: auth, now: now,
+      verifier: _RootVerifier()), ARCalibrationTrustRuntimeStatus.ready);
+    expect(runtime.snapshot.rootAnchors.activeRoot.keyId, 'recovered-root');
+    expect(runtime.snapshot.trustRoots.generation, 4);
+    expect(runtime.snapshot.revocationLedger.cursor, 17);
+    expect(store.value!.revocationLedger.cursor, 17);
+  });
+
+  test('restore rejects recovery-anchor substitution', () async {
+    final bad = ARCalibrationTrustRuntimeSnapshot(revision: 1,
+      rootAnchors: ARCalibrationRootAnchorStore(
+        activeRoot: root('offline-root'), recoveryRoot: root('attacker-recovery')),
+      trustRoots: roots(), revocationLedger: ARCalibrationRevocationLedger());
+    final runtime = _runtime(_Store()..value = bad, anchors(), roots());
+    expect(await runtime.restore(), ARCalibrationTrustRuntimeStatus.persistenceFailure);
+    expect(runtime.isRestored, isFalse);
+  });
+
+  test('committed root rotation restores with original recovery anchor', () async {
+    final persisted = ARCalibrationTrustRuntimeSnapshot(revision: 2,
+      rootAnchors: ARCalibrationRootAnchorStore(activeRoot: root('next-root'),
+        recoveryRoot: root('recovery-root'), generation: 1),
+      trustRoots: roots(), revocationLedger: ARCalibrationRevocationLedger(cursor: 9));
+    final runtime = _runtime(_Store()..value = persisted, anchors(), roots());
+    expect(await runtime.restore(), ARCalibrationTrustRuntimeStatus.ready);
+    expect(runtime.snapshot.rootAnchors.activeRoot.keyId, 'next-root');
+    expect(runtime.snapshot.revocationLedger.cursor, 9);
+    expect(runtime.evaluateProfile(profileId: 'p', version: 1,
       evidenceDigest: List.filled(64, 'a').join(), now: now,
-      maximumOfflineAge: const Duration(hours: 1)),
+      maximumOfflineAge: const Duration(days: 1)),
       ARCalibrationTrustDecision.synchronizationStale);
+  });
+
+  test('new active root must sign the replacement manifest', () async {
+    final runtime = _runtime(_Store(), anchors(), roots());
+    await runtime.restore();
+    await runtime.rotateRoot(authorization: _rotation(now), now: now,
+      verifier: _RootVerifier());
+    final manifest = ARCalibrationTrustManifest(generation: 1,
+      issuedAt: issued, expiresAt: issued.add(const Duration(days: 10)),
+      rootKeyId: 'next-root', signature: 'signature', keys: [
+        ARCalibrationSigningKey(keyId: 'publisher', publicKeyBase64: 'cHVi',
+          purpose: ARCalibrationSigningKeyPurpose.publisher,
+          status: ARCalibrationSigningKeyStatus.active, validFrom: issued,
+          validUntil: issued.add(const Duration(days: 9)))]);
+    expect(await runtime.applyManifest(manifest, synchronizedAt: now,
+      verifier: _ManifestVerifier('next-root')), ARCalibrationTrustRuntimeStatus.ready);
+    expect(runtime.snapshot.trustRoots.pinnedRootKeyId, 'next-root');
+    expect(runtime.snapshot.trustRoots.generation, 1);
   });
 }
 
-ARCalibrationTrustManifest _manifest(DateTime issued) => ARCalibrationTrustManifest(
-  generation: 1, issuedAt: issued, expiresAt: issued.add(const Duration(days: 10)),
-  rootKeyId: 'offline-root', signature: 'signature',
-  keys: [ARCalibrationSigningKey(keyId: 'publisher', publicKeyBase64: 'cHVi',
-    purpose: ARCalibrationSigningKeyPurpose.publisher,
-    status: ARCalibrationSigningKeyStatus.active, validFrom: issued,
-    validUntil: issued.add(const Duration(days: 9)))],
-);
+ARCalibrationRootRotationAuthorization _rotation(DateTime now) =>
+  ARCalibrationRootRotationAuthorization(generation: 1,
+    currentRootKeyId: 'offline-root',
+    nextRoot: ARCalibrationRootAnchor(keyId: 'next-root', publicKeyBase64: 'cHVi'),
+    activationAt: now.subtract(const Duration(minutes: 1)),
+    expiresAt: now.add(const Duration(days: 1)),
+    currentRootSignature: 'offline-root:payload',
+    nextRootSignature: 'next-root:payload');
 
+ARCalibrationTrustRuntime _runtime(_Store store,
+  ARCalibrationRootAnchorStore anchors, ARCalibrationTrustRootStore roots) =>
+  ARCalibrationTrustRuntime(store: store, initialRootAnchors: anchors,
+    initialTrustRoots: roots);
+
+class _RootVerifier implements ARCalibrationRootSignatureVerifier {
+  @override
+  Future<bool> verify({required ARCalibrationRootAnchor root,
+    required String canonicalPayload, required String signature}) async =>
+      signature == '${root.keyId}:payload';
+}
 class _ManifestVerifier implements ARCalibrationTrustManifestVerifier {
+  _ManifestVerifier(this.root);
+  final String root;
   @override
   bool verify({required String pinnedRootKeyId, required String canonicalPayload,
-    required String signature}) => signature == 'signature';
-}
-class _EventVerifier implements ARCalibrationRegistryEventVerifier {
-  @override
-  bool verify(ARCalibrationRegistrySyncEvent event) => true;
+    required String signature}) => pinnedRootKeyId == root && signature == 'signature';
 }
 class _Store implements ARCalibrationTrustRuntimeStore {
   ARCalibrationTrustRuntimeSnapshot? value;
