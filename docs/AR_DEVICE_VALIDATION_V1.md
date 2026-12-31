@@ -528,3 +528,16 @@ SEN-121..125 require crash-injection and cross-process host-storage tests, actua
 | SEN-130 | Lease freshness | Change trust revision or advance time beyond manifest/key/profile/revocation freshness while holding a lease. | Lease validation returns false before calibration is applied. |
 
 SEN-126..130 require end-to-end S25 Java/Dart fixtures, cache-consumer audit, race tests and host integration tests. Provider-neutral contract tests do not establish application-wide bypass prevention.
+
+
+## 31. S25 Java/Dart signature interoperability (S26k)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-131 | Shared publisher signature | Load the S25 golden fixture in Java and Dart, hash the exact UTF-8 profile payload and verify the publisher signature over raw digest bytes. | Both runtimes compute the same lowercase SHA-256 digest and accept the same 64-byte Ed25519 signature. |
+| SEN-132 | Shared reviewer attestation | Reconstruct the exact 17-field reviewer attestation in Java and Dart and verify the fixture signature. | The canonical UTF-8 payloads are byte-identical and both runtimes accept the signature. |
+| SEN-133 | Signature tampering | Change one reviewer-attestation field without re-signing. | Both runtimes reject the modified payload. |
+| SEN-134 | Timestamp precision boundary | Publish whole-second, millisecond, microsecond and non-zero sub-microsecond timestamps. | The first three are represented exactly by Dart; non-zero sub-microsecond precision is rejected by the backend before signing. |
+| SEN-135 | SPKI extraction | Load the S25 X.509 SubjectPublicKeyInfo fixture in Dart and verify signatures with the extracted raw key. | Only the exact 44-byte Ed25519 SPKI form is accepted; extracted key length is 32 bytes. |
+
+SEN-131..135 use test-only golden keys and do not establish production key custody, secure manifest provisioning, consumer migration or physical calibration accuracy. Application-wide bypass and cache audits remain release gates.
