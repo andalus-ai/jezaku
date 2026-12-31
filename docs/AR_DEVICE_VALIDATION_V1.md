@@ -502,3 +502,16 @@ A calibration profile must not be returned to precision-sensitive consumers unti
 ### SEN-120 — Ed25519 primitive known-answer validation
 
 Run RFC 8032 known-answer vectors for Ed25519 verification, plus modified-message, modified-signature and malformed-key/signature cases. The concrete verifier must accept raw 32-byte public keys and 64-byte signatures and return false on malformed inputs/provider exceptions. A separate backend-generated S25 Java-to-Dart fixture must prove byte-for-byte publisher digest and reviewer attestation interoperability before production release. Validate trust-manifest SPKI extraction independently.
+
+
+## 29. Atomic root transition runtime (S26i)
+
+| ID | Scenario | Procedure | Pass criteria |
+| --- | --- | --- | --- |
+| SEN-121 | Atomic root rotation | Apply a valid dual-signature root transition while injecting a durable-store failure. | The active root, manifest and revocation ledger remain unchanged until the full snapshot commits. |
+| SEN-122 | Root recovery preservation | Apply recovery using the independent recovery root after manifest and revocation state have advanced. | The replacement root is persisted while manifest generation, revocation cursor and tombstones are preserved exactly. |
+| SEN-123 | Restart after root transition | Restart with a committed nonzero root generation and the original recovery anchor provisioned. | The authenticated snapshot restores the rotated active root; an altered recovery anchor or generation-zero substitution fails closed. |
+| SEN-124 | Manifest re-bootstrap after rotation | Rotate the root, then submit a higher-generation manifest signed for the old root and one signed for the new root. | The old-root manifest is rejected; only the new active-root manifest can restore trust use. |
+| SEN-125 | Cross-instance concurrency | Race manifest, revocation and root-transition commits from separate runtime instances using one durable store. | Store-level CAS permits at most one writer per revision; no losing candidate becomes visible in memory. |
+
+SEN-121..125 require crash-injection and cross-process host-storage tests, actual Ed25519 transition fixtures, secure-storage anti-rollback validation and restart testing. Provider-neutral contract tests do not establish those guarantees.
