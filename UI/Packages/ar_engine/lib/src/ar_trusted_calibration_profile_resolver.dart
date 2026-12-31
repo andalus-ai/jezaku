@@ -321,15 +321,20 @@ final class ARTrustedCalibrationProfileResolver {
         _matchesJavaInstant(parts[15], reviewedAt);
   }
 
-  static bool _matchesJavaInstant(String value, DateTime expected) {
+  /// Returns false when Java's nanosecond timestamp contains precision that
+  /// Dart DateTime cannot preserve exactly (for example, non-zero digits 7–9).
+  static bool isJavaInstantExactlyRepresentable(String value) {
     try {
       final parsed = DateTime.parse(value);
-      return parsed.isUtc &&
-          parsed.toUtc() == expected.toUtc() &&
-          _javaInstant(parsed) == value;
+      return parsed.isUtc && _javaInstant(parsed) == value;
     } on FormatException {
       return false;
     }
+  }
+
+  static bool _matchesJavaInstant(String value, DateTime expected) {
+    if (!isJavaInstantExactlyRepresentable(value)) return false;
+    return DateTime.parse(value).toUtc() == expected.toUtc();
   }
 
   /// Matches Java Instant.toString() fractional precision for UTC timestamps.
