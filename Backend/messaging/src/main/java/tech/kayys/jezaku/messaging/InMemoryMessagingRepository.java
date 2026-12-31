@@ -1,6 +1,7 @@
 package tech.kayys.jezaku.messaging;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Typed;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -10,6 +11,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 @ApplicationScoped
+@Typed(InMemoryMessagingRepository.class)
 public class InMemoryMessagingRepository implements MessagingRepository {
     private final Map<String, ThreadRecord> threads = new ConcurrentHashMap<>();
     private final Map<String, MessageRecord> messages = new ConcurrentHashMap<>();
@@ -31,8 +33,22 @@ public class InMemoryMessagingRepository implements MessagingRepository {
     }
 
     @Override
-    public List<ThreadRecord> findAllThreads() {
-        return List.copyOf(threads.values());
+    public List<ThreadRecord> findActiveThreadsByParticipant(String userId) {
+        return threads.values().stream()
+                .filter(thread -> thread.participantIds().contains(userId))
+                .filter(thread -> MessagingSchema.STATUS_ACTIVE.equals(thread.status()))
+                .sorted(Comparator.comparing(ThreadRecord::updatedAt).reversed()
+                        .thenComparing(ThreadRecord::threadId))
+                .toList();
+    }
+
+    @Override
+    public ThreadRecord findActiveContextThread(String targetType, String targetId) {
+        return threads.values().stream()
+                .filter(thread -> thread.targetType().equals(targetType) && thread.targetId().equals(targetId))
+                .filter(thread -> MessagingSchema.STATUS_ACTIVE.equals(thread.status()))
+                .min(Comparator.comparing(ThreadRecord::createdAt).thenComparing(ThreadRecord::threadId))
+                .orElse(null);
     }
 
     @Override
@@ -46,8 +62,31 @@ public class InMemoryMessagingRepository implements MessagingRepository {
     }
 
     @Override
-    public List<MessageRecord> findAllMessages() {
-        return List.copyOf(messages.values());
+    public List<MessageRecord> findActiveMessagesByThread(String threadId) {
+        return messages.values().stream()
+                .filter(message -> message.threadId().equals(threadId))
+                .filter(message -> MessagingSchema.STATUS_ACTIVE.equals(message.status()))
+                .sorted(Comparator.comparing(MessageRecord::createdAt).thenComparing(MessageRecord::messageId))
+                .toList();
+    }
+
+    @Override
+    public MessageRecord findLatestActiveMessage(String threadId) {
+        return messages.values().stream()
+                .filter(message -> message.threadId().equals(threadId))
+                .filter(message -> MessagingSchema.STATUS_ACTIVE.equals(message.status()))
+                .max(Comparator.comparing(MessageRecord::createdAt).thenComparing(MessageRecord::messageId))
+                .orElse(null);
+    }
+
+    @Override
+    public int countUnreadMessages(String threadId, String userId, Instant after) {
+        return (int) messages.values().stream()
+                .filter(message -> message.threadId().equals(threadId))
+                .filter(message -> MessagingSchema.STATUS_ACTIVE.equals(message.status()))
+                .filter(message -> !message.senderId().equals(userId))
+                .filter(message -> message.createdAt().isAfter(after))
+                .count();
     }
 
     @Override
@@ -116,6 +155,11 @@ public class InMemoryMessagingRepository implements MessagingRepository {
     }
 
     @Override
+    public int countOutboxEventsByStatus(String status) {
+        return findOutboxEventsByStatus(status).size();
+    }
+
+    @Override
     public List<MessagingOutboxEvent> findAllOutboxEvents() {
         return outbox.values().stream()
                 .sorted(Comparator.comparing(MessagingOutboxEvent::createdAt)
@@ -162,6 +206,22 @@ public class InMemoryMessagingRepository implements MessagingRepository {
                 .sorted(Comparator.comparing(MessagingFanoutEnvelope::createdAt)
                         .thenComparing(MessagingFanoutEnvelope::envelopeId))
                 .toList();
+    }
+
+    @Override
+    public List<MessagingFanoutEnvelope> findFanoutEnvelopesByStatus(String status) {
+        return fanout.values().stream()
+                .filter(envelope -> envelope.status().equals(status))
+                .sorted(Comparator.comparing(MessagingFanoutEnvelope::nextAttemptAt)
+                        .thenComparing(MessagingFanoutEnvelope::createdAt)
+                        .thenComparing(MessagingFanoutEnvelope::recipientUserId)
+                        .thenComparing(MessagingFanoutEnvelope::envelopeId))
+                .toList();
+    }
+
+    @Override
+    public int countFanoutEnvelopesByStatus(String status) {
+        return findFanoutEnvelopesByStatus(status).size();
     }
 
     @Override
@@ -227,6 +287,14 @@ public class InMemoryMessagingRepository implements MessagingRepository {
                         .thenComparing(MessagingFanoutTargetDelivery::deliveryId))
                 .limit(limit)
                 .toList();
+    }
+
+    @Override
+    public int countFanoutTargetDeliveries(String deliveryTarget, String status) {
+        return (int) targetDeliveries.values().stream()
+                .filter(delivery -> delivery.deliveryTarget().equals(deliveryTarget))
+                .filter(delivery -> delivery.status().equals(status))
+                .count();
     }
 
     @Override

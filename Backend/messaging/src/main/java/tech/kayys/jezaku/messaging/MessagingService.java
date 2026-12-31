@@ -7,6 +7,7 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.NotFoundException;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import tech.kayys.jezaku.messaging.MessagingDtos.GeoPoint;
 import tech.kayys.jezaku.messaging.MessagingDtos.MessageCreateRequest;
 import tech.kayys.jezaku.messaging.MessagingDtos.MessageListResponse;
@@ -31,6 +32,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 import static tech.kayys.jezaku.taxonomy.JezakuTargetTypes.MESSAGING_TARGET_TYPES;
@@ -49,9 +51,21 @@ public class MessagingService {
     @Inject
     MessagingRepository repository;
 
+    /**
+     * Demo threads and messages are loaded unless {@code jezaku.messaging.seed-demo-data} says otherwise. When it is not
+     * set they go only into the in-memory store: a real database must not receive demo conversations on every start.
+     */
+    @ConfigProperty(name = "jezaku.messaging.seed-demo-data")
+    Optional<Boolean> seedDemoData;
+
+    @ConfigProperty(name = "quarkus.datasource.active", defaultValue = "false")
+    boolean databaseActive;
+
     @PostConstruct
     void initialize() {
-        seed();
+        if (seedDemoData.orElse(!databaseActive)) {
+            seed();
+        }
     }
 
     public Uni<ThreadResponse> createThread(ThreadCreateRequest request) {
@@ -83,10 +97,7 @@ public class MessagingService {
     public Uni<ThreadListResponse> userThreads(String userId) {
         return Uni.createFrom().item(() -> {
             String normalizedUserId = requireText(userId, "userId");
-            List<ThreadResponse> result = repository.findAllThreads().stream()
-                    .filter(thread -> thread.participantIds().contains(normalizedUserId))
-                    .filter(thread -> MessagingSchema.STATUS_ACTIVE.equals(thread.status()))
-                    .sorted(Comparator.comparing(ThreadRecord::updatedAt).reversed())
+            List<ThreadResponse> result = repository.findActiveThreadsByParticipant(normalizedUserId).stream()
                     .map(thread -> toThreadResponse(thread, normalizedUserId))
                     .toList();
             return new ThreadListResponse(normalizedUserId, result.size(), result);
@@ -108,12 +119,10 @@ public class MessagingService {
         return Uni.createFrom().item(() -> {
             String normalizedTargetType = normalizeTargetType(targetType, targetType);
             String normalizedTargetId = requireText(targetId, "targetId");
-            ThreadRecord thread = repository.findAllThreads().stream()
-                    .filter(item -> item.targetType().equals(normalizedTargetType))
-                    .filter(item -> item.targetId().equals(normalizedTargetId))
-                    .filter(item -> MessagingSchema.STATUS_ACTIVE.equals(item.status()))
-                    .findFirst()
-                    .orElseThrow(() -> new NotFoundException("Context thread not found"));
+            ThreadRecord thread = repository.findActiveContextThread(normalizedTargetType, normalizedTargetId);
+            if (thread == null) {
+                throw new NotFoundException("Context thread not found");
+            }
             String viewer = optionalTrim(viewerId, "");
             if (!viewer.isEmpty()) {
                 requireParticipant(thread, viewer);
@@ -165,10 +174,7 @@ public class MessagingService {
             if (!viewer.isEmpty()) {
                 requireParticipant(thread, viewer);
             }
-            List<MessageResponse> result = repository.findAllMessages().stream()
-                    .filter(message -> message.threadId().equals(thread.threadId()))
-                    .filter(message -> MessagingSchema.STATUS_ACTIVE.equals(message.status()))
-                    .sorted(Comparator.comparing(MessageRecord::createdAt))
+            List<MessageResponse> result = repository.findActiveMessagesByThread(thread.threadId()).stream()
                     .map(this::toMessageResponse)
                     .toList();
             return new MessageListResponse(thread.threadId(), result.size(), result);
@@ -430,12 +436,8 @@ public class MessagingService {
     }
 
     private String lastMessagePreview(String threadId) {
-        return repository.findAllMessages().stream()
-                .filter(message -> message.threadId().equals(threadId))
-                .filter(message -> MessagingSchema.STATUS_ACTIVE.equals(message.status()))
-                .max(Comparator.comparing(MessageRecord::createdAt))
-                .map(MessageRecord::body)
-                .orElse("");
+        MessageRecord latest = repository.findLatestActiveMessage(threadId);
+        return latest == null ? "" : latest.body();
     }
 
     private int unreadCount(ThreadRecord thread, String userId) {
@@ -443,13 +445,7 @@ public class MessagingService {
         if (lastReadAt == null) {
             lastReadAt = Instant.EPOCH;
         }
-        Instant readAt = lastReadAt;
-        return (int) repository.findAllMessages().stream()
-                .filter(message -> message.threadId().equals(thread.threadId()))
-                .filter(message -> MessagingSchema.STATUS_ACTIVE.equals(message.status()))
-                .filter(message -> !message.senderId().equals(userId))
-                .filter(message -> message.createdAt().isAfter(readAt))
-                .count();
+        return repository.countUnreadMessages(thread.threadId(), userId, lastReadAt);
     }
 
     private void addMessage(MessageRecord message) {
