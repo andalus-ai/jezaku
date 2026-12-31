@@ -143,3 +143,8 @@ The ar_engine trust runtime snapshot now includes active/recovery offline root a
 ### S26j calibration runtime access enforcement
 
 `ar_engine` adds a precision-sensitive access gateway and revision-bound calibration leases, exact S25 reviewer-attestation binding, and a cache facade that re-resolves on every read. Direct low-level registry resolution is deprecated for migration but remains callable; application hosts must audit and remove bypass paths. See [S26j access enforcement](../../docs/AR_CALIBRATION_RUNTIME_ACCESS_ENFORCEMENT_V1.md).
+
+
+### S26k Java/Dart calibration signature interoperability
+
+The ar_engine and Backend/camera test suites share an S25 golden fixture for exact publisher-digest and reviewer-attestation Ed25519 verification, including SPKI decoding and timestamp precision boundaries. Backend publication rejects nanosecond values that Dart cannot preserve. This is test interoperability, not production key provisioning or app-wide consumer migration. See docs/AR_CALIBRATION_S25_INTEROPERABILITY_V1.md.
