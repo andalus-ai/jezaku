@@ -492,3 +492,10 @@ Precision-sensitive consumers should use `ARCalibrationRuntimeAccess.resolve` an
 
 
 A lease's `isCurrentAt` method is a fast trust-state check, not a replacement for checking the mutable S24 registry. Call `ARCalibrationRuntimeAccess.revalidate` with a fresh request immediately before applying the calibration; this reruns exact profile selection, signatures and revocation policy. The resolver also rejects non-UTC or materially skewed request clocks and rechecks profile validity against its current clock.
+
+
+## S25 Java/Dart signature interoperability (S26k)
+
+The shared S25 golden fixture is verified by both the Java camera backend and Dart ar_engine: publisher signatures cover raw SHA-256 digest bytes and reviewer signatures cover the exact UTF-8 17-field attestation. Dart validates exact SPKI extraction and rejects Java timestamp strings that cannot be represented without loss. The backend now rejects sub-microsecond timestamp values before signing. See docs/AR_CALIBRATION_S25_INTEROPERABILITY_V1.md.
+
+This does not finish host consumer migration. Use ARCalibrationRuntimeAccess, retain a revision-bound lease, and call revalidate with a fresh request immediately before applying calibration. Audit and remove direct low-level registry bypasses in the host app.
