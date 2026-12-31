@@ -95,6 +95,23 @@ void main() {
       ARCalibrationTrustDecision.synchronizationStale);
   });
 
+  test('verified manifest path checks the active root asynchronously', () async {
+    final runtime = _runtime(_Store(), anchors(), roots());
+    await runtime.restore();
+    await runtime.rotateRoot(authorization: _rotation(now), now: now,
+      verifier: _RootVerifier());
+    final manifest = ARCalibrationTrustManifest(generation: 1,
+      issuedAt: issued, expiresAt: issued.add(const Duration(days: 10)),
+      rootKeyId: 'next-root', signature: 'signature', keys: [
+        ARCalibrationSigningKey(keyId: 'publisher', publicKeyBase64: 'cHVi',
+          purpose: ARCalibrationSigningKeyPurpose.publisher,
+          status: ARCalibrationSigningKeyStatus.active, validFrom: issued,
+          validUntil: issued.add(const Duration(days: 9)))]);
+    expect(await runtime.applyManifestVerified(manifest, synchronizedAt: now,
+      verifier: _AsyncManifestVerifier('next-root')), ARCalibrationTrustRuntimeStatus.ready);
+    expect(runtime.snapshot.trustRoots.pinnedRootKeyId, 'next-root');
+  });
+
   test('new active root must sign the replacement manifest', () async {
     final runtime = _runtime(_Store(), anchors(), roots());
     await runtime.restore();
@@ -157,4 +174,13 @@ class _Store implements ARCalibrationTrustRuntimeStore {
     value = next;
     return true;
   }
+}
+
+class _AsyncManifestVerifier implements ARAsyncCalibrationTrustManifestVerifier {
+  _AsyncManifestVerifier(this.root);
+  final String root;
+  @override
+  Future<bool> verify({required String pinnedRootKeyId,
+    required String canonicalPayload, required String signature}) async =>
+      pinnedRootKeyId == root && signature == 'signature';
 }
