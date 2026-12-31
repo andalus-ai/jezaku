@@ -32,6 +32,7 @@ class ARCalibrationProfileTrustProof {
 enum ARCalibrationProfileTrustFailure {
   none,
   profileNotResolved,
+  profileExpired,
   proofMissing,
   malformedProof,
   trustRuntimeNotRestored,
@@ -131,11 +132,25 @@ class ARTrustedCalibrationProfileResolver {
       );
     }
 
+    final instant = now();
+    if (!request.now.isUtc || !instant.isUtc ||
+        request.now.isAfter(instant.add(const Duration(seconds: 5))) ||
+        request.now.isBefore(instant.subtract(const Duration(seconds: 5)))) {
+      return const ARTrustedCalibrationResolution.failure(
+        ARCalibrationProfileTrustFailure.malformedProof,
+      );
+    }
     final resolved = registry.resolve(request);
     final profile = resolved.profile;
     if (profile == null) {
       return const ARTrustedCalibrationResolution.failure(
         ARCalibrationProfileTrustFailure.profileNotResolved,
+      );
+    }
+    if (!profile.isCompatibleAt(instant) ||
+        instant.difference(profile.intrinsics.calibratedAt) > request.maxCalibrationAge) {
+      return const ARTrustedCalibrationResolution.failure(
+        ARCalibrationProfileTrustFailure.profileExpired,
       );
     }
     final proof = proofFor(profile.profileId, profile.version);
@@ -173,12 +188,6 @@ class ARTrustedCalibrationProfileResolver {
       );
     }
 
-    final instant = now();
-    if (!instant.isUtc) {
-      return const ARTrustedCalibrationResolution.failure(
-        ARCalibrationProfileTrustFailure.malformedProof,
-      );
-    }
     final roots = trustSnapshot.trustRoots;
     if (roots.evaluate(
           keyId: proof.publisherKeyId,
