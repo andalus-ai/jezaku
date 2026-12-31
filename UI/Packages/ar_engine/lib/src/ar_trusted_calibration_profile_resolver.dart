@@ -177,9 +177,7 @@ class ARTrustedCalibrationProfileResolver
       );
     }
 
-    final expectedAttestation = _canonicalReviewerAttestation(profile);
-    if (expectedAttestation.isEmpty ||
-        proof.reviewerAttestationPayload != expectedAttestation) {
+    if (!_matchesReviewerAttestation(profile, proof.reviewerAttestationPayload)) {
       return const ARTrustedCalibrationResolution.failure(
         ARCalibrationProfileTrustFailure.malformedProof,
       );
@@ -279,19 +277,22 @@ class ARTrustedCalibrationProfileResolver
     );
   }
 
-  static String _canonicalReviewerAttestation(
+  static bool _matchesReviewerAttestation(
     ARCalibrationProfileRecord profile,
+    String payload,
   ) {
+    final parts = payload.split('|');
     final review = profile.review;
     final reviewedAt = review.reviewedAt;
     final reviewerId = review.reviewerId;
-    if (reviewedAt == null ||
+    if (parts.length != 17 ||
+        reviewedAt == null ||
         reviewerId == null ||
         review.decision != ARCalibrationReviewDecision.approved) {
-      return '';
+      return false;
     }
     final identity = profile.identity;
-    final fields = [
+    final expected = [
       'JEZAKU-CALIBRATION-REVIEW-V1',
       profile.profileId,
       profile.version.toString(),
@@ -302,19 +303,32 @@ class ARTrustedCalibrationProfileResolver
       identity.sensorFrameId,
       identity.cameraFrameId,
       profile.intrinsics.imageGeometry.fingerprint,
-      _javaInstant(profile.intrinsics.calibratedAt),
-      _javaInstant(profile.intrinsics.validUntil),
+      null,
+      null,
       profile.evidenceDigest.toLowerCase(),
       review.validationSessionId,
       reviewerId,
-      _javaInstant(reviewedAt),
+      null,
       'APPROVED',
     ];
-    if (fields.any((value) =>
-        value.contains('|') || value.contains('\n') || value.contains('\r'))) {
-      return '';
+    for (var i = 0; i < expected.length; i++) {
+      final value = expected[i];
+      if (value != null && parts[i] != value) return false;
     }
-    return fields.join('|');
+    return _matchesJavaInstant(parts[10], profile.intrinsics.calibratedAt) &&
+        _matchesJavaInstant(parts[11], profile.intrinsics.validUntil) &&
+        _matchesJavaInstant(parts[15], reviewedAt);
+  }
+
+  static bool _matchesJavaInstant(String value, DateTime expected) {
+    try {
+      final parsed = DateTime.parse(value);
+      return parsed.isUtc &&
+          parsed.toUtc() == expected.toUtc() &&
+          _javaInstant(parsed) == value;
+    } on FormatException {
+      return false;
+    }
   }
 
   /// Matches Java Instant.toString() fractional precision for UTC timestamps.
