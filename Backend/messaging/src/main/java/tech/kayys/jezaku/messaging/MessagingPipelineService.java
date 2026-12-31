@@ -102,30 +102,26 @@ public class MessagingPipelineService {
     }
 
     PipelineStatusResponse statusAt(Instant now) {
-        List<MessagingOutboxEvent> outbox = repository.findAllOutboxEvents();
-        List<MessagingFanoutEnvelope> fanout = repository.findAllFanoutEnvelopes();
-        List<MessagingFanoutTargetDelivery> targetDeliveries = repository.findAllFanoutTargetDeliveries();
         return new PipelineStatusResponse(
-                countOutbox(outbox, MessagingSchema.OUTBOX_STATUS_PENDING),
-                countOutbox(outbox, MessagingSchema.OUTBOX_STATUS_DISPATCHED),
-                countOutbox(outbox, MessagingSchema.OUTBOX_STATUS_FAILED),
-                countFanout(fanout, MessagingSchema.FANOUT_STATUS_QUEUED),
-                countFanout(fanout, MessagingSchema.FANOUT_STATUS_DELIVERED),
-                countFanout(fanout, MessagingSchema.FANOUT_STATUS_FAILED),
-                countTarget(targetDeliveries, MessagingSchema.FANOUT_TARGET_REALTIME,
+                repository.countOutboxEventsByStatus(MessagingSchema.OUTBOX_STATUS_PENDING),
+                repository.countOutboxEventsByStatus(MessagingSchema.OUTBOX_STATUS_DISPATCHED),
+                repository.countOutboxEventsByStatus(MessagingSchema.OUTBOX_STATUS_FAILED),
+                repository.countFanoutEnvelopesByStatus(MessagingSchema.FANOUT_STATUS_QUEUED),
+                repository.countFanoutEnvelopesByStatus(MessagingSchema.FANOUT_STATUS_DELIVERED),
+                repository.countFanoutEnvelopesByStatus(MessagingSchema.FANOUT_STATUS_FAILED),
+                repository.countFanoutTargetDeliveries(MessagingSchema.FANOUT_TARGET_REALTIME,
                         MessagingSchema.FANOUT_TARGET_DELIVERY_STATUS_READY),
-                countTarget(targetDeliveries, MessagingSchema.FANOUT_TARGET_REALTIME,
+                repository.countFanoutTargetDeliveries(MessagingSchema.FANOUT_TARGET_REALTIME,
                         MessagingSchema.FANOUT_TARGET_DELIVERY_STATUS_ACKNOWLEDGED),
-                countTarget(targetDeliveries, MessagingSchema.FANOUT_TARGET_NOTIFICATION,
+                repository.countFanoutTargetDeliveries(MessagingSchema.FANOUT_TARGET_NOTIFICATION,
                         MessagingSchema.FANOUT_TARGET_DELIVERY_STATUS_READY),
-                countTarget(targetDeliveries, MessagingSchema.FANOUT_TARGET_NOTIFICATION,
+                repository.countFanoutTargetDeliveries(MessagingSchema.FANOUT_TARGET_NOTIFICATION,
                         MessagingSchema.FANOUT_TARGET_DELIVERY_STATUS_ACKNOWLEDGED),
                 now);
     }
 
     private List<MessagingOutboxEvent> failedOutboxEvents() {
-        return repository.findAllOutboxEvents().stream()
-                .filter(event -> event.status().equals(MessagingSchema.OUTBOX_STATUS_FAILED))
+        return repository.findOutboxEventsByStatus(MessagingSchema.OUTBOX_STATUS_FAILED).stream()
                 .sorted(Comparator.comparing(MessagingOutboxEvent::nextAttemptAt)
                         .thenComparing(MessagingOutboxEvent::createdAt)
                         .thenComparing(MessagingOutboxEvent::outboxId))
@@ -133,8 +129,7 @@ public class MessagingPipelineService {
     }
 
     private List<MessagingFanoutEnvelope> failedFanoutEnvelopes() {
-        return repository.findAllFanoutEnvelopes().stream()
-                .filter(envelope -> envelope.status().equals(MessagingSchema.FANOUT_STATUS_FAILED))
+        return repository.findFanoutEnvelopesByStatus(MessagingSchema.FANOUT_STATUS_FAILED).stream()
                 .sorted(Comparator.comparing(MessagingFanoutEnvelope::nextAttemptAt)
                         .thenComparing(MessagingFanoutEnvelope::createdAt)
                         .thenComparing(MessagingFanoutEnvelope::recipientUserId)
@@ -170,22 +165,4 @@ public class MessagingPipelineService {
                 envelope.lastError());
     }
 
-    private int countOutbox(List<MessagingOutboxEvent> events, String status) {
-        return (int) events.stream()
-                .filter(event -> event.status().equals(status))
-                .count();
-    }
-
-    private int countFanout(List<MessagingFanoutEnvelope> envelopes, String status) {
-        return (int) envelopes.stream()
-                .filter(envelope -> envelope.status().equals(status))
-                .count();
-    }
-
-    private int countTarget(List<MessagingFanoutTargetDelivery> deliveries, String target, String status) {
-        return (int) deliveries.stream()
-                .filter(delivery -> delivery.deliveryTarget().equals(target))
-                .filter(delivery -> delivery.status().equals(status))
-                .count();
-    }
 }
