@@ -1,13 +1,13 @@
 import 'package:ar_engine/ar_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-class _Verifier implements ARAsyncCalibrationTrustManifestVerifier {
+class _Verifier implements ARCalibrationRootSignatureVerifier {
   @override
   Future<bool> verify({
-    required String pinnedRootKeyId,
+    required ARCalibrationRootAnchor root,
     required String canonicalPayload,
     required String signature,
-  }) async => signature == '$pinnedRootKeyId:$canonicalPayload';
+  }) async => signature == '${root.keyId}:$canonicalPayload';
 }
 
 void main() {
