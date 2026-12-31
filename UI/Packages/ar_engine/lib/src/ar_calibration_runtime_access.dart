@@ -13,6 +13,7 @@ class ARTrustedCalibrationLease {
     required this.publisherSignedAt,
     required this.reviewerKeyId,
     required this.reviewerSignedAt,
+    required this.maximumCalibrationAge,
   });
 
   final ARResolvedCalibrationProfile profile;
@@ -21,6 +22,7 @@ class ARTrustedCalibrationLease {
   final DateTime publisherSignedAt;
   final String reviewerKeyId;
   final DateTime reviewerSignedAt;
+  final Duration maximumCalibrationAge;
 
   bool isCurrentAt({
     required ARCalibrationTrustRuntime runtime,
@@ -34,7 +36,8 @@ class ARTrustedCalibrationLease {
         runtime.snapshot.trustRoots.pinnedRootKeyId !=
             runtime.snapshot.rootAnchors.activeRoot.keyId ||
         now.isBefore(profile.intrinsics.calibratedAt) ||
-        !now.isBefore(profile.intrinsics.validUntil)) {
+        !now.isBefore(profile.intrinsics.validUntil) ||
+        now.difference(profile.intrinsics.calibratedAt) > maximumCalibrationAge) {
       return false;
     }
     final roots = runtime.snapshot.trustRoots;
@@ -116,6 +119,7 @@ class ARCalibrationRuntimeAccess {
       publisherSignedAt: publisherSignedAt,
       reviewerKeyId: reviewerKeyId,
       reviewerSignedAt: reviewerSignedAt,
+      maximumCalibrationAge: request.maxCalibrationAge,
     );
     return lease.isCurrentAt(
       runtime: trustRuntime,
