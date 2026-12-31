@@ -276,7 +276,7 @@ class ARCalibrationProfileRegistry {
     ));
   }
 
-  ARCalibrationResolutionResult resolve(ARCalibrationResolutionRequest request) {
+  /// Low-level exact-identity selection only; this does not verify signatures,\n  /// root lifecycle or revocation. Precision-sensitive code must use\n  /// ARCalibrationRuntimeAccess instead.\n  @Deprecated('Use ARCalibrationRuntimeAccess for precision-sensitive resolution.')\n  ARCalibrationResolutionResult resolve(ARCalibrationResolutionRequest request) {
     if (!request.identity.isValid || request.maxCalibrationAge.isNegative ||
         !request.maxRmsReprojectionErrorPixels.isFinite ||
         !request.maxMaxReprojectionErrorPixels.isFinite ||
