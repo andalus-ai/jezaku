@@ -4,7 +4,7 @@ import 'ar_calibration_trust_runtime.dart';
 import 'ar_calibration_trust_roots.dart';
 
 abstract interface class ARCalibrationPackageSignatureVerifier {
-  bool verifyEd25519({required List<int> publicKey, required List<int> message, required List<int> signature});
+  Future<bool> verifyEd25519({required List<int> publicKey, required List<int> message, required List<int> signature});
 }
 
 class ARCalibrationProfileTrustProof {
@@ -39,7 +39,7 @@ class ARTrustedCalibrationProfileResolver {
   final Duration maximumManifestAge;
   final Duration maximumRevocationOfflineAge;
 
-  ARTrustedCalibrationResolution resolve(ARCalibrationResolutionRequest request) {
+  Future<ARTrustedCalibrationResolution> resolve(ARCalibrationResolutionRequest request) async {
     final resolved = registry.resolve(request);
     final profile = resolved.profile;
     if (profile == null) return const ARTrustedCalibrationResolution.failure(ARCalibrationProfileTrustFailure.profileNotResolved);
@@ -62,7 +62,7 @@ class ARTrustedCalibrationProfileResolver {
     List<int> reviewerBytes;
     try { publisherBytes = base64.decode(publisherKey.publicKeyBase64); reviewerBytes = base64.decode(reviewerKey.publicKeyBase64); } on FormatException { return const ARTrustedCalibrationResolution.failure(ARCalibrationProfileTrustFailure.malformedProof); }
     if (publisherBytes.length != 32 || reviewerBytes.length != 32) return const ARTrustedCalibrationResolution.failure(ARCalibrationProfileTrustFailure.malformedProof);
-    if (!signatureVerifier.verifyEd25519(publicKey: publisherBytes, message: digest, signature: publisherSignature)) return const ARTrustedCalibrationResolution.failure(ARCalibrationProfileTrustFailure.publisherSignatureInvalid);
+    if (!await signatureVerifier.verifyEd25519(publicKey: publisherBytes, message: digest, signature: publisherSignature)) return const ARTrustedCalibrationResolution.failure(ARCalibrationProfileTrustFailure.publisherSignatureInvalid);
     if (!signatureVerifier.verifyEd25519(publicKey: reviewerBytes, message: utf8.encode(proof.reviewerAttestationPayload), signature: reviewerSignature)) return const ARTrustedCalibrationResolution.failure(ARCalibrationProfileTrustFailure.reviewerSignatureInvalid);
     if (trustRuntime.evaluateProfile(profileId: profile.profileId, version: profile.version, evidenceDigest: profile.evidenceDigest, now: instant, maximumOfflineAge: maximumRevocationOfflineAge) != ARCalibrationTrustDecision.trusted) return const ARTrustedCalibrationResolution.failure(ARCalibrationProfileTrustFailure.revocationRejected);
     return ARTrustedCalibrationResolution.success(profile);
