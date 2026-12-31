@@ -34,6 +34,10 @@ class CalibrationS25InteropFixtureTest {
                     fixture.get("publisherSignatureBase64").asText()));
 
             JsonNode timestamps = fixture.get("timestamps");
+            for (String field : new String[]{"calibratedAt", "validUntil", "reviewedAt"}) {
+                String canonical = timestamps.get(field).asText();
+                assertEquals(canonical, Instant.parse(canonical).toString());
+            }
             String attestation = CalibrationSignatureVerifier.reviewAttestation(
                     "rear-wide-v1", 7, "android", "device-model-x", "0", "wide",
                     "android.sensor-event.device", "android.camera.back.wide",
