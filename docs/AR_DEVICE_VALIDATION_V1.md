@@ -497,3 +497,8 @@ SEN-109..113 require platform storage adapters, durable crash-injection tests an
 ### SEN-119 — Calibration profile runtime trust enforcement
 
 A calibration profile must not be returned to precision-sensitive consumers until its exact-version publisher and reviewer signatures pass key-purpose/lifecycle checks and its evidence digest passes the current revocation ledger. Missing proof, stale trust state, wrong-purpose keys, invalid signatures, or revocation fail closed. The host must prevent direct untrusted resolver access and provide a vetted Ed25519 implementation.
+
+
+### SEN-120 — Ed25519 primitive known-answer validation
+
+Run RFC 8032 known-answer vectors for Ed25519 verification, plus modified-message, modified-signature and malformed-key/signature cases. The concrete verifier must accept raw 32-byte public keys and 64-byte signatures and return false on malformed inputs/provider exceptions. A separate backend-generated S25 Java-to-Dart fixture must prove byte-for-byte publisher digest and reviewer attestation interoperability before production release. Validate trust-manifest SPKI extraction independently.

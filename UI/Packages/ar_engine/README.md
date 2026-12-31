@@ -469,3 +469,11 @@ The offline manifest-signing root is pinned out-of-band and cannot be self-rotat
 ## Calibration trust enforcement (S26e)
 
 Use ARTrustedCalibrationProfileResolver for precision-sensitive calibration resolution. It wraps S24 exact matching with publisher/reviewer signature verification, S26b key lifecycle checks and S26c revocation evaluation. Direct calls to ARCalibrationProfileRegistry.resolve bypass these controls. Hosts must supply a vetted Ed25519 verifier and immutable per-version signature proof; see docs/AR_CALIBRATION_PROFILE_RUNTIME_TRUST_GATE_V1.md.
+
+
+## Concrete Ed25519 proof verification (S26f)
+
+`ARCryptographyEd25519Verifier` provides asynchronous Ed25519 verification using the `cryptography` package. `ARTrustedCalibrationProfileResolver.resolve` is asynchronous and awaits publisher and reviewer verification before applying the revocation gate. Publisher signatures cover the raw 32-byte SHA-256 digest; reviewer signatures cover exact UTF-8 canonical attestation bytes. The verifier accepts raw 32-byte Ed25519 public keys, so the host must extract those from the S25 X.509 SubjectPublicKeyInfo trust-root representation after authenticating the manifest. S26b offline-root manifest verification remains a separate host boundary. See [S26f verification contract](../../../docs/AR_CALIBRATION_ED25519_VERIFICATION_V1.md).
+
+
+The resolver also decodes the exact S25 44-byte Ed25519 SubjectPublicKeyInfo DER form to its raw 32-byte key, with strict prefix validation; it does not accept arbitrary ASN.1 variants. Hosts remain responsible for authenticating the manifest and key lifecycle before this decoding step.
