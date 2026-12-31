@@ -138,9 +138,9 @@ class ARTrustedCalibrationProfileCache {
   }
 
   Future<ARTrustedCalibrationLease?> read(String cacheKey) async {
-    final request = _requests[cacheKey];
-    if (request == null) return null;
-    return access.resolve(request);
+    final requestProvider = _requestProviders[cacheKey];
+    if (requestProvider == null) return null;
+    return access.resolve(requestProvider());
   }
 
   void invalidate(String cacheKey) => _requestProviders.remove(cacheKey);
