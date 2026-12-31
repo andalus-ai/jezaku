@@ -15,3 +15,6 @@ The implementation is validated against the RFC 8032 Ed25519 known-answer vector
 ## Trust boundary
 
 The verifier does not establish trust in a key. Key bytes must come from the independently authenticated/pinned trust-manifest flow and pass S26b key-purpose, validity, retirement and revocation policy. The S26b offline-root manifest verifier remains a separate host-supplied boundary in this slice. No private-key operation, key generation, root rotation, HSM/KMS integration or hardware-backed storage is included.
+
+
+S25 trust-root entries are Base64 X.509 SubjectPublicKeyInfo. The resolver's strict decoder accepts either a 32-byte raw Ed25519 key or the exact 44-byte Ed25519 SPKI DER form and extracts the raw key after the manifest/key entry has passed S26b trust policy. It rejects other DER layouts rather than attempting permissive ASN.1 guessing.
