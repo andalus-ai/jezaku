@@ -53,6 +53,7 @@ class ARTrustedCalibrationResolution {
     this.publisherSignedAt,
     this.reviewerKeyId,
     this.reviewerSignedAt,
+    this.request,
   });
 
   const ARTrustedCalibrationResolution._success(
@@ -62,6 +63,7 @@ class ARTrustedCalibrationResolution {
     required DateTime publisherSignedAt,
     required String reviewerKeyId,
     required DateTime reviewerSignedAt,
+    required ARCalibrationResolutionRequest request,
   }) : this._(
           profile: value,
           failure: ARCalibrationProfileTrustFailure.none,
@@ -70,6 +72,7 @@ class ARTrustedCalibrationResolution {
           publisherSignedAt: publisherSignedAt,
           reviewerKeyId: reviewerKeyId,
           reviewerSignedAt: reviewerSignedAt,
+          request: request,
         );
 
   const ARTrustedCalibrationResolution.failure(
@@ -82,12 +85,15 @@ class ARTrustedCalibrationResolution {
   final String? publisherKeyId;
   final DateTime? publisherSignedAt;
   final String? reviewerKeyId;
-  final DateTime? reviewerSignedAt;\n  final ARCalibrationResolutionRequest? request;
+  final DateTime? reviewerSignedAt;
+  final ARCalibrationResolutionRequest? request;
+
   bool get isTrusted =>
       profile != null && failure == ARCalibrationProfileTrustFailure.none;
 }
 
 abstract interface class ARCalibrationTrustedProfileSource {
+  ARCalibrationTrustRuntime get trustRuntime;
   Future<ARTrustedCalibrationResolution> resolve(
     ARCalibrationResolutionRequest request,
   );
@@ -108,6 +114,7 @@ class ARTrustedCalibrationProfileResolver
   });
 
   final ARCalibrationProfileRegistry registry;
+  @override
   final ARCalibrationTrustRuntime trustRuntime;
   final ARCalibrationPackageSignatureVerifier signatureVerifier;
   final ARCalibrationProfileTrustProof? Function(String profileId, int version)
@@ -120,19 +127,11 @@ class ARTrustedCalibrationProfileResolver
   Future<ARTrustedCalibrationResolution> resolve(
     ARCalibrationResolutionRequest request,
   ) async {
-    final resolved = registry.resolve(request);
-    final profile = resolved.profile;
-    if (profile == null) {
-      return const ARTrustedCalibrationResolution.failure(
-        ARCalibrationProfileTrustFailure.profileNotResolved,
-      );
-    }
     if (!trustRuntime.isRestored) {
       return const ARTrustedCalibrationResolution.failure(
         ARCalibrationProfileTrustFailure.trustRuntimeNotRestored,
       );
     }
-
     final trustSnapshot = trustRuntime.snapshot;
     if (!trustSnapshot.isStructurallyValid ||
         trustSnapshot.trustRoots.pinnedRootKeyId !=
@@ -142,6 +141,13 @@ class ARTrustedCalibrationProfileResolver
       );
     }
 
+    final resolved = registry.resolve(request);
+    final profile = resolved.profile;
+    if (profile == null) {
+      return const ARTrustedCalibrationResolution.failure(
+        ARCalibrationProfileTrustFailure.profileNotResolved,
+      );
+    }
     final proof = proofFor(profile.profileId, profile.version);
     if (proof == null) {
       return const ARTrustedCalibrationResolution.failure(
@@ -157,6 +163,8 @@ class ARTrustedCalibrationProfileResolver
     final reviewedAt = profile.review.reviewedAt;
     if (publisherKey == null ||
         reviewerKey == null ||
+        proof.publisherKeyId == proof.reviewerKeyId ||
+        publisherKey.publicKeyBase64 == reviewerKey.publicKeyBase64 ||
         publisherSignature == null ||
         reviewerSignature == null ||
         digest == null ||
@@ -267,6 +275,7 @@ class ARTrustedCalibrationProfileResolver
       publisherSignedAt: proof.publisherSignedAt,
       reviewerKeyId: proof.reviewerKeyId,
       reviewerSignedAt: reviewedAt,
+      request: request,
     );
   }
 
@@ -324,8 +333,6 @@ class ARTrustedCalibrationProfileResolver
   }
 
   static List<int>? _decodeEd25519PublicKey(String value) {
-    // S25 trust roots are Base64(X.509 SubjectPublicKeyInfo). Accept only
-    // the exact Ed25519 SPKI prefix or a raw 32-byte public key.
     const spkiPrefix = [
       0x30, 0x2a, 0x30, 0x05, 0x06,
       0x03, 0x2b, 0x65, 0x70, 0x03,
