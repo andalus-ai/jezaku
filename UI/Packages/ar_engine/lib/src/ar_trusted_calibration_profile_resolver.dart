@@ -45,7 +45,7 @@ enum ARCalibrationProfileTrustFailure {
   trustStateChanged,
 }
 
-class ARTrustedCalibrationResolution {
+final class ARTrustedCalibrationResolution {
   const ARTrustedCalibrationResolution._({
     required this.profile,
     required this.failure,
@@ -95,7 +95,7 @@ class ARTrustedCalibrationResolution {
 
 /// Fail-closed decorator. Proofs must be associated with one immutable profile
 /// version. Precision-sensitive consumers should use ARCalibrationRuntimeAccess.
-class ARTrustedCalibrationProfileResolver {
+final class ARTrustedCalibrationProfileResolver {
   ARTrustedCalibrationProfileResolver({
     required this.registry,
     required this.trustRuntime,
