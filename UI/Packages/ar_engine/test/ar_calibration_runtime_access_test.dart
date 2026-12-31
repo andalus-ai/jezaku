@@ -5,19 +5,35 @@ void main() {
   final now = DateTime.utc(2026, 12, 31);
   final request = ARCalibrationResolutionRequest(
     identity: const ARCalibrationDeviceIdentity(
-      platformId: 'android', deviceModelId: 'model-exact',
-      cameraId: 'back', lensId: 'wide',
-      sensorFrameId: 'sensor-frame', cameraFrameId: 'camera-frame'),
+      platformId: 'android',
+      deviceModelId: 'model-exact',
+      cameraId: 'back',
+      lensId: 'wide',
+      sensorFrameId: 'sensor-frame',
+      cameraFrameId: 'camera-frame',
+    ),
     imageGeometry: ARCameraImageGeometry(
-      sensorWidth: 100, sensorHeight: 100, cropLeft: 0, cropTop: 0,
-      cropWidth: 100, cropHeight: 100, outputWidth: 100, outputHeight: 100,
-      pipelineId: 'test-pipeline'),
+      sensorWidth: 100,
+      sensorHeight: 100,
+      cropLeft: 0,
+      cropTop: 0,
+      cropWidth: 100,
+      cropHeight: 100,
+      outputWidth: 100,
+      outputHeight: 100,
+      pipelineId: 'test-pipeline',
+    ),
     sensorObservation: ARSensorObservation(
-      kind: ARSensorObservationKind.gyroscope, observedAt: now,
-      x: 0, y: 0, z: 0,
+      kind: ARSensorObservationKind.gyroscope,
+      observedAt: now,
+      x: 0,
+      y: 0,
+      z: 0,
       unit: ARSensorObservationUnit.radiansPerSecond,
-      coordinateFrameId: 'sensor-frame'),
-    now: now, maxCalibrationAge: const Duration(days: 30),
+      coordinateFrameId: 'sensor-frame',
+    ),
+    now: now,
+    maxCalibrationAge: const Duration(days: 30),
     maxRmsReprojectionErrorPixels: 1,
     maxMaxReprojectionErrorPixels: 2,
   );
@@ -25,16 +41,23 @@ void main() {
   test('runtime access refuses resolution until trust restore', () async {
     final runtime = _runtime();
     final source = _Source(runtime);
-    final access = ARCalibrationRuntimeAccess(source: source, trustRuntime: runtime);
+    final access = ARCalibrationRuntimeAccess(
+      source: source,
+      trustRuntime: runtime,
+    );
     expect(await access.resolve(request), isNull);
     expect(source.calls, 0);
   });
 
-  test('cache re-runs the trusted source for every read', () async {
+  test('cache re-runs the trusted source and refreshes its request per read',
+      () async {
     final runtime = _runtime();
     expect(await runtime.restore(), ARCalibrationTrustRuntimeStatus.ready);
-    final source = _Source();
-    final access = ARCalibrationRuntimeAccess(source: source, trustRuntime: runtime);
+    final source = _Source(runtime);
+    final access = ARCalibrationRuntimeAccess(
+      source: source,
+      trustRuntime: runtime,
+    );
     final cache = ARTrustedCalibrationProfileCache(access);
     var requestBuilds = 0;
     cache.remember('rear-camera', () {
@@ -51,36 +74,51 @@ void main() {
     expect(await cache.read('rear-camera'), isNull);
     expect(cache.length, 0);
   });
-
-  test('raw registry resolver is explicitly marked low-level', () {
-    expect(ARCalibrationProfileRegistry, isNotNull);
-  });
 }
 
 ARCalibrationTrustRuntime _runtime() => ARCalibrationTrustRuntime(
   store: _Store(),
   initialRootAnchors: const ARCalibrationRootAnchorStore(
-    activeRoot: ARCalibrationRootAnchor(keyId: 'offline-root', publicKeyBase64: 'cHVi'),
-    recoveryRoot: ARCalibrationRootAnchor(keyId: 'recovery-root', publicKeyBase64: 'cmVj')),
-  initialTrustRoots: ARCalibrationTrustRootStore(pinnedRootKeyId: 'offline-root'),
+    activeRoot: ARCalibrationRootAnchor(
+      keyId: 'offline-root',
+      publicKeyBase64: 'cHVi',
+    ),
+    recoveryRoot: ARCalibrationRootAnchor(
+      keyId: 'recovery-root',
+      publicKeyBase64: 'cmVj',
+    ),
+  ),
+  initialTrustRoots: ARCalibrationTrustRootStore(
+    pinnedRootKeyId: 'offline-root',
+  ),
 );
 
 class _Source implements ARCalibrationTrustedProfileSource {
+  _Source(this.trustRuntime);
+
+  @override
+  final ARCalibrationTrustRuntime trustRuntime;
   int calls = 0;
+
   @override
   Future<ARTrustedCalibrationResolution> resolve(
     ARCalibrationResolutionRequest request,
   ) async {
     calls++;
     return const ARTrustedCalibrationResolution.failure(
-      ARCalibrationProfileTrustFailure.profileNotResolved);
+      ARCalibrationProfileTrustFailure.profileNotResolved,
+    );
   }
 }
 
 class _Store implements ARCalibrationTrustRuntimeStore {
   @override
   Future<ARCalibrationTrustRuntimeSnapshot?> load() async => null;
+
   @override
-  Future<bool> commit({required int expectedRevision,
-    required ARCalibrationTrustRuntimeSnapshot next}) async => false;
+  Future<bool> commit({
+    required int expectedRevision,
+    required ARCalibrationTrustRuntimeSnapshot next,
+  }) async =>
+      false;
 }
