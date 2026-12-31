@@ -116,7 +116,7 @@ class ARCalibrationTrustRuntime {
       if (!result.isAccepted || result.nextStore == null) {
         return ARCalibrationTrustRuntimeStatus.invalidTransition;
       }
-      return _commitLocked(_snapshot.next(rootAnchors: result.nextStore));
+      return await _commitLocked(_snapshot.next(rootAnchors: result.nextStore));
     } catch (_) {
       return ARCalibrationTrustRuntimeStatus.persistenceFailure;
     } finally { _busy = false; }
@@ -139,7 +139,7 @@ class ARCalibrationTrustRuntime {
         manifestSynchronizedAt: old.manifestSynchronizedAt, keys: old.keys);
       final next = rebased.applyManifest(manifest,
         synchronizedAt: synchronizedAt, verifier: verifier);
-      return _commitLocked(_snapshot.next(trustRoots: next));
+      return await _commitLocked(_snapshot.next(trustRoots: next));
     } catch (_) {
       return ARCalibrationTrustRuntimeStatus.persistenceFailure;
     } finally { _busy = false; }
@@ -165,7 +165,7 @@ class ARCalibrationTrustRuntime {
       final next = await applyCalibrationTrustManifestVerified(
         current: rebased, manifest: manifest,
         synchronizedAt: synchronizedAt, verifier: verifier);
-      return _commitLocked(_snapshot.next(trustRoots: next));
+      return await _commitLocked(_snapshot.next(trustRoots: next));
     } catch (_) {
       return ARCalibrationTrustRuntimeStatus.persistenceFailure;
     } finally { _busy = false; }
@@ -188,7 +188,7 @@ class ARCalibrationTrustRuntime {
         verifier: ARCalibrationTrustAwareRegistryEventVerifier(
           trustRoots: _snapshot.trustRoots, cryptographicVerifier: verifier,
           now: () => synchronizedAt, maximumManifestAge: maximumManifestAge));
-      return _commitLocked(_snapshot.next(revocationLedger: ledger));
+      return await _commitLocked(_snapshot.next(revocationLedger: ledger));
     } catch (_) {
       return ARCalibrationTrustRuntimeStatus.persistenceFailure;
     } finally { _busy = false; }
