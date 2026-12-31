@@ -133,3 +133,8 @@ The `ar_engine` package exports signed trust-manifest contracts, an immutable tr
 ### S26c calibration trust runtime persistence
 
 The engine exports `ARCalibrationTrustRuntime` and `ARCalibrationTrustRuntimeSnapshot` to coordinate S26b trust roots and the S26 revocation ledger. Host persistence uses an atomic revision compare-and-swap over the complete manifest/key set, event cursor and tombstones; memory is updated only after commit. Restore is required before trust updates and profile use. This is a host adapter contract, not secure storage, concrete cryptography, backend manifest distribution or automatic S24 cache interception. See [S26c runtime persistence](../../docs/AR_CALIBRATION_TRUST_RUNTIME_V1.md).
+
+
+### S26i atomic calibration root runtime
+
+The ar_engine trust runtime snapshot now includes active/recovery offline root anchors and root-transition generation alongside the complete manifest and revocation ledger. Root rotation and emergency recovery become active only after a full-snapshot CAS commit; post-transition profile trust fails closed until a higher-generation manifest signed by the replacement root is applied. Host secure storage, anti-rollback and cross-process CAS remain integration requirements. See [S26i atomic root runtime](../../docs/AR_CALIBRATION_ROOT_ATOMIC_RUNTIME_V1.md).
