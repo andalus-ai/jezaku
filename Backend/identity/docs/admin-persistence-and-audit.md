@@ -32,7 +32,7 @@ Migration: `src/main/resources/db/migration/V1__admin_access_and_audit.sql`.
 
 Constraints cover role/permission references, grant scope shape, grant lifecycle, approval requester/approver separation, digest format, audit outcomes, and event/outbox uniqueness. Indexes support subject/grant, scope, pending approval, audit time and outbox dispatch lookups.
 
-The current Identity account model is still in-memory. Therefore `subject_id` and grantor/actor IDs are logical references, not database foreign keys to an account table. The operator profile primary key prevents duplicate profiles; a future account-persistence migration must add the appropriate FK and a safe backfill/rollout plan before claiming referential integrity.
+Identity accounts are now stored in PostgreSQL (`V2__identity_accounts_sessions.sql`), but `subject_id` and grantor/actor IDs are still logical references, not database foreign keys to `identity_account`. The operator profile primary key prevents duplicate profiles; a follow-up migration must add the appropriate FK and a safe backfill/rollout plan before claiming referential integrity.
 
 ## 3. Transactional audit writer
 
@@ -57,7 +57,7 @@ The future dispatcher must claim work with a concurrency-safe lease (for example
 
 ## 5. Production gates still open
 
-- Migrate Identity accounts and sessions from in-memory maps before relying on profile/account referential integrity or multi-instance session consistency.
+- Add the foreign keys from operator profiles and grants to `identity_account` (with a safe backfill) before relying on profile/account referential integrity. Account and session storage is already in PostgreSQL.
 - Add repository/service methods for operator profiles, roles, grants and approvals with optimistic locking and server-side scope resolution.
 - Seed the permission catalogue and role definitions through reviewed, versioned migrations; no implicit superuser or default operator is created by V1.
 - Add transaction integration tests proving audit failure rolls back privileged state changes, unique/FK constraints behave as expected, and concurrent grant/approval updates reject stale versions.

@@ -22,7 +22,7 @@ Identity is not responsible for:
 
 Follow [the admin identity/access/audit contract](../../../docs/admin-identity-and-access.md) and [backend architecture](../../docs/architecture.md).
 
-- Do not store production grants or audit events in the current in-memory maps.
+- Do not store production grants or audit events in the in-memory identity store (used only in dev and tests).
 - Do not add roles to JWTs as an authorization source.
 - Do not expose generic cross-user account mutation endpoints.
 - Every endpoint must authenticate, authorize, enforce scope, validate input and emit audit as appropriate.
@@ -50,4 +50,4 @@ Adapt to the existing package conventions when implementation begins:
 
 ## Persistence implementation status
 
-The initial PostgreSQL/Flyway schema and transactional audit/outbox append primitive are now implemented. The schema includes operator profiles, role/permission catalogues, scoped grants, approvals, audit events and outbox delivery state. It deliberately does not create an account foreign key because Identity accounts remain in-memory. No grant/approval repository, lifecycle service, dispatcher or admin HTTP endpoint exists yet. See [admin-persistence-and-audit.md](admin-persistence-and-audit.md) for the exact boundary and remaining gates.
+The initial PostgreSQL/Flyway schema and transactional audit/outbox append primitive are now implemented. The schema includes operator profiles, role/permission catalogues, scoped grants, approvals, audit events and outbox delivery state. It deliberately does not create an account foreign key yet; Identity accounts are now in PostgreSQL (`identity_account`), so adding the key is a separate migration with a backfill check. No grant/approval repository, lifecycle service, dispatcher or admin HTTP endpoint exists yet. See [admin-persistence-and-audit.md](admin-persistence-and-audit.md) for the exact boundary and remaining gates.
