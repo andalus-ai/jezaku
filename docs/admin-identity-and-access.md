@@ -17,7 +17,7 @@ The following are not yet established:
 - Admin-specific provisioning, invitation, approval, step-up or recovery workflows.
 - A trusted tenant/jurisdiction/resource scope registry.
 
-Important implementation constraint: the current identity service stores accounts, sessions, guardian links and trusted devices in in-memory concurrent maps. Do not implement production operator grants or audit history in those maps. They would disappear on restart and cannot safely support multi-instance deployments.
+Implementation note: accounts, sessions, guardian links and trusted devices are stored in PostgreSQL in production (`V2__identity_accounts_sessions.sql`); dev and tests use an in-memory store selected by `quarkus.datasource.active`. Operator grants and audit history must use the database tables, never the in-memory store, because memory does not survive restarts or work across instances.
 
 ## 2. Security model
 
@@ -251,4 +251,4 @@ Do not ship UI mutations before steps 1–5 are complete.
 
 ## UX-A6 implementation status
 
-Identity now has a PostgreSQL/Flyway migration for operator profiles, role/permission catalogues, scoped grants, approvals, append-only audit events and an outbox table. `AdminAuditWriter` writes the audit row and outbox reference in one transaction. The Identity account/session model remains in-memory, so subject references are not database foreign keys. The migration is enabled for production startup only; dev/test database activation is intentionally disabled pending fixtures. No grant repositories, lifecycle services, dispatcher or admin REST endpoints were added. See [Identity persistence and audit foundation](../Backend/identity/docs/admin-persistence-and-audit.md) for schema details and release gates.
+Identity now has a PostgreSQL/Flyway migration for operator profiles, role/permission catalogues, scoped grants, approvals, append-only audit events and an outbox table. `AdminAuditWriter` writes the audit row and outbox reference in one transaction. Identity accounts and sessions are now stored in the same database (`identity_account`, `identity_session`, …), but the admin tables still hold subject references as plain logical ids rather than foreign keys; adding those keys is a separate, later migration. The migration is enabled for production startup only; dev/test database activation is intentionally disabled pending fixtures. No grant repositories, lifecycle services, dispatcher or admin REST endpoints were added. See [Identity persistence and audit foundation](../Backend/identity/docs/admin-persistence-and-audit.md) for schema details and release gates.

@@ -26,18 +26,17 @@ import tech.kayys.jezaku.identity.IdentityDtos.TrustedDeviceResponse;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import tech.kayys.jezaku.auth.JwtTokens;
 
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 import static tech.kayys.jezaku.taxonomy.JezakuChoices.AGE_BANDS;
@@ -47,20 +46,23 @@ import static tech.kayys.jezaku.validation.TextParams.optionalChoice;
 import static tech.kayys.jezaku.validation.TextParams.optionalTrim;
 import static tech.kayys.jezaku.validation.TextParams.requireChoice;
 import static tech.kayys.jezaku.validation.TextParams.requireText;
+import static tech.kayys.jezaku.validation.TextParams.requireTextMaxLength;
 
 @ApplicationScoped
 public class IdentityService {
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final long ACCESS_TOKEN_MINUTES = 15;
     private static final long REFRESH_TOKEN_DAYS = 30;
+    private static final int MAX_EMAIL = 320;
+    private static final int MAX_USERNAME = 64;
+    private static final int MAX_NAME = 200;
+    private static final int MAX_NOTE = 1000;
 
-    private final Map<String, AccountRecord> accounts = new ConcurrentHashMap<>();
-    private final Map<String, String> accountIdByEmail = new ConcurrentHashMap<>();
-    private final Map<String, String> accountIdByUsername = new ConcurrentHashMap<>();
-    private final Map<String, SessionRecord> sessions = new ConcurrentHashMap<>();
-    private final Map<String, String> sessionIdByRefreshToken = new ConcurrentHashMap<>();
-    private final Map<String, GuardianLinkRecord> guardianLinks = new ConcurrentHashMap<>();
-    private final Map<String, TrustedDeviceRecord> trustedDevices = new ConcurrentHashMap<>();
+    /** Sessions listed per user: newest first, older ones are not shown. */
+    private static final int SESSION_LIST_LIMIT = 100;
+
+    @Inject
+    IdentityRepository repository;
 
     @ConfigProperty(name = "jezaku.auth.jwt-secret")
     Optional<String> jwtSecret;
@@ -89,28 +91,25 @@ public class IdentityService {
             validateCreate(request);
             String email = normalizeEmail(request.email());
             String username = normalizeUsername(request.username());
-            if (accountIdByEmail.containsKey(email)) {
-                throw conflict("Email is already registered");
-            }
-            if (accountIdByUsername.containsKey(username)) {
-                throw conflict("Username is already registered");
-            }
-            Instant now = Instant.now();
+            Instant now = now();
             AccountRecord account = new AccountRecord(
                     "user_" + UUID.randomUUID(),
                     email,
                     username,
                     hashPassword(request.password()),
-                    optionalTrim(request.displayName(), username),
+                    limited(optionalTrim(request.displayName(), username), "displayName", MAX_NAME),
                     normalizeAgeBand(request.ageBand()),
                     "active",
                     false,
                     null,
                     now,
                     now);
-            accounts.put(account.userId(), account);
-            accountIdByEmail.put(email, account.userId());
-            accountIdByUsername.put(username, account.userId());
+            // The store decides: two concurrent registrations of one email or username cannot both succeed.
+            switch (repository.insertAccount(account)) {
+                case EMAIL_TAKEN -> throw conflict("Email is already registered");
+                case USERNAME_TAKEN -> throw conflict("Username is already registered");
+                case CREATED -> { }
+            }
             return toResponse(account);
         });
     }
@@ -121,10 +120,11 @@ public class IdentityService {
 
     public Uni<AccountResponse> updateStatus(String userId, String status) {
         return work(() -> {
-            AccountRecord account = requireAccount(userId);
-            String normalizedStatus = normalizeStatus(status);
-            AccountRecord updated = account.withStatus(normalizedStatus, Instant.now());
-            accounts.put(updated.userId(), updated);
+            String normalizedUserId = requireText(userId, "userId");
+            AccountRecord updated = repository.updateAccountStatus(normalizedUserId, normalizeStatus(status), now());
+            if (updated == null) {
+                throw new NotFoundException("Account not found: " + normalizedUserId);
+            }
             return toResponse(updated);
         });
     }
@@ -148,10 +148,10 @@ public class IdentityService {
                 throw new ForbiddenException("Account is " + account.status());
             }
             if (passwordNeedsUpgrade(account.password())) {
-                account = account.withPassword(hashPassword(request.password()), Instant.now());
-                accounts.put(account.userId(), account);
+                repository.updateAccountPassword(account.userId(), hashPassword(request.password()), now());
             }
-            return toResponse(createSession(account.userId(), optionalTrim(request.deviceId(), "")));
+            return createSession(account.userId(),
+                    limited(optionalTrim(request.deviceId(), ""), "deviceId", MAX_NAME));
         });
     }
 
@@ -161,16 +161,20 @@ public class IdentityService {
                 throw new BadRequestException("Request body is required");
             }
             String refreshToken = requireText(request.refreshToken(), "refreshToken");
-            SessionRecord current = sessionByRefreshToken(refreshToken);
+            SessionRecord current = repository.findSessionByRefreshTokenHash(hash(refreshToken));
             if (current == null || current.revoked()) {
                 throw new ForbiddenException("Refresh token is invalid");
             }
             if (current.refreshExpiresAt().isBefore(Instant.now())) {
-                revokeSession(current);
+                repository.revokeSessionIfActive(current.sessionId());
                 throw new ForbiddenException("Refresh token expired");
             }
-            revokeSession(current);
-            return toResponse(createSession(current.userId(), current.deviceId()));
+            // A refresh token is good for one exchange: only the request that revokes the session may issue the
+            // next one, so concurrent requests with the same token cannot both succeed.
+            if (!repository.revokeSessionIfActive(current.sessionId())) {
+                throw new ForbiddenException("Refresh token is invalid");
+            }
+            return createSession(current.userId(), current.deviceId());
         });
     }
 
@@ -187,7 +191,7 @@ public class IdentityService {
             if (session.expiresAt().isBefore(Instant.now())) {
                 return new SessionValidationResponse(false, session.userId(), session.sessionId(), session.expiresAt(), "expired");
             }
-            AccountRecord account = accounts.get(session.userId());
+            AccountRecord account = repository.findAccountById(session.userId());
             if (account == null || !"active".equals(account.status())) {
                 return new SessionValidationResponse(false, session.userId(), session.sessionId(), session.expiresAt(), "account_inactive");
             }
@@ -198,9 +202,7 @@ public class IdentityService {
     public Uni<List<SessionResponse>> sessions(String userId) {
         return work(() -> {
             String normalizedUserId = requireText(userId, "userId");
-            return sessions.values().stream()
-                    .filter(session -> session.userId().equals(normalizedUserId))
-                    .sorted(Comparator.comparing(SessionRecord::issuedAt).reversed())
+            return repository.findSessionsByUser(normalizedUserId, SESSION_LIST_LIMIT).stream()
                     .map(this::toListing)
                     .toList();
         });
@@ -209,11 +211,11 @@ public class IdentityService {
     public Uni<Void> revoke(String userId, String sessionId) {
         return work(() -> {
             String normalizedUserId = requireText(userId, "userId");
-            SessionRecord session = sessions.get(requireText(sessionId, "sessionId"));
+            SessionRecord session = repository.findSessionById(requireText(sessionId, "sessionId"));
             if (session == null || !session.userId().equals(normalizedUserId)) {
                 throw new NotFoundException("Session not found: " + sessionId);
             }
-            revokeSession(session);
+            repository.revokeSessionIfActive(session.sessionId());
             return null;
         });
     }
@@ -225,18 +227,19 @@ public class IdentityService {
             }
             AccountRecord child = requireAccount(request.childUserId());
             String guardianEmail = normalizeEmail(request.guardianEmail());
-            String guardianUserId = accountIdByEmail.get(guardianEmail);
-            Instant now = Instant.now();
+            AccountRecord guardianAccount = repository.findAccountByEmail(guardianEmail);
+            String guardianUserId = guardianAccount == null ? null : guardianAccount.userId();
+            Instant now = now();
             GuardianLinkRecord link = new GuardianLinkRecord(
                     "guardian_link_" + UUID.randomUUID(),
                     child.userId(),
                     guardianUserId,
                     guardianEmail,
-                    optionalTrim(request.note(), ""),
+                    limited(optionalTrim(request.note(), ""), "note", MAX_NOTE),
                     "pending",
                     now,
                     now);
-            guardianLinks.put(link.id(), link);
+            repository.saveGuardianLink(link);
             return toResponse(link);
         });
     }
@@ -254,11 +257,12 @@ public class IdentityService {
             if (link.guardianUserId() != null && !link.guardianUserId().equals(guardian.userId())) {
                 throw new ForbiddenException("Only the invited guardian can approve this link");
             }
-            Instant now = Instant.now();
-            GuardianLinkRecord approved = link.approve(guardian.userId(), now);
-            guardianLinks.put(approved.id(), approved);
-            AccountRecord child = requireAccount(link.childUserId()).withGuardian(guardian.userId(), now);
-            accounts.put(child.userId(), child);
+            // Approval and the guardian on the child's account change together, and only while still pending.
+            GuardianLinkRecord approved = repository.approveGuardianLinkIfPending(link.id(), guardian.userId(), now());
+            if (approved == null) {
+                GuardianLinkRecord latest = requireGuardianLink(linkId);
+                throw conflict("Guardian link is already " + latest.status());
+            }
             return toResponse(approved);
         });
     }
@@ -266,9 +270,7 @@ public class IdentityService {
     public Uni<List<GuardianLinkResponse>> guardianLinks(String userId) {
         return work(() -> {
             String normalizedUserId = requireText(userId, "userId");
-            return guardianLinks.values().stream()
-                    .filter(link -> link.childUserId().equals(normalizedUserId) || normalizedUserId.equals(link.guardianUserId()))
-                    .sorted(Comparator.comparing(GuardianLinkRecord::createdAt).reversed())
+            return repository.findGuardianLinksByUser(normalizedUserId).stream()
                     .map(this::toResponse)
                     .toList();
         });
@@ -280,30 +282,25 @@ public class IdentityService {
                 throw new BadRequestException("Request body is required");
             }
             String userId = requireAccount(request.userId()).userId();
-            String deviceId = requireText(request.deviceId(), "deviceId");
+            String deviceId = requireTextMaxLength(request.deviceId(), "deviceId", MAX_NAME);
             String platform = normalizePlatform(request.platform());
-            String key = deviceKey(userId, deviceId);
-            Instant now = Instant.now();
-            TrustedDeviceRecord existing = trustedDevices.get(key);
-            TrustedDeviceRecord trusted = new TrustedDeviceRecord(
+            Instant now = now();
+            // Inserts, or updates an existing device and keeps its creation time.
+            return toResponse(repository.upsertTrustedDevice(new TrustedDeviceRecord(
                     userId,
                     deviceId,
                     platform,
-                    optionalTrim(request.deviceName(), platform),
+                    limited(optionalTrim(request.deviceName(), platform), "deviceName", MAX_NAME),
                     true,
-                    existing == null ? now : existing.createdAt(),
-                    now);
-            trustedDevices.put(key, trusted);
-            return toResponse(trusted);
+                    now,
+                    now)));
         });
     }
 
     public Uni<List<TrustedDeviceResponse>> trustedDevices(String userId) {
         return work(() -> {
             String normalizedUserId = requireText(userId, "userId");
-            return trustedDevices.values().stream()
-                    .filter(device -> device.userId().equals(normalizedUserId))
-                    .sorted(Comparator.comparing(TrustedDeviceRecord::updatedAt).reversed())
+            return repository.findTrustedDevicesByUser(normalizedUserId).stream()
                     .map(this::toResponse)
                     .toList();
         });
@@ -311,12 +308,11 @@ public class IdentityService {
 
     public Uni<Void> untrustDevice(String userId, String deviceId) {
         return work(() -> {
-            String key = deviceKey(requireText(userId, "userId"), requireText(deviceId, "deviceId"));
-            TrustedDeviceRecord device = trustedDevices.get(key);
+            TrustedDeviceRecord device = repository.untrustDevice(
+                    requireText(userId, "userId"), requireText(deviceId, "deviceId"), now());
             if (device == null) {
                 throw new NotFoundException("Trusted device not found: " + deviceId);
             }
-            trustedDevices.put(key, device.withTrusted(false, Instant.now()));
             return null;
         });
     }
@@ -324,18 +320,9 @@ public class IdentityService {
     public Uni<IdentityOverviewResponse> overview(String userId) {
         return work(() -> {
             String normalizedUserId = requireText(userId, "userId");
-            int activeSessions = (int) sessions.values().stream()
-                    .filter(session -> session.userId().equals(normalizedUserId))
-                    .filter(session -> !session.revoked())
-                    .filter(session -> session.expiresAt().isAfter(Instant.now()))
-                    .count();
-            int trustedDeviceCount = (int) trustedDevices.values().stream()
-                    .filter(device -> device.userId().equals(normalizedUserId))
-                    .filter(TrustedDeviceRecord::trusted)
-                    .count();
-            List<GuardianLinkResponse> links = guardianLinks.values().stream()
-                    .filter(link -> link.childUserId().equals(normalizedUserId) || normalizedUserId.equals(link.guardianUserId()))
-                    .sorted(Comparator.comparing(GuardianLinkRecord::createdAt).reversed())
+            int activeSessions = repository.countActiveSessions(normalizedUserId, Instant.now());
+            int trustedDeviceCount = repository.countTrustedDevices(normalizedUserId);
+            List<GuardianLinkResponse> links = repository.findGuardianLinksByUser(normalizedUserId).stream()
                     .map(this::toResponse)
                     .toList();
             int pendingLinks = (int) links.stream()
@@ -346,20 +333,18 @@ public class IdentityService {
     }
 
     private void seed() {
-        // Development and test fixtures only; production sets jezaku.identity.seed.enabled=false.
+        // Development and test fixtures only; production sets jezaku.identity.seed.enabled=false. Idempotent, so a
+        // restart against a database that already holds the fixtures does not fail.
         String seedHash = hashPassword("jezakuPass123");
         AccountRecord current = seedAccount("user_current", "alya@example.test", "alya", "Alya Pathmaker", "adult", null, seedHash);
         AccountRecord guardian = seedAccount("guardian_1", "guardian@example.test", "guardian1", "Nara Guardian", "adult", null, seedHash);
         AccountRecord teen = seedAccount("teen_explorer", "nara@example.test", "nara", "Nara Explorer", "teen", guardian.userId(), seedHash);
-        accounts.put(current.userId(), current);
-        accounts.put(guardian.userId(), guardian);
-        accounts.put(teen.userId(), teen);
-        index(current);
-        index(guardian);
-        index(teen);
-        trustedDevices.put(deviceKey(current.userId(), "seed-device"),
-                new TrustedDeviceRecord(current.userId(), "seed-device", "android", "Pixel Camera", true,
-                        Instant.now().minusSeconds(3_600), Instant.now().minusSeconds(900)));
+        repository.insertAccount(current);
+        repository.insertAccount(guardian);
+        repository.insertAccount(teen);
+        Instant now = now();
+        repository.upsertTrustedDevice(new TrustedDeviceRecord(current.userId(), "seed-device", "android", "Pixel Camera",
+                true, now.minusSeconds(3_600), now.minusSeconds(900)));
     }
 
     private AccountRecord seedAccount(
@@ -370,39 +355,29 @@ public class IdentityService {
             String ageBand,
             String guardianUserId,
             String passwordHash) {
-        Instant now = Instant.now();
+        Instant now = now();
         return new AccountRecord(userId, email, username, passwordHash, displayName, ageBand,
                 "active", true, guardianUserId, now.minusSeconds(7_200), now.minusSeconds(600));
     }
 
-    private void index(AccountRecord account) {
-        accountIdByEmail.put(account.email(), account.userId());
-        accountIdByUsername.put(account.username(), account.userId());
-    }
-
-    private SessionRecord createSession(String userId, String deviceId) {
+    /** Creates and stores a session and returns it with its tokens; the tokens exist only in this response. */
+    private SessionResponse createSession(String userId, String deviceId) {
         Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
         String sessionId = "session_" + UUID.randomUUID();
         Instant expiresAt = now.plus(ACCESS_TOKEN_MINUTES, ChronoUnit.MINUTES);
+        String accessToken = JwtTokens.issue(secret(), new JwtTokens.Claims(userId, sessionId, now, expiresAt));
+        String refreshToken = token("refresh");
         SessionRecord session = new SessionRecord(
                 sessionId,
                 userId,
-                JwtTokens.issue(secret(), new JwtTokens.Claims(userId, sessionId, now, expiresAt)),
-                token("refresh"),
+                hash(refreshToken),
                 deviceId,
                 now,
                 expiresAt,
                 now.plus(REFRESH_TOKEN_DAYS, ChronoUnit.DAYS),
                 false);
-        sessions.put(session.sessionId(), session);
-        sessionIdByRefreshToken.put(session.refreshToken(), session.sessionId());
-        return session;
-    }
-
-    private void revokeSession(SessionRecord session) {
-        SessionRecord revoked = session.revoke();
-        sessions.put(revoked.sessionId(), revoked);
-        sessionIdByRefreshToken.remove(revoked.refreshToken());
+        repository.saveSession(session);
+        return new SessionResponse(sessionId, userId, accessToken, refreshToken, deviceId, now, expiresAt, false);
     }
 
     /** Verifies the signed token first, then returns the live session it names (so revocation still applies here). */
@@ -411,23 +386,18 @@ public class IdentityService {
         if (claims.isEmpty()) {
             return null;
         }
-        SessionRecord session = sessions.get(claims.get().sessionId());
+        SessionRecord session = repository.findSessionById(claims.get().sessionId());
         return session != null && session.userId().equals(claims.get().userId()) ? session : null;
     }
 
-    private SessionRecord sessionByRefreshToken(String refreshToken) {
-        String sessionId = sessionIdByRefreshToken.get(refreshToken);
-        return sessionId == null ? null : sessions.get(sessionId);
-    }
-
     private AccountRecord lookupAccount(String identifier) {
-        String userId = identifier.contains("@") ? accountIdByEmail.get(identifier) : accountIdByUsername.get(identifier);
-        return userId == null ? null : accounts.get(userId);
+        return identifier.contains("@") ? repository.findAccountByEmail(identifier)
+                : repository.findAccountByUsername(identifier);
     }
 
     private AccountRecord requireAccount(String userId) {
         String normalizedUserId = requireText(userId, "userId");
-        AccountRecord account = accounts.get(normalizedUserId);
+        AccountRecord account = repository.findAccountById(normalizedUserId);
         if (account == null) {
             throw new NotFoundException("Account not found: " + normalizedUserId);
         }
@@ -436,7 +406,7 @@ public class IdentityService {
 
     private GuardianLinkRecord requireGuardianLink(String linkId) {
         String normalizedLinkId = requireText(linkId, "linkId");
-        GuardianLinkRecord link = guardianLinks.get(normalizedLinkId);
+        GuardianLinkRecord link = repository.findGuardianLink(normalizedLinkId);
         if (link == null) {
             throw new NotFoundException("Guardian link not found: " + normalizedLinkId);
         }
@@ -460,11 +430,6 @@ public class IdentityService {
         return new AccountResponse(account.userId(), account.email(), account.username(), account.displayName(),
                 account.ageBand(), account.status(), account.emailVerified(), account.guardianUserId(),
                 account.createdAt(), account.updatedAt());
-    }
-
-    private SessionResponse toResponse(SessionRecord session) {
-        return new SessionResponse(session.sessionId(), session.userId(), session.accessToken(), session.refreshToken(),
-                session.deviceId(), session.issuedAt(), session.expiresAt(), session.revoked());
     }
 
     /** Session listings never include credentials; those are only returned when the session is created. */
@@ -506,7 +471,7 @@ public class IdentityService {
         if (!email.contains("@") || email.startsWith("@") || email.endsWith("@")) {
             throw new BadRequestException("email is invalid");
         }
-        return email;
+        return limited(email, "email", MAX_EMAIL);
     }
 
     private String normalizeUsername(String value) {
@@ -514,7 +479,7 @@ public class IdentityService {
         if (username.length() < 3) {
             throw new BadRequestException("username must contain at least 3 valid characters");
         }
-        return username;
+        return limited(username, "username", MAX_USERNAME);
     }
 
     private String normalizeAgeBand(String value) {
@@ -529,8 +494,25 @@ public class IdentityService {
         return requireChoice(value, PLATFORMS, "platform", "platform must be ios, android, web, or macos");
     }
 
-    private String deviceKey(String userId, String deviceId) {
-        return userId + "->" + deviceId;
+    /** SHA-256 of a random token: tokens have 256 bits of entropy, so no salt or stretching is needed. */
+    private static String hash(String value) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException exception) {
+            throw new IllegalStateException("SHA-256 is not available", exception);
+        }
+    }
+
+    /** Timestamps stored in the database have microsecond precision; use the same here so values compare equal. */
+    private static Instant now() {
+        return Instant.now().truncatedTo(ChronoUnit.MICROS);
+    }
+
+    private static String limited(String value, String field, int maxLength) {
+        if (value.length() > maxLength) {
+            throw new BadRequestException(field + " must contain at most " + maxLength + " characters");
+        }
+        return value;
     }
 
     private WebApplicationException conflict(String message) {
@@ -539,77 +521,5 @@ public class IdentityService {
 
     private <T> Uni<T> work(Supplier<T> supplier) {
         return Uni.createFrom().item(supplier).runSubscriptionOn(Infrastructure.getDefaultWorkerPool());
-    }
-
-    private record AccountRecord(
-            String userId,
-            String email,
-            String username,
-            String password,
-            String displayName,
-            String ageBand,
-            String status,
-            boolean emailVerified,
-            String guardianUserId,
-            Instant createdAt,
-            Instant updatedAt) {
-        AccountRecord withStatus(String status, Instant updatedAt) {
-            return new AccountRecord(userId, email, username, password, displayName, ageBand, status, emailVerified,
-                    guardianUserId, createdAt, updatedAt);
-        }
-
-        AccountRecord withPassword(String password, Instant updatedAt) {
-            return new AccountRecord(userId, email, username, password, displayName, ageBand, status, emailVerified,
-                    guardianUserId, createdAt, updatedAt);
-        }
-
-        AccountRecord withGuardian(String guardianUserId, Instant updatedAt) {
-            return new AccountRecord(userId, email, username, password, displayName, ageBand, status, emailVerified,
-                    guardianUserId, createdAt, updatedAt);
-        }
-    }
-
-    private record SessionRecord(
-            String sessionId,
-            String userId,
-            String accessToken,
-            String refreshToken,
-            String deviceId,
-            Instant issuedAt,
-            Instant expiresAt,
-            Instant refreshExpiresAt,
-            boolean revoked) {
-        SessionRecord revoke() {
-            return new SessionRecord(sessionId, userId, accessToken, refreshToken, deviceId, issuedAt, expiresAt,
-                    refreshExpiresAt, true);
-        }
-    }
-
-    private record GuardianLinkRecord(
-            String id,
-            String childUserId,
-            String guardianUserId,
-            String guardianEmail,
-            String note,
-            String status,
-            Instant createdAt,
-            Instant updatedAt) {
-        GuardianLinkRecord approve(String guardianUserId, Instant updatedAt) {
-            return new GuardianLinkRecord(id, childUserId, guardianUserId, guardianEmail, note, "approved", createdAt,
-                    updatedAt);
-        }
-    }
-
-    private record TrustedDeviceRecord(
-            String userId,
-            String deviceId,
-            String platform,
-            String deviceName,
-            boolean trusted,
-            Instant createdAt,
-            Instant updatedAt) {
-        TrustedDeviceRecord withTrusted(boolean trusted, Instant updatedAt) {
-            return new TrustedDeviceRecord(userId, deviceId, platform, deviceName, trusted, createdAt, updatedAt);
-        }
     }
 }
