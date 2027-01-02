@@ -148,3 +148,8 @@ The ar_engine trust runtime snapshot now includes active/recovery offline root a
 ### S26k Java/Dart calibration signature interoperability
 
 The ar_engine and Backend/camera test suites share an S25 golden fixture for exact publisher-digest and reviewer-attestation Ed25519 verification, including SPKI decoding and timestamp precision boundaries. Backend publication rejects nanosecond values that Dart cannot preserve. This is test interoperability, not production key provisioning or app-wide consumer migration. See docs/AR_CALIBRATION_S25_INTEROPERABILITY_V1.md.
+
+
+### S26l application calibration consumer boundary
+
+The Jezaku app audit distinguishes manual anchor placement corrections and session-local AR poses from device-specific camera calibration profiles. It adds an architecture regression test against direct low-level registry resolution and documents the missing host bootstrap prerequisites: authenticated profile/proof client, pinned root, atomic anti-rollback trust persistence and lease-based application. See `docs/AR_CALIBRATION_APP_CONSUMER_AUDIT_V1.md`.
