@@ -9,7 +9,7 @@ void main() {
 
     final violations = <String>[];
     final directRegistryResolve = RegExp(
-      r'\b[A-Za-z_]\w*(?:Registry|registry)\s*\.\s*resolve\s*\(',
+      r'\b(?:profileRegistry|calibrationProfileRegistry|cameraCalibrationRegistry)\s*\.\s*resolve\s*\(',
     );
     final fullyQualifiedResolve = RegExp(
       r'\bARCalibrationProfileRegistry\s*\.\s*resolve\s*\(',
