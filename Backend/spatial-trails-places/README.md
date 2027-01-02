@@ -15,6 +15,14 @@ Production defaults to `jezaku.spatial.safety.enforced=true`. Configure `JEZAKU_
 
 Trail history still stores completed stop identifiers and timestamps; it does not own authoritative route geometry or expose a route-preview/navigation API. The `SpatialSafety` boundary now supports bounded route-alternative assessment through the central Safety API, and `HttpSpatialSafety` validates the response as a complete ordered set (including route IDs, outcome consistency, segment indices, and validity). The adapter does not generate routes or claim a live navigation session is authorized. A route provider such as Idrisi must supply the geometry; a future navigation orchestrator must select only permitted alternatives and re-evaluate before guidance and when the route/session changes. Completed trail history remains personal activity data, not a live route authorization.
 
+## Anchor visibility and trail privacy
+
+Reads of anchors and places are scoped to the caller, in the repository queries: `public` anchors are visible to everyone (anonymous callers included), while `friends` and `private` anchors are visible only to their owner. This service has no friend graph, so `friends` fails closed; widening it needs a friendship check against the social service. Nearby places and place detail count and list only the anchors the caller may see, and place detail returns only the caller's own recent trails. Creating an anchor accepts only `public`, `friends` or `private` (default `private`).
+
+## Storage
+
+Anchors, trail history and saved trails are kept in PostgreSQL when `JEZAKU_SPATIAL_DB_ENABLED=true` (see `Backend/docs/deployment.md`); otherwise they live in memory. The place catalog is demo content without an ingestion path and is loaded only into the in-memory store.
+
 ## Running the application in dev mode
 
 You can run your application in dev mode that enables live coding using:

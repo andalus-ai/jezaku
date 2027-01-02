@@ -1,11 +1,13 @@
 package tech.kayys.jezaku.spatial;
 
 import io.smallrye.mutiny.Uni;
+import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import tech.kayys.jezaku.spatial.SpatialDtos.AnchorCreateRequest;
 import tech.kayys.jezaku.spatial.SpatialDtos.AnchorResponse;
 import tech.kayys.jezaku.spatial.SpatialDtos.GeoPoint;
@@ -17,64 +19,106 @@ import tech.kayys.jezaku.spatial.SpatialDtos.TrailHistoryEntry;
 import tech.kayys.jezaku.spatial.SpatialDtos.TrailHistoryResponse;
 import tech.kayys.jezaku.spatial.SpatialDtos.TrailHistorySummary;
 
-import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static tech.kayys.jezaku.geo.GeoMath.distanceMeters;
 import static tech.kayys.jezaku.geo.GeoMath.normalizeDegrees;
 import static tech.kayys.jezaku.geo.GeoMath.round1;
 import static tech.kayys.jezaku.geo.GeoMath.validateLatLng;
+import static tech.kayys.jezaku.taxonomy.JezakuChoices.VISIBILITIES;
 import static tech.kayys.jezaku.validation.RequestParams.normalizePositiveDouble;
 
 @ApplicationScoped
 public class SpatialService {
     private static final double DEFAULT_DISTANCE = 0;
     private static final int MAX_HISTORY = 100;
+    private static final int MAX_STOPS = 200;
+    private static final int MAX_ID = 120;
+    private static final int MAX_TITLE = 200;
+    private static final int MAX_URL = 2048;
+    private static final int MAX_SOURCE = 48;
+    private static final int MAX_WALL_ID = 160;
+    /** Metres per degree of latitude is at least 110.5 km; the smaller figure only widens the search box. */
+    private static final double METERS_PER_DEGREE = 110_000.0;
 
     private final SpatialSafety spatialSafety;
-    private final Map<String, AnchorRecord> anchors = new ConcurrentHashMap<>();
-    private final Map<String, TrailRecord> trails = new ConcurrentHashMap<>();
+    private final SpatialRepository repository;
+    /** The place catalog is demo content: there is no authoring or ingestion path for places yet. */
     private final Map<String, PlaceRecord> places = new ConcurrentHashMap<>();
-    private final Map<String, Set<String>> savedTrailIdsByUser = new ConcurrentHashMap<>();
+
+    /**
+     * Demo places and anchors are loaded unless {@code jezaku.spatial.seed-demo-data} says otherwise. When it is not
+     * set they are loaded only without a database, so a database-backed deployment never shows invented places.
+     */
+    @ConfigProperty(name = "jezaku.spatial.seed-demo-data")
+    Optional<Boolean> seedDemoData = Optional.empty();
+
+    @ConfigProperty(name = "quarkus.datasource.active", defaultValue = "false")
+    boolean databaseActive;
 
     @Inject
-    public SpatialService(SpatialSafety spatialSafety) {
+    public SpatialService(SpatialSafety spatialSafety, SpatialRepository repository) {
         this.spatialSafety = spatialSafety;
+        this.repository = repository;
+    }
+
+    /** Keeps isolated domain tests independent from the remote Safety service; in-memory store with demo data. */
+    public SpatialService(SpatialSafety spatialSafety) {
+        this(spatialSafety, new InMemorySpatialRepository());
         seedPlaces();
         seedAnchors();
     }
 
-    /** Keeps isolated domain tests independent from the remote Safety service. */
     public SpatialService() {
         this(SpatialSafety.allowAll());
     }
 
+    @PostConstruct
+    void initialize() {
+        if (seedDemoData.orElse(!databaseActive)) {
+            seedPlaces();
+            seedAnchors();
+        }
+    }
+
+    public Uni<List<AnchorResponse>> nearbyAnchors(double latitude, double longitude, double radiusMeters) {
+        return nearbyAnchors(latitude, longitude, radiusMeters, null);
+    }
+
+    /** Anchors within the radius that {@code viewerId} may see ({@code null}: public anchors only). */
     public Uni<List<AnchorResponse>> nearbyAnchors(
             double latitude,
             double longitude,
-            double radiusMeters) {
+            double radiusMeters,
+            String viewerId) {
         return Uni.createFrom().item(() -> {
             validateLatLng(latitude, longitude);
             final var radius = normalizeRadius(radiusMeters);
-            List<AnchorRecord> candidates = anchors.values().stream()
+            List<AnchorRecord> candidates = new ArrayList<>();
+            for (double[] box : searchBoxes(latitude, longitude, radius)) {
+                candidates.addAll(repository.findVisibleAnchorsInBox(viewerId, box[0], box[1], box[2], box[3]));
+            }
+            // The box only narrows the query; the exact distance decides.
+            List<AnchorRecord> inRange = candidates.stream()
                     .filter(anchor -> distanceMeters(latitude, longitude,
-                            anchor.position.latitude(), anchor.position.longitude()) <= radius)
+                            anchor.position().latitude(), anchor.position().longitude()) <= radius)
                     .toList();
             List<AnchorRecord> permitted = spatiallyPermitted(
-                    candidates, spatialSafety.evaluate("DISCOVER", positionsOfAnchors(candidates)));
+                    inRange, spatialSafety.evaluate("DISCOVER", positionsOfAnchors(inRange)));
             return permitted.stream()
                     .map(anchor -> anchorResponse(anchor,
-                            distanceMeters(latitude, longitude, anchor.position.latitude(), anchor.position.longitude())))
+                            distanceMeters(latitude, longitude, anchor.position().latitude(), anchor.position().longitude())))
                     .sorted(Comparator.comparingDouble(AnchorResponse::distanceMeters))
                     .toList();
         });
@@ -82,38 +126,47 @@ public class SpatialService {
 
     public Uni<AnchorResponse> createAnchor(AnchorCreateRequest request) {
         return Uni.createFrom().item(() -> {
-            final var ownerId = requireText(request.ownerId(), "ownerId");
-            final var title = requireText(request.title(), "title");
+            final var ownerId = limited(requireText(request.ownerId(), "ownerId"), "ownerId", MAX_ID);
+            final var title = limited(requireText(request.title(), "title"), "title", MAX_TITLE);
             final var position = requirePosition(request.position());
-            spatialSafety.requirePublishPermitted(position);
             final var visibility = defaultText(request.visibility(), "private").toLowerCase(Locale.ROOT);
+            if (!VISIBILITIES.contains(visibility)) {
+                throw new BadRequestException("visibility must be public, friends, or private");
+            }
+            final var mediaUrl = limited(defaultText(request.mediaUrl(), ""), "mediaUrl", MAX_URL);
+            final var placeId = limitedOptional(normalizeOptional(request.placeId()), "placeId", MAX_ID);
+            final var heading = normalizeDegrees(request.headingDegrees(), "headingDegrees");
+            spatialSafety.requirePublishPermitted(position);
             final var id = "anchor_" + UUID.randomUUID();
             final var anchor = new AnchorRecord(
                     id,
                     ownerId,
                     title,
-                    defaultText(request.mediaUrl(), ""),
+                    mediaUrl,
                     position,
-                    normalizeDegrees(request.headingDegrees(), "headingDegrees"),
+                    heading,
                     visibility,
-                    normalizeOptional(request.placeId()),
-                    Instant.now());
-            anchors.put(id, anchor);
+                    placeId,
+                    Instant.now().truncatedTo(ChronoUnit.MICROS));
+            repository.saveAnchor(anchor);
             return anchorResponse(anchor, DEFAULT_DISTANCE);
         });
     }
 
     public Uni<TrailHistoryEntry> recordTrailCompletion(TrailCompletionRequest request) {
         return Uni.createFrom().item(() -> {
-            final var userId = requireText(request.userId(), "userId");
-            final var title = defaultText(request.title(), "AR trail");
-            final var source = normalizeSource(request.source());
+            final var userId = limited(requireText(request.userId(), "userId"), "userId", MAX_ID);
+            final var title = limited(defaultText(request.title(), "AR trail"), "title", MAX_TITLE);
+            final var source = limited(normalizeSource(request.source()), "source", MAX_SOURCE);
             final var memoryIds = normalizeMemoryIds(request.memoryIds());
             if (memoryIds.size() < 2) {
                 throw new BadRequestException("memoryIds must contain at least two stops");
             }
-            final var startedAt = requireInstant(request.startedAt(), "startedAt");
-            final var finishedAt = requireInstant(request.finishedAt(), "finishedAt");
+            if (memoryIds.size() > MAX_STOPS) {
+                throw new BadRequestException("memoryIds must contain at most " + MAX_STOPS + " stops");
+            }
+            final var startedAt = requireInstant(request.startedAt(), "startedAt").truncatedTo(ChronoUnit.MICROS);
+            final var finishedAt = requireInstant(request.finishedAt(), "finishedAt").truncatedTo(ChronoUnit.MICROS);
             if (finishedAt.isBefore(startedAt)) {
                 throw new BadRequestException("finishedAt must not be before startedAt");
             }
@@ -126,9 +179,9 @@ public class SpatialService {
                     List.copyOf(memoryIds),
                     startedAt,
                     finishedAt,
-                    normalizeOptional(request.sourceWallId()));
-            trails.put(trail.id, trail);
-            return trailEntry(trail);
+                    limitedOptional(normalizeOptional(request.sourceWallId()), "sourceWallId", MAX_WALL_ID));
+            repository.saveTrail(trail);
+            return trailEntry(trail, Set.of());
         });
     }
 
@@ -139,18 +192,7 @@ public class SpatialService {
     public Uni<TrailHistoryResponse> clearTrailHistory(String userId) {
         return Uni.createFrom().item(() -> {
             final var normalizedUserId = requireText(userId, "userId");
-            final var deletedTrailIds = new LinkedHashSet<String>();
-            trails.values().removeIf(trail -> {
-                final var shouldDelete = trail.userId.equals(normalizedUserId);
-                if (shouldDelete) {
-                    deletedTrailIds.add(trail.id);
-                }
-                return shouldDelete;
-            });
-            savedTrailIdsByUser.computeIfPresent(normalizedUserId, (ignored, savedTrailIds) -> {
-                savedTrailIds.removeAll(deletedTrailIds);
-                return savedTrailIds.isEmpty() ? null : savedTrailIds;
-            });
+            repository.deleteTrailsByUser(normalizedUserId);
             return trailHistoryResponse(normalizedUserId);
         });
     }
@@ -160,20 +202,18 @@ public class SpatialService {
             final var normalizedUserId = requireText(userId, "userId");
             final var normalizedTrailId = requireText(trailId, "trailId");
             final var trail = trailForUser(normalizedUserId, normalizedTrailId);
-            savedTrailIdsByUser
-                    .computeIfAbsent(normalizedUserId, ignored -> ConcurrentHashMap.newKeySet())
-                    .add(normalizedTrailId);
-            return trailEntry(trail);
+            repository.saveTrailMark(normalizedUserId, normalizedTrailId);
+            return trailEntry(trail, repository.findSavedTrailIds(normalizedUserId));
         });
     }
 
     public Uni<List<TrailHistoryEntry>> savedTrails(String userId) {
         return Uni.createFrom().item(() -> {
             final var normalizedUserId = requireText(userId, "userId");
-            final var savedTrailIds = savedTrailIdsByUser.getOrDefault(normalizedUserId, Set.of());
-            return userTrails(normalizedUserId).stream()
-                    .filter(trail -> savedTrailIds.contains(trail.id))
-                    .map(this::trailEntry)
+            // Everything returned here is saved by definition.
+            final var savedIds = repository.findSavedTrailIds(normalizedUserId);
+            return repository.findSavedTrails(normalizedUserId).stream()
+                    .map(trail -> trailEntry(trail, savedIds))
                     .toList();
         });
     }
@@ -184,17 +224,19 @@ public class SpatialService {
                     final var normalizedUserId = requireText(userId, "userId");
                     final var normalizedTrailId = requireText(trailId, "trailId");
                     trailForUser(normalizedUserId, normalizedTrailId);
-                    savedTrailIdsByUser.computeIfPresent(normalizedUserId, (ignored, savedTrailIds) -> {
-                        savedTrailIds.remove(normalizedTrailId);
-                        return savedTrailIds.isEmpty() ? null : savedTrailIds;
-                    });
+                    repository.removeTrailMark(normalizedUserId, normalizedTrailId);
                 });
+    }
+
+    public Uni<List<PlaceSummary>> nearbyPlaces(double latitude, double longitude, double radiusMeters) {
+        return nearbyPlaces(latitude, longitude, radiusMeters, null);
     }
 
     public Uni<List<PlaceSummary>> nearbyPlaces(
             double latitude,
             double longitude,
-            double radiusMeters) {
+            double radiusMeters,
+            String viewerId) {
         return Uni.createFrom().item(() -> {
             validateLatLng(latitude, longitude);
             final var radius = normalizeRadius(radiusMeters);
@@ -206,9 +248,7 @@ public class SpatialService {
                     candidates, spatialSafety.evaluate("DISCOVER", positionsOfPlaces(candidates)));
             Set<String> permittedPlaceIds = permitted.stream().map(PlaceRecord::id)
                     .collect(java.util.stream.Collectors.toSet());
-            List<AnchorRecord> anchorCandidates = anchors.values().stream()
-                    .filter(anchor -> permittedPlaceIds.contains(anchor.placeId))
-                    .toList();
+            List<AnchorRecord> anchorCandidates = repository.findVisibleAnchorsByPlaces(viewerId, permittedPlaceIds);
             List<AnchorRecord> visibleAnchors = spatiallyPermitted(
                     anchorCandidates, spatialSafety.evaluate("RENDER", positionsOfAnchors(anchorCandidates)));
             return permitted.stream()
@@ -221,6 +261,14 @@ public class SpatialService {
     }
 
     public Uni<PlaceDetail> placeDetail(String placeId) {
+        return placeDetail(placeId, null);
+    }
+
+    /**
+     * Place detail for {@code viewerId} ({@code null}: anonymous). Anchors are the ones the viewer may see; recent
+     * trails are the viewer's own, never other users' activity.
+     */
+    public Uni<PlaceDetail> placeDetail(String placeId, String viewerId) {
         return Uni.createFrom().item(() -> {
             final var normalizedPlaceId = requireText(placeId, "placeId");
             final var place = places.get(normalizedPlaceId);
@@ -231,9 +279,7 @@ public class SpatialService {
             if (spatiallyPermitted(List.of(place), placeDecision).isEmpty()) {
                 throw new NotFoundException("place not found");
             }
-            List<AnchorRecord> anchorCandidates = anchors.values().stream()
-                    .filter(anchor -> normalizedPlaceId.equals(anchor.placeId))
-                    .toList();
+            List<AnchorRecord> anchorCandidates = repository.findVisibleAnchorsByPlaces(viewerId, Set.of(normalizedPlaceId));
             List<AnchorRecord> visibleAnchors = spatiallyPermitted(
                     anchorCandidates, spatialSafety.evaluate("RENDER", positionsOfAnchors(anchorCandidates)));
             final var placeAnchors = visibleAnchors.stream()
@@ -242,15 +288,39 @@ public class SpatialService {
                     .toList();
             Set<String> visibleAnchorIds = visibleAnchors.stream()
                     .map(AnchorRecord::id).collect(java.util.stream.Collectors.toSet());
-            final var recentTrails = trails.values().stream()
-                    .filter(trail -> trailTouchesAnchors(trail, visibleAnchorIds))
-                    .sorted(Comparator.comparing(TrailRecord::finishedAt).reversed())
-                    .limit(10)
-                    .map(this::trailEntry)
-                    .toList();
+            final var recentTrails = viewerId == null ? List.<TrailHistoryEntry>of()
+                    : trailEntries(viewerId, repository.findUserTrailsTouching(viewerId, visibleAnchorIds, 10));
             return new PlaceDetail(placeSummary(place, DEFAULT_DISTANCE, visibleAnchors),
                     placeAnchors, recentTrails);
         });
+    }
+
+    /**
+     * Query boxes covering the circle, as {min latitude, max latitude, min longitude, max longitude}. Two boxes when
+     * the circle crosses the antimeridian, one covering every longitude near a pole.
+     */
+    static List<double[]> searchBoxes(double latitude, double longitude, double radiusMeters) {
+        double latDelta = radiusMeters / METERS_PER_DEGREE;
+        double minLat = Math.max(-90.0, latitude - latDelta);
+        double maxLat = Math.min(90.0, latitude + latDelta);
+        double widestLat = Math.max(Math.abs(minLat), Math.abs(maxLat));
+        double cos = Math.cos(Math.toRadians(widestLat));
+        if (latitude - latDelta <= -90.0 || latitude + latDelta >= 90.0 || cos < 1e-6
+                || radiusMeters / (METERS_PER_DEGREE * cos) >= 180.0) {
+            return List.of(new double[] {minLat, maxLat, -180.0, 180.0});
+        }
+        double lonDelta = radiusMeters / (METERS_PER_DEGREE * cos);
+        double minLon = longitude - lonDelta;
+        double maxLon = longitude + lonDelta;
+        if (minLon < -180.0) {
+            return List.of(new double[] {minLat, maxLat, minLon + 360.0, 180.0},
+                    new double[] {minLat, maxLat, -180.0, maxLon});
+        }
+        if (maxLon > 180.0) {
+            return List.of(new double[] {minLat, maxLat, minLon, 180.0},
+                    new double[] {minLat, maxLat, -180.0, maxLon - 360.0});
+        }
+        return List.of(new double[] {minLat, maxLat, minLon, maxLon});
     }
 
     private List<GeoPoint> positionsOfAnchors(List<AnchorRecord> records) {
@@ -282,60 +352,36 @@ public class SpatialService {
     }
 
     private TrailHistoryResponse trailHistoryResponse(String userId) {
-        final var userTrails = userTrails(userId).stream()
-                .limit(MAX_HISTORY)
-                .map(this::trailEntry)
-                .toList();
+        final var userTrails = trailEntries(userId, repository.findTrailsByUser(userId, MAX_HISTORY));
         return new TrailHistoryResponse(userId, summary(userId), userTrails);
     }
 
-    private List<TrailRecord> userTrails(String userId) {
-        return trails.values().stream()
-                .filter(trail -> trail.userId.equals(userId))
-                .sorted(Comparator.comparing(TrailRecord::finishedAt).reversed())
-                .toList();
+    private List<TrailHistoryEntry> trailEntries(String userId, List<TrailRecord> records) {
+        final var savedIds = repository.findSavedTrailIds(userId);
+        return records.stream().map(trail -> trailEntry(trail, savedIds)).toList();
     }
 
     private TrailHistorySummary summary(String userId) {
-        final var userTrails = userTrails(userId);
-        var reachedStopCount = 0;
-        var totalElapsedSeconds = 0L;
-        TrailRecord fastestTrail = null;
-        TrailRecord latestTrail = null;
-        final var sourceCounts = new LinkedHashMap<String, Integer>();
-
-        for (final var trail : userTrails) {
-            reachedStopCount += trail.memoryIds.size();
-            totalElapsedSeconds += trail.elapsedSeconds();
-            sourceCounts.merge(trail.source, 1, Integer::sum);
-            if (fastestTrail == null || trail.elapsedSeconds() < fastestTrail.elapsedSeconds()) {
-                fastestTrail = trail;
-            }
-            if (latestTrail == null || trail.finishedAt.isAfter(latestTrail.finishedAt)) {
-                latestTrail = trail;
-            }
-        }
-
-        final var sources = sourceCounts.entrySet().stream()
+        final var stats = repository.trailStats(userId);
+        final var sources = stats.sourceCounts().entrySet().stream()
                 .map(entry -> new SourceBreakdown(entry.getKey(), sourceLabel(entry.getKey()), entry.getValue()))
                 .sorted(Comparator
                         .comparingInt(SourceBreakdown::completedTrailCount)
                         .reversed()
                         .thenComparing(SourceBreakdown::source))
                 .toList();
-
         return new TrailHistorySummary(
-                userTrails.size(),
-                reachedStopCount,
-                totalElapsedSeconds,
-                fastestTrail == null ? null : fastestTrail.id,
-                latestTrail == null ? null : latestTrail.id,
+                stats.completedTrailCount(),
+                stats.reachedStopCount(),
+                stats.totalElapsedSeconds(),
+                stats.fastestTrailId(),
+                stats.latestTrailId(),
                 sources);
     }
 
     private TrailRecord trailForUser(String userId, String trailId) {
-        final var trail = trails.get(trailId);
-        if (trail == null || !trail.userId.equals(userId)) {
+        final var trail = repository.findTrail(trailId);
+        if (trail == null || !trail.userId().equals(userId)) {
             throw new NotFoundException("trail not found");
         }
         return trail;
@@ -343,33 +389,32 @@ public class SpatialService {
 
     private AnchorResponse anchorResponse(AnchorRecord anchor, double distanceMeters) {
         return new AnchorResponse(
-                anchor.id,
-                anchor.ownerId,
-                anchor.title,
-                anchor.mediaUrl,
-                anchor.position,
-                anchor.headingDegrees,
-                anchor.visibility,
-                anchor.placeId,
+                anchor.id(),
+                anchor.ownerId(),
+                anchor.title(),
+                anchor.mediaUrl(),
+                anchor.position(),
+                anchor.headingDegrees(),
+                anchor.visibility(),
+                anchor.placeId(),
                 roundDistance(distanceMeters),
-                anchor.createdAt);
+                anchor.createdAt());
     }
 
-    private TrailHistoryEntry trailEntry(TrailRecord trail) {
-        final var savedTrailIds = savedTrailIdsByUser.getOrDefault(trail.userId, Set.of());
+    private TrailHistoryEntry trailEntry(TrailRecord trail, Set<String> savedTrailIds) {
         return new TrailHistoryEntry(
-                trail.id,
-                trail.userId,
-                trail.title,
-                trail.source,
-                sourceLabel(trail.source),
-                trail.memoryIds,
-                trail.memoryIds.size(),
+                trail.id(),
+                trail.userId(),
+                trail.title(),
+                trail.source(),
+                sourceLabel(trail.source()),
+                trail.memoryIds(),
+                trail.memoryIds().size(),
                 trail.elapsedSeconds(),
-                trail.startedAt,
-                trail.finishedAt,
-                trail.sourceWallId,
-                savedTrailIds.contains(trail.id));
+                trail.startedAt(),
+                trail.finishedAt(),
+                trail.sourceWallId(),
+                savedTrailIds.contains(trail.id()));
     }
 
     private PlaceSummary placeSummary(
@@ -377,13 +422,12 @@ public class SpatialService {
             double distanceMeters,
             List<AnchorRecord> visibleAnchors) {
         Set<String> visibleAnchorIds = visibleAnchors.stream()
-                .filter(anchor -> place.id.equals(anchor.placeId))
+                .filter(anchor -> place.id.equals(anchor.placeId()))
                 .map(AnchorRecord::id)
                 .collect(java.util.stream.Collectors.toSet());
         final var anchorCount = visibleAnchorIds.size();
-        final var trailCount = (int) trails.values().stream()
-                .filter(trail -> trailTouchesAnchors(trail, visibleAnchorIds))
-                .count();
+        // A count over all users' trails; it carries no identities.
+        final var trailCount = repository.countTrailsTouching(visibleAnchorIds);
         return new PlaceSummary(
                 place.id,
                 place.name,
@@ -393,10 +437,6 @@ public class SpatialService {
                 trailCount,
                 place.wallCount,
                 roundDistance(distanceMeters));
-    }
-
-    private boolean trailTouchesAnchors(TrailRecord trail, Set<String> visibleAnchorIds) {
-        return trail.memoryIds.stream().anyMatch(visibleAnchorIds::contains);
     }
 
     private void seedPlaces() {
@@ -449,7 +489,7 @@ public class SpatialService {
     }
 
     private void seedAnchor(AnchorRecord anchor) {
-        anchors.put(anchor.id, anchor);
+        repository.saveAnchor(anchor);
     }
 
     private static GeoPoint requirePosition(GeoPoint position) {
@@ -470,6 +510,17 @@ public class SpatialService {
             throw new BadRequestException(fieldName + " is required");
         }
         return normalized;
+    }
+
+    private static String limited(String value, String fieldName, int maxLength) {
+        if (value.length() > maxLength) {
+            throw new BadRequestException(fieldName + " must contain at most " + maxLength + " characters");
+        }
+        return value;
+    }
+
+    private static String limitedOptional(String value, String fieldName, int maxLength) {
+        return value == null ? null : limited(value, fieldName, maxLength);
     }
 
     private static Instant requireInstant(Instant value, String fieldName) {
@@ -527,32 +578,6 @@ public class SpatialService {
 
     private static double roundDistance(double distanceMeters) {
         return round1(distanceMeters);
-    }
-
-    private record AnchorRecord(
-            String id,
-            String ownerId,
-            String title,
-            String mediaUrl,
-            GeoPoint position,
-            Double headingDegrees,
-            String visibility,
-            String placeId,
-            Instant createdAt) {
-    }
-
-    private record TrailRecord(
-            String id,
-            String userId,
-            String title,
-            String source,
-            List<String> memoryIds,
-            Instant startedAt,
-            Instant finishedAt,
-            String sourceWallId) {
-        long elapsedSeconds() {
-            return Math.max(0, Duration.between(startedAt, finishedAt).toSeconds());
-        }
     }
 
     private record PlaceRecord(
