@@ -177,8 +177,9 @@ class SpatialTrailPlaceResourceTest {
                 .then()
                 .statusCode(200)
                 .body("id", hasItem("place_bandung_campus"))
+                // Anonymous callers count only public anchors; the private demo anchor belongs to its owner.
                 .body("find { it.id == 'place_bandung_campus' }.anchorCount",
-                        greaterThanOrEqualTo(2));
+                        greaterThanOrEqualTo(1));
 
         given()
                 .when()

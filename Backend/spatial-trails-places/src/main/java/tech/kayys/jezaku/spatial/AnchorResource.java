@@ -33,7 +33,8 @@ public class AnchorResource extends CallerAwareResource {
             @QueryParam("lat") double latitude,
             @QueryParam("lng") double longitude,
             @DefaultValue("100") @QueryParam("radiusMeters") double radiusMeters) {
-        return service.nearbyAnchors(latitude, longitude, radiusMeters);
+        // Private and friends-only anchors are visible to their owner alone; anonymous callers see public ones.
+        return service.nearbyAnchors(latitude, longitude, radiusMeters, viewer(null));
     }
 
     @POST
